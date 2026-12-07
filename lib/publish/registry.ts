@@ -1,0 +1,19 @@
+import { blueskyRules } from "@/lib/publish/networks/bluesky/rules"
+import { sandboxRules } from "@/lib/publish/networks/sandbox/rules"
+import { youtubeRules } from "@/lib/publish/networks/youtube/rules"
+import type { NetworkRules } from "@/lib/publish/types"
+
+/* Every network the studio knows, by id, in the order pages list them.
+   Safe to import in the browser: rules only, no adapters (those are in
+   adapters.ts). */
+export const allRules: NetworkRules[] = [blueskyRules, youtubeRules, sandboxRules]
+
+const byId = new Map(allRules.map((rules) => [rules.id, rules]))
+
+export function getRules(network: string): NetworkRules | undefined {
+  return byId.get(network)
+}
+
+export function networkName(network: string) {
+  return byId.get(network)?.name ?? network
+}

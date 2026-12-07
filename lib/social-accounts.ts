@@ -1,0 +1,177 @@
+import "server-only"
+import { randomUUID } from "node:crypto"
+import { and, asc, eq, inArray, ne } from "drizzle-orm"
+
+import { open, seal } from "@/lib/crypto"
+import type { Db, Executor } from "@/lib/db"
+import { socialAccounts } from "@/lib/db/schema"
+import { getAdapter, isSandboxEnabled } from "@/lib/publish/adapters"
+import { ReauthError, type ConnectedAccount, type TokenSet } from "@/lib/publish/types"
+
+/* A creator's connected accounts. Every read and write here is scoped to
+   the owner's user id; callers pass the id of the signed-in user, never one
+   that came from the browser. Tokens are sealed before they reach the
+   database (lib/crypto.ts, bound to the account's own row) and are opened
+   in one place, getFreshAccessToken, for the worker alone. AccountView is
+   what a page or the browser may see. */
+
+export type AccountView = {
+  id: string
+  network: string
+  displayName: string
+  handle: string | null
+  avatarUrl: string | null
+  profileUrl: string | null
+  status: "active" | "needs_reauth"
+  statusReason: string | null
+}
+
+/** The accounts a creator can pick in the composer or manage, oldest first. */
+export async function listAccounts(db: Db, userId: string): Promise<AccountView[]> {
+  const rows = await db
+    .select({
+      id: socialAccounts.id,
+      network: socialAccounts.network,
+      displayName: socialAccounts.displayName,
+      handle: socialAccounts.handle,
+      avatarUrl: socialAccounts.avatarUrl,
+      profileUrl: socialAccounts.profileUrl,
+      status: socialAccounts.status,
+      statusReason: socialAccounts.statusReason,
+    })
+    .from(socialAccounts)
+    .where(and(eq(socialAccounts.userId, userId), ne(socialAccounts.status, "disconnected")))
+    .orderBy(asc(socialAccounts.createdAt), asc(socialAccounts.externalId))
+  return rows
+    .filter((row) => row.network !== "sandbox" || isSandboxEnabled())
+    .map((row) => ({ ...row, status: row.status === "needs_reauth" ? "needs_reauth" : "active" }))
+}
+
+/** Of the ids given, those that are this creator's and can be posted to. */
+export async function postableAccounts(db: Executor, userId: string, ids: string[]) {
+  if (ids.length === 0) return []
+  return db
+    .select({ id: socialAccounts.id, network: socialAccounts.network, displayName: socialAccounts.displayName })
+    .from(socialAccounts)
+    .where(and(eq(socialAccounts.userId, userId), eq(socialAccounts.status, "active"), inArray(socialAccounts.id, ids)))
+}
+
+/* The pretend network has nothing to sign in to, so where it is enabled
+   every creator simply has two sandbox accounts. Two, so a post can
+   succeed on one and fail on the other. */
+export async function ensureSandboxAccounts(db: Db, userId: string) {
+  if (!isSandboxEnabled()) return
+  await db
+    .insert(socialAccounts)
+    .values([
+      { userId, network: "sandbox", externalId: "sandbox-a", handle: "sandbox.one", displayName: "Sandbox One" },
+      { userId, network: "sandbox", externalId: "sandbox-b", handle: "sandbox.two", displayName: "Sandbox Two" },
+    ])
+    .onConflictDoNothing()
+}
+
+const sealedTokens = (id: string, tokens: TokenSet) => ({
+  accessTokenEnc: seal("tokens", tokens.accessToken, id),
+  refreshTokenEnc: tokens.refreshToken ? seal("tokens", tokens.refreshToken, id) : null,
+  accessTokenExpiresAt: tokens.accessTokenExpiresAt,
+  refreshTokenExpiresAt: tokens.refreshTokenExpiresAt,
+})
+
+/* Saves an account the creator has just signed in to. Connecting the same
+   account again (same network, same id there) renews the row it already
+   has, so its old posts stay attached; that is also how "reconnect" works. */
+export async function saveConnectedAccount(db: Db, userId: string, network: string, account: ConnectedAccount) {
+  return db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ id: socialAccounts.id })
+      .from(socialAccounts)
+      .where(and(eq(socialAccounts.userId, userId), eq(socialAccounts.network, network), eq(socialAccounts.externalId, account.externalId)))
+      .for("update")
+    const id = existing?.id ?? randomUUID()
+    const values = {
+      handle: account.handle,
+      displayName: account.displayName,
+      avatarUrl: account.avatarUrl,
+      profileUrl: account.profileUrl,
+      meta: account.meta,
+      scopes: account.tokens.scopes ?? null,
+      status: "active" as const,
+      statusReason: null,
+      lastRefreshedAt: new Date(),
+      updatedAt: new Date(),
+      ...sealedTokens(id, account.tokens),
+    }
+    if (existing) await tx.update(socialAccounts).set(values).where(eq(socialAccounts.id, id))
+    else await tx.insert(socialAccounts).values({ id, userId, network, externalId: account.externalId, ...values })
+    return id
+  })
+}
+
+/** Forgets an account's sign-in. The row stays, because old posts point at it. */
+export async function disconnectAccount(db: Db, userId: string, accountId: string) {
+  await db
+    .update(socialAccounts)
+    .set({
+      status: "disconnected",
+      statusReason: null,
+      accessTokenEnc: null,
+      refreshTokenEnc: null,
+      accessTokenExpiresAt: null,
+      refreshTokenExpiresAt: null,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.userId, userId), ne(socialAccounts.network, "sandbox")))
+}
+
+export async function markNeedsReauth(db: Executor, accountId: string, reason: string) {
+  await db
+    .update(socialAccounts)
+    .set({ status: "needs_reauth", statusReason: reason.slice(0, 500), updatedAt: new Date() })
+    .where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.status, "active")))
+}
+
+/** Makes the next getFreshAccessToken refresh, whatever the stored expiry says. */
+export async function expireAccessToken(db: Executor, accountId: string) {
+  await db.update(socialAccounts).set({ accessTokenExpiresAt: new Date(0) }).where(eq(socialAccounts.id, accountId))
+}
+
+/** A token is renewed this long before it runs out, so it cannot expire mid-request. */
+const REFRESH_AHEAD_MS = 5 * 60_000
+
+/* The account's access token, renewed first if it is about to run out.
+   For the worker only. The row is locked while the network is asked for
+   new tokens, so two workers never spend the same refresh token (many
+   networks accept each one once). When the network says the sign-in is
+   over, the account is marked and ReauthError is thrown. */
+export async function getFreshAccessToken(db: Db, accountId: string, now = new Date()): Promise<string | null> {
+  try {
+    return await db.transaction(async (tx) => {
+      const [account] = await tx.select().from(socialAccounts).where(eq(socialAccounts.id, accountId)).for("update")
+      if (!account || account.status !== "active") throw new ReauthError("This account is no longer connected.")
+      if (!account.accessTokenEnc) return null
+
+      const expires = account.accessTokenExpiresAt
+      if (!expires || expires.getTime() - now.getTime() > REFRESH_AHEAD_MS) return open("tokens", account.accessTokenEnc, account.id)
+
+      const adapter = getAdapter(account.network)
+      if (!adapter?.refresh || !account.refreshTokenEnc) throw new ReauthError("This account's sign-in has run out.")
+      const tokens = await adapter.refresh({ refreshToken: open("tokens", account.refreshTokenEnc, account.id), meta: account.meta })
+      // Some networks send a new refresh token each time and some never do.
+      const kept = tokens.refreshToken ?? open("tokens", account.refreshTokenEnc, account.id)
+      await tx
+        .update(socialAccounts)
+        .set({
+          ...sealedTokens(account.id, { ...tokens, refreshToken: kept }),
+          refreshTokenExpiresAt: tokens.refreshToken ? tokens.refreshTokenExpiresAt : account.refreshTokenExpiresAt,
+          lastRefreshedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(socialAccounts.id, account.id))
+      return tokens.accessToken
+    })
+  } catch (error) {
+    // Outside the transaction, so the mark survives its rollback.
+    if (error instanceof ReauthError) await markNeedsReauth(db, accountId, error.message)
+    throw error
+  }
+}

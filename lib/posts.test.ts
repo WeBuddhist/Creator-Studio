@@ -1,0 +1,186 @@
+import { eq } from "drizzle-orm"
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
+
+import { db } from "@/lib/db"
+import { mediaAssets, postTargets, socialAccounts, users } from "@/lib/db/schema"
+import {
+  createDraft,
+  getPost,
+  listPosts,
+  listPostsBetween,
+  markTargetPublished,
+  publishNow,
+  reschedulePost,
+  saveDraft,
+  schedulePost,
+  unschedulePost,
+  type DraftInput,
+} from "@/lib/posts"
+import { runDueWork } from "@/lib/publish/worker"
+import { ensureSandboxAccounts, listAccounts } from "@/lib/social-accounts"
+import { findOrCreateUser } from "@/lib/users"
+
+let userId: string
+let accountIds: string[]
+const now = new Date("2026-12-07T10:00:00Z")
+const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000)
+const draft = (over: Partial<DraftInput> = {}): DraftInput => ({ body: "Hello", accountIds, media: [], overrides: {}, options: {}, ...over })
+const when = (minutes: number) => ({ at: later(minutes), timezone: "Asia/Kolkata" })
+
+beforeEach(async () => {
+  await db().delete(users)
+  userId = (await findOrCreateUser(db(), { sub: "google-oauth2|1", email: "tenzin@example.com", name: "Tenzin", picture: null })).id
+  await ensureSandboxAccounts(db(), userId)
+  accountIds = (await listAccounts(db(), userId)).map((account) => account.id)
+})
+afterAll(async () => {
+  await db().$client.end()
+})
+
+describe("scheduling", () => {
+  it("holds a post until its time, then the worker sends it", async () => {
+    const postId = await createDraft(db(), userId)
+    await schedulePost(db(), userId, postId, draft(), when(30), now)
+    expect(await getPost(db(), userId, postId)).toMatchObject({
+      status: "scheduled",
+      scheduledAt: later(30).toISOString(),
+      timezone: "Asia/Kolkata",
+      targets: [{ status: "pending" }, { status: "pending" }],
+    })
+    expect(await runDueWork(db(), () => later(29))).toMatchObject({ released: 0, ran: 0 })
+    expect(await runDueWork(db(), () => later(30))).toMatchObject({ released: 1, ran: 2 })
+    expect((await getPost(db(), userId, postId))?.status).toBe("published")
+  })
+
+  it("refuses a time that has passed, one too far off, and a post that could never go out", async () => {
+    const postId = await createDraft(db(), userId)
+    await expect(schedulePost(db(), userId, postId, draft(), when(-1), now)).rejects.toThrow(/already passed/)
+    await expect(schedulePost(db(), userId, postId, draft(), when(60 * 24 * 400), now)).rejects.toThrow(/up to a year/)
+    await expect(schedulePost(db(), userId, postId, draft({ body: "x".repeat(281) }), when(30), now)).rejects.toThrow(/280 characters/)
+    await expect(schedulePost(db(), userId, postId, draft({ accountIds: [] }), when(30), now)).rejects.toThrow(/at least one account/)
+    expect((await getPost(db(), userId, postId))?.status).toBe("draft")
+  })
+
+  it("can be moved, and taken off the schedule to edit", async () => {
+    const postId = await createDraft(db(), userId)
+    await schedulePost(db(), userId, postId, draft(), when(30), now)
+    await reschedulePost(db(), userId, postId, when(90), now)
+    expect(await runDueWork(db(), () => later(60))).toMatchObject({ released: 0 })
+
+    await unschedulePost(db(), userId, postId, now)
+    expect(await getPost(db(), userId, postId)).toMatchObject({ status: "draft", scheduledAt: null })
+    expect(await runDueWork(db(), () => later(120))).toMatchObject({ released: 0, ran: 0 })
+    await saveDraft(db(), userId, postId, draft({ body: "Edited" }))
+    expect((await getPost(db(), userId, postId))?.body).toBe("Edited")
+  })
+
+  it("cannot be moved, cancelled or edited once it has started, or by anyone else", async () => {
+    const postId = await createDraft(db(), userId)
+    await schedulePost(db(), userId, postId, draft(), when(30), now)
+    const other = await findOrCreateUser(db(), { sub: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
+    await expect(reschedulePost(db(), other.id, postId, when(90), now)).rejects.toThrow(/no longer scheduled/)
+    await expect(unschedulePost(db(), other.id, postId, now)).rejects.toThrow(/no longer scheduled/)
+    await expect(saveDraft(db(), userId, postId, draft())).rejects.toThrow(/no longer be edited/)
+
+    await runDueWork(db(), () => later(30))
+    await expect(reschedulePost(db(), userId, postId, when(90), now)).rejects.toThrow(/no longer scheduled/)
+    await expect(unschedulePost(db(), userId, postId, now)).rejects.toThrow(/no longer scheduled/)
+  })
+
+  it("shows up in the list's tabs and in the calendar's span", async () => {
+    const scheduled = await createDraft(db(), userId)
+    await schedulePost(db(), userId, scheduled, draft(), when(30), now)
+    const sent = await createDraft(db(), userId)
+    await publishNow(db(), userId, sent, draft(), now)
+    await runDueWork(db(), () => now)
+    await createDraft(db(), userId)
+
+    const ids = async (filter: Parameters<typeof listPosts>[2]) => (await listPosts(db(), userId, filter)).map((post) => post.id)
+    expect(await ids("scheduled")).toEqual([scheduled])
+    expect(await ids("published")).toEqual([sent])
+    expect(await ids("drafts")).toHaveLength(1)
+    expect(await ids("failed")).toEqual([])
+    expect(await ids("all")).toHaveLength(3)
+
+    const day = await listPostsBetween(db(), userId, later(-60), later(60))
+    expect(day.map((post) => post.id).sort()).toEqual([scheduled, sent].sort())
+    expect(await listPostsBetween(db(), userId, later(60), later(120))).toEqual([])
+  })
+})
+
+describe("a caption for one network", () => {
+  it("is what that network is sent and what it is checked against", async () => {
+    const postId = await createDraft(db(), userId)
+    await publishNow(db(), userId, postId, draft({ overrides: { sandbox: "Hello [fail]" } }), now)
+    const stored = await db().select({ override: postTargets.bodyOverride }).from(postTargets).where(eq(postTargets.postId, postId))
+    expect(stored.map((target) => target.override)).toEqual(["Hello [fail]", "Hello [fail]"])
+    await runDueWork(db(), () => now)
+    expect((await getPost(db(), userId, postId))?.status).toBe("failed")
+
+    const tooLong = await createDraft(db(), userId)
+    await expect(publishNow(db(), userId, tooLong, draft({ overrides: { sandbox: "x".repeat(281) } }), now)).rejects.toThrow(/280 characters/)
+    // An empty caption is no caption: the post's own text is used.
+    await publishNow(db(), userId, tooLong, draft({ overrides: { sandbox: "   " } }), now)
+    expect((await getPost(db(), userId, tooLong))?.targets[0].bodyOverride).toBeNull()
+  })
+})
+
+describe("media and settings on a post", () => {
+  async function asset(kind: "image" | "video", mime: string, owner = userId) {
+    const [row] = await db()
+      .insert(mediaAssets)
+      .values({ userId: owner, kind, status: "ready", storageKey: `test/${crypto.randomUUID()}`, mime, bytes: 1000, originalFilename: "f", width: 100, height: 100 })
+      .returning({ id: mediaAssets.id })
+    return row.id
+  }
+  async function youtube() {
+    const [row] = await db()
+      .insert(socialAccounts)
+      .values({ userId, network: "youtube", externalId: "UC1", displayName: "Dharma Talks" })
+      .returning({ id: socialAccounts.id })
+    return row.id
+  }
+
+  it("keeps files in the creator's order, with their descriptions", async () => {
+    const [a, b] = [await asset("image", "image/png"), await asset("image", "image/jpeg")]
+    const postId = await createDraft(db(), userId)
+    await saveDraft(db(), userId, postId, draft({ media: [{ id: b, altText: "Second first" }, { id: a, altText: null }] }))
+    expect((await getPost(db(), userId, postId))?.media).toMatchObject([{ id: b, altText: "Second first", url: null }, { id: a, altText: null }])
+  })
+
+  it("refuses a file that is someone else's or not finished uploading", async () => {
+    const other = await findOrCreateUser(db(), { sub: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
+    const theirs = await asset("image", "image/png", other.id)
+    const postId = await createDraft(db(), userId)
+    await expect(saveDraft(db(), userId, postId, draft({ media: [{ id: theirs, altText: null }] }))).rejects.toThrow(/no longer there/)
+  })
+
+  it("checks each network against its own rules: YouTube wants a video and a title", async () => {
+    const channel = await youtube()
+    const [image, video] = [await asset("image", "image/png"), await asset("video", "video/mp4")]
+    const to = (over: Partial<DraftInput>) => draft({ accountIds: [channel], ...over })
+    const postId = await createDraft(db(), userId)
+    await expect(publishNow(db(), userId, postId, to({}), now)).rejects.toThrow(/only takes posts with a video/)
+    await expect(publishNow(db(), userId, postId, to({ media: [{ id: image, altText: null }] }), now)).rejects.toThrow(/does not take images/)
+    await expect(publishNow(db(), userId, postId, to({ media: [{ id: video, altText: null }] }), now)).rejects.toThrow(/needs a title/)
+
+    await publishNow(db(), userId, postId, to({ media: [{ id: video, altText: null }], options: { youtube: { title: "A talk", privacy: "unlisted" } } }), now)
+    expect((await getPost(db(), userId, postId))?.targets[0]).toMatchObject({ network: "youtube", options: { title: "A talk", privacy: "unlisted" } })
+  })
+})
+
+describe("settling a post whose outcome nobody knows", () => {
+  it("lets the creator say it did go out", async () => {
+    const postId = await createDraft(db(), userId)
+    await publishNow(db(), userId, postId, draft({ body: "Outcome [unknown]", accountIds: [accountIds[0]] }), now)
+    await runDueWork(db(), () => now)
+    const [target] = (await getPost(db(), userId, postId))!.targets
+    expect(target.status).toBe("uncertain")
+
+    const other = await findOrCreateUser(db(), { sub: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
+    await expect(markTargetPublished(db(), other.id, target.id, now)).rejects.toThrow(/not waiting/)
+    await markTargetPublished(db(), userId, target.id, now)
+    expect(await getPost(db(), userId, postId)).toMatchObject({ status: "published", targets: [{ status: "published", errorMessage: null }] })
+    await expect(markTargetPublished(db(), userId, target.id, now)).rejects.toThrow(/not waiting/)
+  })
+})

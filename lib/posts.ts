@@ -1,0 +1,402 @@
+import "server-only"
+import { and, asc, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm"
+
+import type { Db, Tx } from "@/lib/db"
+import {
+  mediaAssets,
+  postMedia,
+  posts,
+  postTargets,
+  socialAccounts,
+  type MediaAssetRow,
+  type PostStatus,
+  type PostTargetStatus,
+} from "@/lib/db/schema"
+import { readyAssets, toView } from "@/lib/media"
+import { MAX_MEDIA_PER_POST, type MediaView } from "@/lib/media-rules"
+import { getRules } from "@/lib/publish/registry"
+import { logEvents, settlePost } from "@/lib/publish/worker"
+import { postableAccounts } from "@/lib/social-accounts"
+
+/* A creator's posts. Every function takes the signed-in user's id and
+   touches only that user's rows. The rules for moving a post from one
+   status to another live here and in lib/publish/worker.ts, nowhere else:
+   each move is one compare-and-set on the status it expects, so two
+   clicks, or a click and the worker, cannot both win. */
+
+export type TargetView = {
+  id: string
+  network: string
+  accountId: string
+  accountName: string
+  accountHandle: string | null
+  status: PostTargetStatus
+  /** This network's own text, when it differs from the post's. */
+  bodyOverride: string | null
+  options: Record<string, unknown>
+  attemptCount: number
+  errorMessage: string | null
+  externalUrl: string | null
+  /** ISO time the worker will next look at it, when it is waiting. */
+  runAt: string | null
+}
+
+export type PostView = {
+  id: string
+  body: string
+  status: PostStatus
+  scheduledAt: string | null
+  /** The zone the schedule was entered in. */
+  timezone: string | null
+  publishedAt: string | null
+  /** ISO time of the last change to the post or any of its targets. */
+  updatedAt: string
+  media: MediaView[]
+  targets: TargetView[]
+}
+
+/** What the composer sends. Captions and settings are per network, and
+    apply to every chosen account on that network. */
+export type DraftInput = {
+  body: string
+  accountIds: string[]
+  media: { id: string; altText: string | null }[]
+  overrides: Record<string, string>
+  options: Record<string, Record<string, unknown>>
+}
+
+/** A refusal the creator should read, as opposed to a bug. */
+export class PostError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = "PostError"
+  }
+}
+
+export type PostFilter = "all" | "drafts" | "scheduled" | "published" | "failed"
+
+const filterStatuses: Record<Exclude<PostFilter, "all">, PostStatus[]> = {
+  drafts: ["draft"],
+  scheduled: ["scheduled"],
+  published: ["publishing", "published"],
+  failed: ["partial", "failed"],
+}
+
+async function loadViews(db: Db, rows: (typeof posts.$inferSelect)[]): Promise<PostView[]> {
+  if (rows.length === 0) return []
+  const ids = rows.map((row) => row.id)
+  const [targets, media] = await Promise.all([
+    db
+      .select({ target: postTargets, accountName: socialAccounts.displayName, accountHandle: socialAccounts.handle })
+      .from(postTargets)
+      .innerJoin(socialAccounts, eq(socialAccounts.id, postTargets.socialAccountId))
+      .where(inArray(postTargets.postId, ids))
+      .orderBy(socialAccounts.createdAt, socialAccounts.externalId),
+    db
+      .select({ postId: postMedia.postId, altText: postMedia.altText, asset: mediaAssets })
+      .from(postMedia)
+      .innerJoin(mediaAssets, eq(mediaAssets.id, postMedia.mediaAssetId))
+      .where(inArray(postMedia.postId, ids))
+      .orderBy(postMedia.position),
+  ])
+  return Promise.all(
+    rows.map(async (row) => {
+      const own = targets.filter(({ target }) => target.postId === row.id)
+      const lastChange = Math.max(row.updatedAt.getTime(), ...own.map(({ target }) => target.updatedAt.getTime()))
+      return {
+        id: row.id,
+        body: row.body,
+        status: row.status,
+        scheduledAt: row.scheduledAt?.toISOString() ?? null,
+        timezone: row.timezone,
+        publishedAt: row.publishedAt?.toISOString() ?? null,
+        updatedAt: new Date(lastChange).toISOString(),
+        media: await Promise.all(media.filter((item) => item.postId === row.id).map((item) => toView(item.asset, item.altText))),
+        targets: own.map(({ target, accountName, accountHandle }) => ({
+          id: target.id,
+          network: target.network,
+          accountId: target.socialAccountId,
+          accountName,
+          accountHandle,
+          status: target.status,
+          bodyOverride: target.bodyOverride,
+          options: target.options,
+          attemptCount: target.attemptCount,
+          errorMessage: target.errorMessage,
+          externalUrl: target.externalUrl,
+          runAt: target.runAt?.toISOString() ?? null,
+        })),
+      }
+    }),
+  )
+}
+
+export async function listPosts(db: Db, userId: string, filter: PostFilter = "all"): Promise<PostView[]> {
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(and(eq(posts.userId, userId), filter === "all" ? undefined : inArray(posts.status, filterStatuses[filter])))
+    // What is coming up first for scheduled posts; otherwise the latest change first.
+    .orderBy(filter === "scheduled" ? asc(posts.scheduledAt) : desc(posts.updatedAt))
+    .limit(100)
+  return loadViews(db, rows)
+}
+
+/** Posts that happen in a span of time: scheduled for it, or sent in it. For the calendar. */
+export async function listPostsBetween(db: Db, userId: string, from: Date, to: Date): Promise<PostView[]> {
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(
+      and(
+        eq(posts.userId, userId),
+        or(
+          and(eq(posts.status, "scheduled"), gte(posts.scheduledAt, from), lt(posts.scheduledAt, to)),
+          and(inArray(posts.status, ["publishing", "published", "partial", "failed"]), gte(posts.updatedAt, from), lt(posts.updatedAt, to)),
+        ),
+      ),
+    )
+    .orderBy(asc(sql`coalesce(${posts.scheduledAt}, ${posts.publishedAt}, ${posts.updatedAt})`))
+    .limit(500)
+  return loadViews(db, rows)
+}
+
+export async function getPost(db: Db, userId: string, postId: string): Promise<PostView | null> {
+  const rows = await db.select().from(posts).where(and(eq(posts.id, postId), eq(posts.userId, userId)))
+  const [view] = await loadViews(db, rows)
+  return view ?? null
+}
+
+export async function createDraft(db: Db, userId: string) {
+  const [row] = await db.insert(posts).values({ userId }).returning({ id: posts.id })
+  return row.id
+}
+
+type Resolved = {
+  accounts: { id: string; network: string; displayName: string }[]
+  assets: MediaAssetRow[]
+}
+
+/** The accounts and files the input names, as far as they are really this creator's. */
+async function resolve(db: Db, userId: string, input: DraftInput): Promise<Resolved> {
+  if (input.media.length > MAX_MEDIA_PER_POST) throw new PostError(`A post can have up to ${MAX_MEDIA_PER_POST} files.`)
+  const mediaIds = [...new Set(input.media.map((item) => item.id))]
+  const [accounts, assets] = await Promise.all([
+    postableAccounts(db, userId, input.accountIds),
+    readyAssets(db, userId, mediaIds),
+  ])
+  if (assets.length !== mediaIds.length) throw new PostError("One of the files is no longer there. Remove it and try again.")
+  return { accounts, assets }
+}
+
+const overrideFor = (input: DraftInput, network: string) => {
+  const text = input.overrides[network]
+  return typeof text === "string" && text.trim() !== "" ? text : null
+}
+
+/** The checks the composer shows, run again where they count: every chosen
+    account's network must accept what it is being sent. */
+function assertPublishable(input: DraftInput, { accounts, assets }: Resolved) {
+  if (accounts.length === 0) throw new PostError("Choose at least one account to publish to.")
+  if (accounts.length !== new Set(input.accountIds).size) {
+    throw new PostError("One of the chosen accounts is no longer connected. Check the accounts and try again.")
+  }
+  for (const account of accounts) {
+    const rules = getRules(account.network)
+    if (!rules) throw new PostError(`${account.displayName} is on a network the studio no longer supports.`)
+    const problem = rules
+      .validate({
+        body: overrideFor(input, account.network) ?? input.body,
+        media: assets.map((asset) => ({
+          kind: asset.kind,
+          mime: asset.mime,
+          bytes: asset.bytes,
+          width: asset.width,
+          height: asset.height,
+          durationMs: asset.durationMs,
+        })),
+        options: input.options[account.network] ?? {},
+      })
+      .find((issue) => issue.level === "error")
+    if (problem) throw new PostError(problem.message)
+  }
+}
+
+/** Writes the composer's state onto a post whose status has already been checked. */
+async function writeContent(tx: Tx, postId: string, input: DraftInput, resolved: Resolved, status: "pending" | "queued", runAt?: Date) {
+  await tx.delete(postMedia).where(eq(postMedia.postId, postId))
+  if (resolved.assets.length > 0) {
+    await tx.insert(postMedia).values(
+      resolved.assets.map((asset, position) => ({
+        postId,
+        mediaAssetId: asset.id,
+        position,
+        altText: input.media.find((item) => item.id === asset.id)?.altText?.trim().slice(0, 2000) || null,
+      })),
+    )
+  }
+  await tx.delete(postTargets).where(eq(postTargets.postId, postId))
+  if (resolved.accounts.length === 0) return []
+  return tx
+    .insert(postTargets)
+    .values(
+      resolved.accounts.map((account) => ({
+        postId,
+        socialAccountId: account.id,
+        network: account.network,
+        bodyOverride: overrideFor(input, account.network),
+        options: input.options[account.network] ?? {},
+        status,
+        runAt,
+      })),
+    )
+    .returning({ id: postTargets.id })
+}
+
+/** Saves the composer's state. Only a draft can be edited. */
+export async function saveDraft(db: Db, userId: string, postId: string, input: DraftInput) {
+  const resolved = await resolve(db, userId, input)
+  await db.transaction(async (tx) => {
+    const [post] = await tx
+      .update(posts)
+      .set({ body: input.body, updatedAt: new Date() })
+      .where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.status, "draft")))
+      .returning({ id: posts.id })
+    if (!post) throw new PostError("This post can no longer be edited.")
+    await writeContent(tx, postId, input, resolved, "pending")
+  })
+}
+
+/* Publish at once: the draft becomes `publishing` and each chosen account
+   gets a target the worker will pick up on its next pass. Nothing is sent
+   from here. */
+export async function publishNow(db: Db, userId: string, postId: string, input: DraftInput, now = new Date()) {
+  const resolved = await resolve(db, userId, input)
+  assertPublishable(input, resolved)
+  await db.transaction(async (tx) => {
+    const [post] = await tx
+      .update(posts)
+      .set({ body: input.body, status: "publishing", scheduledAt: null, updatedAt: now })
+      .where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.status, "draft")))
+      .returning({ id: posts.id })
+    if (!post) throw new PostError("This post has already been sent or no longer exists.")
+    const created = await writeContent(tx, postId, input, resolved, "queued", now)
+    await logEvents(tx, created.map((target) => ({ id: target.id, from: null, to: "queued", detail: { reason: "publish now" } })))
+  })
+}
+
+const YEAR_MS = 366 * 24 * 60 * 60_000
+
+function assertSchedulable(at: Date, now: Date) {
+  if (Number.isNaN(at.getTime())) throw new PostError("Choose a date and time.")
+  if (at.getTime() <= now.getTime()) throw new PostError("That time has already passed. Choose a later one, or publish now.")
+  if (at.getTime() - now.getTime() > YEAR_MS) throw new PostError("A post can be scheduled up to a year ahead.")
+}
+
+/* Schedule: the draft becomes `scheduled` with its targets waiting. The
+   worker starts it when the time comes (releaseDuePosts). It is checked
+   now, so a post that could never go out is refused while its author is
+   still looking at it. */
+export async function schedulePost(
+  db: Db,
+  userId: string,
+  postId: string,
+  input: DraftInput,
+  when: { at: Date; timezone: string | null },
+  now = new Date(),
+) {
+  assertSchedulable(when.at, now)
+  const resolved = await resolve(db, userId, input)
+  assertPublishable(input, resolved)
+  await db.transaction(async (tx) => {
+    const [post] = await tx
+      .update(posts)
+      .set({ body: input.body, status: "scheduled", scheduledAt: when.at, timezone: when.timezone, updatedAt: now })
+      .where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.status, "draft")))
+      .returning({ id: posts.id })
+    if (!post) throw new PostError("This post has already been sent or scheduled.")
+    await writeContent(tx, postId, input, resolved, "pending")
+  })
+}
+
+/** Moves a scheduled post to another time. Refused once it has started. */
+export async function reschedulePost(db: Db, userId: string, postId: string, when: { at: Date; timezone: string | null }, now = new Date()) {
+  assertSchedulable(when.at, now)
+  const moved = await db
+    .update(posts)
+    .set({ scheduledAt: when.at, timezone: when.timezone, updatedAt: now })
+    .where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.status, "scheduled")))
+    .returning({ id: posts.id })
+  if (moved.length === 0) throw new PostError("This post is no longer scheduled: it has started publishing or was changed.")
+}
+
+/** Takes a post off the schedule and makes it a draft again, to edit or drop. */
+export async function unschedulePost(db: Db, userId: string, postId: string, now = new Date()) {
+  const moved = await db
+    .update(posts)
+    .set({ status: "draft", scheduledAt: null, updatedAt: now })
+    .where(and(eq(posts.id, postId), eq(posts.userId, userId), eq(posts.status, "scheduled")))
+    .returning({ id: posts.id })
+  if (moved.length === 0) throw new PostError("This post is no longer scheduled: it has started publishing or was changed.")
+}
+
+async function ownTarget(tx: Tx, userId: string, targetId: string) {
+  const [owned] = await tx
+    .select({ id: postTargets.id, postId: postTargets.postId, status: postTargets.status })
+    .from(postTargets)
+    .innerJoin(posts, eq(posts.id, postTargets.postId))
+    .where(and(eq(postTargets.id, targetId), eq(posts.userId, userId)))
+    .for("update", { of: postTargets })
+  return owned
+}
+
+/* Try one account again. Allowed for a target that failed, and for one
+   whose outcome is unknown once the creator has looked and decided the
+   post did not go out. The attempt count starts over. */
+export async function retryTarget(db: Db, userId: string, targetId: string, now = new Date()) {
+  await db.transaction(async (tx) => {
+    const owned = await ownTarget(tx, userId, targetId)
+    if (!owned || (owned.status !== "failed" && owned.status !== "uncertain")) {
+      throw new PostError("This post is not waiting to be retried.")
+    }
+    await tx
+      .update(postTargets)
+      .set({
+        status: "queued",
+        runAt: now,
+        attemptCount: 0,
+        remoteHandle: null,
+        errorCode: null,
+        errorMessage: null,
+        lockedUntil: null,
+        updatedAt: now,
+      })
+      .where(eq(postTargets.id, targetId))
+    await logEvents(tx, [{ id: targetId, from: owned.status, to: "queued", detail: { reason: "retried by the creator" } }])
+    await settlePost(tx, owned.postId, now)
+  })
+}
+
+/* The other way to settle a target whose outcome is unknown: the creator
+   has looked at the account and the post is there. */
+export async function markTargetPublished(db: Db, userId: string, targetId: string, now = new Date()) {
+  await db.transaction(async (tx) => {
+    const owned = await ownTarget(tx, userId, targetId)
+    if (!owned || owned.status !== "uncertain") throw new PostError("This post is not waiting to be settled.")
+    await tx
+      .update(postTargets)
+      .set({ status: "published", publishedAt: now, errorCode: null, errorMessage: null, lockedUntil: null, runAt: null, updatedAt: now })
+      .where(eq(postTargets.id, targetId))
+    await logEvents(tx, [{ id: targetId, from: "uncertain", to: "published", detail: { reason: "confirmed by the creator" } }])
+    await settlePost(tx, owned.postId, now)
+  })
+}
+
+/** Deletes a post. Not while the worker may be sending it. */
+export async function deletePost(db: Db, userId: string, postId: string) {
+  const deleted = await db
+    .delete(posts)
+    .where(and(eq(posts.id, postId), eq(posts.userId, userId), sql`${posts.status} <> 'publishing'`))
+    .returning({ id: posts.id })
+  if (deleted.length === 0) throw new PostError("This post is being published and cannot be deleted yet.")
+}
