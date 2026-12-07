@@ -49,7 +49,10 @@ function HeroCard() {
           </ul>
         </nav>
         <Button
-          render={<Link href={site.studioHref} prefetch={false} />}
+          // A plain link, so the browser loads the studio as a page: only a
+          // page load can be passed through Auth0 to pick up a session from
+          // buddhistcreators.com (proxy.ts).
+          render={<a href={site.studioHref} />}
           nativeButton={false}
           className="ml-auto sm:ml-0"
         >
@@ -66,7 +69,7 @@ function HeroCard() {
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button
-            render={<Link href={site.studioHref} prefetch={false} />}
+            render={<a href={site.studioHref} />}
             nativeButton={false}
             className="h-11 px-5 text-sm"
           >

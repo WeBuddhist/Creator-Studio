@@ -42,6 +42,13 @@
       "source": "emilkowalski/skills",
       "sourceType": "github"
     },
+    "auth0": {
+      "commit": "7f8328c7693c90a322774bac74f4b687f7fb2c52",
+      "computedHash": "a9571d5d772f8054eadecd6b8a51bf804ed2579b1668d3a0ef8db72365b5782b",
+      "skillPath": "plugins/auth0/skills/auth0/SKILL.md",
+      "source": "auth0/agent-skills",
+      "sourceType": "github"
+    },
     "better-accessibility": {
       "commit": "0a657eaee0c43cbc6ec32ccb92abe9a946c972a6",
       "computedHash": "1da0d428695e5bc317101ee09624fea07d56a72db6ca9eee9fe166b57de6c52d",
