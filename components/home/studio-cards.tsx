@@ -12,13 +12,13 @@ import {
   FilmStripIcon,
   InstagramLogoIcon,
   LightningIcon,
+  LinkedinLogoIcon,
   MagnifyingGlassIcon,
   PaperPlaneTiltIcon,
   PlayIcon,
   QuotesIcon,
   TextAlignLeftIcon,
-  TiktokLogoIcon,
-  XLogoIcon,
+  ThreadsLogoIcon,
   YoutubeLogoIcon,
 } from "@phosphor-icons/react/dist/ssr"
 
@@ -409,9 +409,9 @@ const channels: { icon: Icon; name: string; status: string; ready: boolean }[] =
   [
     { icon: YoutubeLogoIcon, name: "YouTube", status: "Ready", ready: true },
     { icon: InstagramLogoIcon, name: "Instagram", status: "Ready", ready: true },
-    { icon: TiktokLogoIcon, name: "TikTok", status: "Ready", ready: true },
-    { icon: FacebookLogoIcon, name: "Facebook", status: "Tue 9:00", ready: false },
-    { icon: XLogoIcon, name: "X", status: "Tue 9:00", ready: false },
+    { icon: FacebookLogoIcon, name: "Facebook", status: "Ready", ready: true },
+    { icon: ThreadsLogoIcon, name: "Threads", status: "Tue 9:00", ready: false },
+    { icon: LinkedinLogoIcon, name: "LinkedIn", status: "Tue 9:00", ready: false },
   ]
 
 export function PublishCard({ className }: CardProps) {

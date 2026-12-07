@@ -57,7 +57,7 @@ const features: {
   },
   {
     title: "Publish everywhere",
-    body: "Send one piece to YouTube, Instagram, TikTok, Facebook and X, with a caption sized for each.",
+    body: "Send one post to Instagram, Facebook, Threads, YouTube, LinkedIn and Bluesky, with a caption sized for each.",
     className: "lg:col-span-2",
     visual: <PublishCard className="w-full max-w-72" />,
   },
