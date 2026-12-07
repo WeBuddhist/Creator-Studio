@@ -1,0 +1,282 @@
+import { relations, sql } from "drizzle-orm"
+import {
+  bigint,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core"
+
+/* The studio's own database. It follows the main site's conventions (uuid
+   keys, timestamptz, `<table>_<columns>_idx`) but shares no tables with it:
+   the two meet only at Auth0, through `users.auth0_sub`. */
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}
+
+/* Everyone who has opened the studio. Everything a creator owns here
+   (connected accounts, media, posts) hangs off this row and not off the
+   Auth0 `sub`, because one person can arrive with two subs: Google one day,
+   Apple the next. lib/users.ts keeps them on one row by email. */
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Auth0's `sub`, e.g. "google-oauth2|1234". The most recent one used. */
+    auth0Sub: text("auth0_sub").notNull(),
+    /** Lower-cased. Only verified emails get this far (lib/auth0.ts). */
+    email: text("email").notNull(),
+    name: text("name"),
+    picture: text("picture"),
+    /** IANA zone, e.g. "Asia/Kolkata". Null until the browser has told us;
+        schedules are shown and entered in it. */
+    timezone: text("timezone"),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("users_auth0_sub_idx").on(table.auth0Sub),
+    uniqueIndex("users_email_idx").on(table.email),
+  ],
+)
+
+/* A social account a creator has connected. `active` can be posted to;
+   `needs_reauth` has a token the network no longer accepts and waits for
+   the creator to connect it again; `disconnected` was removed by the
+   creator: its tokens are wiped and the row stays, because old posts
+   point at it. */
+export const socialAccountStatus = pgEnum("social_account_status", ["active", "needs_reauth", "disconnected"])
+
+export const socialAccounts = pgTable(
+  "social_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** A network id from lib/publish/registry.ts. Text, not an enum, so a
+        new network is a new adapter and no migration. */
+    network: text("network").notNull(),
+    /** The network's own id for the account (channel id, page id, DID). */
+    externalId: text("external_id").notNull(),
+    handle: text("handle"),
+    displayName: text("display_name").notNull(),
+    avatarUrl: text("avatar_url"),
+    profileUrl: text("profile_url"),
+    /** Sealed by lib/crypto.ts; never plain text. */
+    accessTokenEnc: text("access_token_enc"),
+    refreshTokenEnc: text("refresh_token_enc"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scopes: text("scopes").array(),
+    /** Whatever else the adapter needs to post (a page id, a PDS host). */
+    meta: jsonb("meta").$type<Record<string, unknown>>().default({}).notNull(),
+    status: socialAccountStatus("status").default("active").notNull(),
+    statusReason: text("status_reason"),
+    lastRefreshedAt: timestamp("last_refreshed_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("social_accounts_user_id_network_external_id_idx").on(table.userId, table.network, table.externalId),
+    index("social_accounts_user_id_status_idx").on(table.userId, table.status),
+    check(
+      "social_accounts_disconnected_has_no_tokens",
+      sql`${table.status} <> 'disconnected' or (${table.accessTokenEnc} is null and ${table.refreshTokenEnc} is null)`,
+    ),
+  ],
+)
+
+/* A file a creator has put in the studio: uploaded from their computer
+   today, made by the studio's video tool later (`source`). It lives in the
+   studio's bucket under `storage_key`; the row is what posts point at.
+   uploading → ready | failed. Only the size, the type and (for images) the
+   dimensions are checked by the server; a video's dimensions and length
+   are what the browser reported, good for advice and nothing more. */
+export const mediaKind = pgEnum("media_kind", ["image", "video"])
+export const mediaStatus = pgEnum("media_status", ["uploading", "ready", "failed"])
+
+export const mediaAssets = pgTable(
+  "media_assets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: mediaKind("kind").notNull(),
+    /** "upload" or "generated". */
+    source: text("source").default("upload").notNull(),
+    status: mediaStatus("status").default("uploading").notNull(),
+    storageKey: text("storage_key").notNull(),
+    /** The multipart upload in progress, for a large file. */
+    uploadId: text("upload_id"),
+    mime: text("mime").notNull(),
+    bytes: bigint("bytes", { mode: "number" }).notNull(),
+    originalFilename: text("original_filename").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    durationMs: integer("duration_ms"),
+    readyAt: timestamp("ready_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("media_assets_storage_key_idx").on(table.storageKey),
+    index("media_assets_user_id_created_at_idx").on(table.userId, table.createdAt),
+    index("media_assets_uploading_created_at_idx").on(table.createdAt).where(sql`${table.status} = 'uploading'`),
+  ],
+)
+
+/* draft → scheduled → publishing → published | partial | failed, or
+   draft → publishing when published at once. `partial`: some networks
+   took it and some did not. The last three are derived from the post's
+   targets (settlePost in lib/publish/worker.ts) and can move among
+   themselves when a target is retried. */
+export const postStatus = pgEnum("post_status", ["draft", "scheduled", "publishing", "published", "partial", "failed"])
+
+export const posts = pgTable(
+  "posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The text every network gets unless its target overrides it. */
+    body: text("body").default("").notNull(),
+    status: postStatus("status").default("draft").notNull(),
+    scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+    /** The zone the schedule was entered in, for showing it back. */
+    timezone: text("timezone"),
+    /** When the last target finished, for a post that reached any network. */
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    index("posts_user_id_status_updated_at_idx").on(table.userId, table.status, table.updatedAt),
+    index("posts_user_id_scheduled_at_idx").on(table.userId, table.scheduledAt),
+    index("posts_scheduled_at_idx").on(table.scheduledAt).where(sql`${table.status} = 'scheduled'`),
+    check("posts_scheduled_has_time", sql`${table.status} <> 'scheduled' or ${table.scheduledAt} is not null`),
+  ],
+)
+
+/* The files on a post, in the order the creator arranged them. */
+export const postMedia = pgTable(
+  "post_media",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    mediaAssetId: uuid("media_asset_id")
+      .notNull()
+      .references(() => mediaAssets.id),
+    position: integer("position").notNull(),
+    /** A description for people who cannot see the image. */
+    altText: text("alt_text"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.postId, table.mediaAssetId] }),
+    index("post_media_media_asset_id_idx").on(table.mediaAssetId),
+  ],
+)
+
+/* One post going to one account.
+   pending:    chosen, the post has not started publishing.
+   queued:     waiting for the worker, due at run_at.
+   publishing: a worker holds it until locked_until.
+   processing: the network has the post and is still working on it (video);
+               the worker asks again at run_at using remote_handle.
+   published | failed: done.
+   uncertain:  an attempt ended and nobody knows whether the post went out
+               (a crash, a timeout mid-request). Never retried on its own,
+               so nothing is posted twice: the creator settles it. */
+export const postTargetStatus = pgEnum("post_target_status", [
+  "pending",
+  "queued",
+  "publishing",
+  "processing",
+  "published",
+  "failed",
+  "uncertain",
+])
+
+export const postTargets = pgTable(
+  "post_targets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    socialAccountId: uuid("social_account_id")
+      .notNull()
+      .references(() => socialAccounts.id),
+    /** Copied from the account, so the worker need not join to pick an adapter. */
+    network: text("network").notNull(),
+    /** This network's own text, when it differs from the post's. */
+    bodyOverride: text("body_override"),
+    /** Per-network settings (a YouTube title, a privacy level). */
+    options: jsonb("options").$type<Record<string, unknown>>().default({}).notNull(),
+    status: postTargetStatus("status").default("pending").notNull(),
+    /** When the worker should next pick it up (queued, processing). */
+    runAt: timestamp("run_at", { withTimezone: true }),
+    /** The lease of the worker that holds it (publishing). */
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    /** Publish attempts started. Status checks do not count. */
+    attemptCount: integer("attempt_count").default(0).notNull(),
+    lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true }),
+    /** What the adapter needs to ask the network how it is going. Saved
+        after every remote step, so a restart resumes and does not repeat. */
+    remoteHandle: jsonb("remote_handle").$type<unknown>(),
+    externalPostId: text("external_post_id"),
+    externalUrl: text("external_url"),
+    errorCode: text("error_code"),
+    errorMessage: text("error_message"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("post_targets_post_id_social_account_id_idx").on(table.postId, table.socialAccountId),
+    index("post_targets_social_account_id_idx").on(table.socialAccountId),
+    index("post_targets_run_at_idx").on(table.runAt).where(sql`${table.status} in ('queued', 'processing')`),
+    index("post_targets_locked_until_idx").on(table.lockedUntil).where(sql`${table.status} = 'publishing'`),
+  ],
+)
+
+/* Every change of a target's status, with what the network said. The
+   history a creator reads when a post did not go out. */
+export const postTargetEvents = pgTable(
+  "post_target_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postTargetId: uuid("post_target_id")
+      .notNull()
+      .references(() => postTargets.id, { onDelete: "cascade" }),
+    fromStatus: postTargetStatus("from_status"),
+    toStatus: postTargetStatus("to_status").notNull(),
+    detail: jsonb("detail").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("post_target_events_post_target_id_created_at_idx").on(table.postTargetId, table.createdAt)],
+)
+
+export const postsRelations = relations(posts, ({ many }) => ({
+  targets: many(postTargets),
+}))
+
+export const postTargetsRelations = relations(postTargets, ({ one }) => ({
+  post: one(posts, { fields: [postTargets.postId], references: [posts.id] }),
+  account: one(socialAccounts, { fields: [postTargets.socialAccountId], references: [socialAccounts.id] }),
+}))
+
+export type UserRow = typeof users.$inferSelect
+export type SocialAccountRow = typeof socialAccounts.$inferSelect
+export type PostRow = typeof posts.$inferSelect
+export type PostTargetRow = typeof postTargets.$inferSelect
+export type MediaAssetRow = typeof mediaAssets.$inferSelect
+export type PostStatus = PostRow["status"]
+export type PostTargetStatus = PostTargetRow["status"]
