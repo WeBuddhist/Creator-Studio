@@ -55,6 +55,17 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Motion curves, named for what they are for. The built-in ease-out is too
+ * weak to read as deliberate; these are the two the studio uses.
+ */
+@theme {
+  /* State changes and anything entering or leaving. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  /* A panel or sheet sliding: quick off the mark, long settle. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 body {
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }

@@ -1,56 +1,70 @@
-import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr"
 
-import { Button } from "@/components/ui/button"
-import { Logo } from "@/components/home/logo"
+import { Skeleton } from "@/components/ui/skeleton"
+import { studioTools } from "@/components/studio/tools"
 import { requireUser } from "@/lib/auth"
-import { LOGOUT_PATH } from "@/lib/auth0"
 import { site } from "@/lib/site"
+import { cn } from "@/lib/utils"
 
-export const metadata: Metadata = {
-  title: `Studio — ${site.name}`,
-  robots: { index: false },
-}
-
-/* A placeholder until the studio is built: it proves the sign-in round trip
-   and shows who came back from it. The proxy has already turned away anyone
-   without a session; the page checks again because it is the page, not the
-   proxy, that decides what a person may see. */
+/* The studio's home: the five tools, and which of them can be opened. */
 export default function StudioPage() {
   return (
-    <main className="flex flex-1 flex-col">
-      <header className="flex h-16 shrink-0 items-center px-5 sm:px-8">
-        <Link
-          href="/"
-          aria-label={`${site.name} home`}
-          className="outline-offset-4 outline-primary focus-visible:outline-2"
-        >
-          <Logo />
-        </Link>
-      </header>
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-5 pb-16 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">The studio is on its way</h1>
-        {/* The session is request data, so it streams in behind a boundary. */}
-        <Suspense fallback={<p className="text-sm text-muted-foreground">Checking who is signed in…</p>}>
-          <SignedInAs />
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-5 py-10 sm:px-8">
+      <div className="flex flex-col gap-2">
+        {/* The session is request data, so the greeting streams in behind a boundary. */}
+        <Suspense fallback={<Skeleton className="h-8 w-64" />}>
+          <Greeting />
         </Suspense>
+        <p className="text-sm text-muted-foreground">
+          Five tools take a teaching from the source text to every screen. Publish is the first to open.
+        </p>
       </div>
+
+      <ul className="grid grid-cols-1 gap-px border bg-border sm:grid-cols-2 lg:grid-cols-3">
+        {studioTools.map((tool) => {
+          const body = (
+            <>
+              <tool.icon className="size-5 text-primary" />
+              <span className="flex items-center gap-2 text-sm font-medium">
+                {tool.title}
+                {tool.href ? null : <span className="text-xs font-normal text-muted-foreground">Coming soon</span>}
+              </span>
+              <span className="text-sm leading-relaxed text-pretty text-muted-foreground">{tool.description}</span>
+              {tool.href ? (
+                <span className="mt-auto flex items-center gap-1 pt-2 text-sm font-medium text-primary">
+                  Open
+                  <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              ) : null}
+            </>
+          )
+          const cell = "flex h-full flex-col gap-2 bg-background p-5"
+          return (
+            <li key={tool.id}>
+              {tool.href ? (
+                <Link
+                  href={tool.href}
+                  className={cn(cell, "group -outline-offset-2 outline-primary hover:bg-muted/50 focus-visible:outline-2")}
+                >
+                  {body}
+                </Link>
+              ) : (
+                <div className={cn(cell, "opacity-70")}>{body}</div>
+              )}
+            </li>
+          )
+        })}
+        {/* Five tools leave one cell over in a grid of two or three columns; fill it, so the grid's own colour does not show as a block. */}
+        <li aria-hidden className="bg-background max-sm:hidden" />
+      </ul>
     </main>
   )
 }
 
-async function SignedInAs() {
+async function Greeting() {
   const user = await requireUser(site.studioHref)
-  return (
-    <>
-      <p className="text-sm text-muted-foreground">
-        Signed in as {user.name ? `${user.name} (${user.email})` : user.email}
-      </p>
-      {/* A plain link: the SDK's route is not a page, so it must not be prefetched. */}
-      <Button variant="outline" render={<a href={LOGOUT_PATH} />} nativeButton={false} className="mt-3">
-        Sign out
-      </Button>
-    </>
-  )
+  const first = user.name?.trim().split(/\s+/)[0]
+  return <h1 className="text-2xl font-semibold tracking-tight">{first ? `Welcome, ${first}` : "Welcome"}</h1>
 }
