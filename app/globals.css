@@ -4,11 +4,19 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * The home page hero zooms with scroll. It only does so when motion is welcome
+ * and the viewport is tall enough to hold the hero; otherwise the hero is a
+ * plain, static section. Keep in sync with ZOOMABLE_QUERY in hero-stage.tsx.
+ */
+@custom-variant zoomable (@media (prefers-reduced-motion: no-preference) and (min-height: 520px));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-heading: var(--font-sans);
+  --font-tibetan: var(--font-noto-serif-tibetan), serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -132,5 +140,14 @@ body {
   }
   html {
     @apply font-sans;
+  }
+  /* Tibetan script is always set in Noto Serif Tibetan. Mark it with lang="bo". */
+  :lang(bo) {
+    @apply font-tibetan;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 }

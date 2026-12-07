@@ -1,0 +1,168 @@
+import Link from "next/link"
+import {
+  ArrowDownIcon,
+  CaretRightIcon,
+} from "@phosphor-icons/react/dist/ssr"
+
+import { Button } from "@/components/ui/button"
+import { HeroStage } from "@/components/home/hero-stage"
+import { Logo, LogoMark } from "@/components/home/logo"
+import {
+  CaptionCard,
+  HooksCard,
+  LibraryCard,
+  PassageCard,
+  PublishCard,
+  ScheduleCard,
+  ScriptCard,
+  SkillsCard,
+  StoryboardCard,
+  VideoCard,
+} from "@/components/home/studio-cards"
+import { site } from "@/lib/site"
+
+const navLinks = [{ href: "#features", label: "Features" }]
+
+function HeroCard() {
+  return (
+    <>
+      <header className="flex h-16 shrink-0 items-center gap-6 px-5 sm:px-8">
+        <Link
+          href="/"
+          aria-label={`${site.name} home`}
+          className="outline-offset-4 outline-primary focus-visible:outline-2"
+        >
+          <Logo />
+        </Link>
+        <nav aria-label="Main" className="ml-auto hidden sm:block">
+          <ul className="flex items-center gap-6 text-sm text-muted-foreground">
+            {navLinks.map((link) => (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  className="outline-offset-4 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <Button
+          render={<Link href={site.studioHref} prefetch={false} />}
+          nativeButton={false}
+          className="ml-auto sm:ml-0"
+        >
+          Open the studio
+        </Button>
+      </header>
+
+      <div className="flex flex-col items-center px-5 pt-[clamp(2rem,8svh,5.5rem)] text-center sm:px-8">
+        <h1 className="max-w-4xl text-[clamp(2.25rem,7vw,4.5rem)] leading-[1.05] font-semibold tracking-tight text-balance">
+          {site.tagline}
+        </h1>
+        <p className="mt-5 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
+          {site.description}
+        </p>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <Button
+            render={<Link href={site.studioHref} prefetch={false} />}
+            nativeButton={false}
+            className="h-11 px-5 text-sm"
+          >
+            Start creating
+          </Button>
+          <Button
+            variant="outline"
+            render={<a href="#features" />}
+            nativeButton={false}
+            className="h-11 px-5 text-sm"
+          >
+            See the features
+            <ArrowDownIcon data-icon="inline-end" />
+          </Button>
+        </div>
+      </div>
+
+      {/* A glimpse of the studio, fading out at the fold. */}
+      <div
+        aria-hidden="true"
+        className="relative mt-10 min-h-0 w-full flex-1 overflow-hidden px-5 [mask-image:linear-gradient(to_bottom,black_45%,transparent)] sm:px-8"
+      >
+        <div className="mx-auto h-full max-w-5xl overflow-hidden border border-b-0 bg-muted">
+          <div className="flex h-10 items-center gap-2 border-b bg-background px-3 text-xs text-muted-foreground">
+            <LogoMark className="size-6" />
+            <span className="shrink-0 font-medium text-foreground">
+              Saga Dawa series
+            </span>
+            <CaretRightIcon className="size-3 shrink-0" />
+            <span className="truncate">Where happiness comes from</span>
+          </div>
+          <div className="flex items-start justify-center gap-5 p-5">
+            <LibraryCard className="w-72 shrink-0" />
+            <ScriptCard className="w-72 shrink-0" />
+            <PublishCard className="w-72 shrink-0" />
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
+/**
+ * The cards around the hero. Each wing is authored at its final on-screen size
+ * and magnified by `--k`, which the stage sets to the inverse of the camera's
+ * end scale. The side wings are fixed columns; the top and bottom wings match
+ * the hero card's width.
+ */
+function Canvas() {
+  return (
+    <>
+      <div className="absolute top-1/2 right-full flex -translate-y-1/2 items-center gap-7 pr-7 zoom-(--k)">
+        <div className="flex w-72 translate-y-14 flex-col gap-7">
+          <PublishCard />
+          <SkillsCard />
+          <ScriptCard />
+        </div>
+        <div className="flex w-72 flex-col gap-7">
+          <PassageCard />
+          <LibraryCard />
+          <HooksCard />
+        </div>
+      </div>
+
+      <div className="absolute top-1/2 left-full flex -translate-y-1/2 items-center gap-7 pl-7 zoom-(--k)">
+        <div className="flex w-72 flex-col gap-7">
+          <VideoCard />
+          <ScriptCard />
+          <PublishCard />
+        </div>
+        <div className="flex w-72 -translate-y-14 flex-col gap-7">
+          <SkillsCard />
+          <ScheduleCard />
+          <PassageCard />
+        </div>
+      </div>
+
+      <div className="absolute inset-x-0 bottom-full flex flex-col pb-12 zoom-(--k)">
+        <StoryboardCard />
+      </div>
+
+      <div className="absolute inset-x-0 top-full flex flex-col gap-7 pt-7 zoom-(--k)">
+        <ScheduleCard />
+        <CaptionCard />
+      </div>
+    </>
+  )
+}
+
+export function Hero() {
+  return (
+    <HeroStage
+      canvas={<Canvas />}
+      label="Home"
+    >
+      <HeroCard />
+    </HeroStage>
+  )
+}
