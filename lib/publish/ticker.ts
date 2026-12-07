@@ -3,6 +3,7 @@ import "server-only"
 import { db } from "@/lib/db"
 import { cleanUpMedia } from "@/lib/media"
 import { runDueWork } from "@/lib/publish/worker"
+import { refreshExpiringTokens } from "@/lib/social-accounts"
 
 /* The clock that drives the worker: one pass every few seconds, inside the
    web server's own process (instrumentation.ts starts it). One timer per
@@ -40,6 +41,8 @@ export async function tick() {
       state.cleanedAt = Date.now()
       const removed = await cleanUpMedia(db())
       if (removed) console.log(`[publish] removed ${removed} abandoned files`)
+      const renewed = await refreshExpiringTokens(db())
+      if (renewed) console.log(`[publish] renewed ${renewed} account sign-ins`)
     }
   } catch (error) {
     // The next pass tries again; a pass that throws must not stop the clock.

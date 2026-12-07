@@ -1,12 +1,24 @@
 import "server-only"
 
 import { blueskyAdapter } from "@/lib/publish/networks/bluesky/adapter"
+import { facebookAdapter } from "@/lib/publish/networks/facebook/adapter"
+import { instagramAdapter } from "@/lib/publish/networks/instagram/adapter"
+import { linkedinAdapter } from "@/lib/publish/networks/linkedin/adapter"
 import { sandboxAdapter } from "@/lib/publish/networks/sandbox/adapter"
+import { threadsAdapter } from "@/lib/publish/networks/threads/adapter"
 import { youtubeAdapter } from "@/lib/publish/networks/youtube/adapter"
 import type { NetworkAdapter } from "@/lib/publish/types"
 
 /* The server half of the registry: how to sign in and post to each network. */
-const all: NetworkAdapter[] = [blueskyAdapter, youtubeAdapter, sandboxAdapter]
+const all: NetworkAdapter[] = [
+  instagramAdapter,
+  facebookAdapter,
+  threadsAdapter,
+  youtubeAdapter,
+  linkedinAdapter,
+  blueskyAdapter,
+  sandboxAdapter,
+]
 
 const byId = new Map(all.map((adapter) => [adapter.id, adapter]))
 

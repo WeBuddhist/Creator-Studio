@@ -244,6 +244,10 @@ export type NetworkAdapter = {
   connect: AdapterConnect
   /** Trades the refresh token for new tokens. Absent when tokens do not expire. */
   refresh?(account: { refreshToken: string; meta: Record<string, unknown> }): Promise<TokenSet>
+  /** How long before an access token runs out it should be renewed. A few
+      minutes by default; days for a network whose token cannot be renewed
+      once it has expired, so an idle account is kept alive by housekeeping. */
+  refreshAheadMs?: number
   publish(job: PublishJob): Promise<PublishResult>
   /** Asks how a `processing` post is going. Must be safe to call twice. */
   checkStatus(job: PublishJob, handle: unknown): Promise<PublishResult>

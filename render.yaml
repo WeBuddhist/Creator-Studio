@@ -1,0 +1,81 @@
+# The studio on Render: one web service and its own Postgres. Apply it once
+# as a Blueprint (Render dashboard, New, Blueprint), then fill in the values
+# marked `sync: false` in the dashboard. See docs/operations.md.
+#
+# One instance, always on. The publish worker runs inside the web service,
+# so a plan that sleeps would miss scheduled posts, and the worker is built
+# to be safe, not efficient, if a deploy briefly runs two.
+
+databases:
+  - name: creator-studio-db
+    plan: basic-256mb
+    region: singapore
+
+services:
+  - type: web
+    name: creator-studio
+    runtime: node
+    plan: starter
+    region: singapore
+    numInstances: 1
+    buildCommand: npm ci && npm run build
+    # Applies any new migrations before the new version takes traffic.
+    preDeployCommand: npm run db:migrate
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: creator-studio-db
+          property: connectionString
+      - key: PUBLISH_WORKER
+        value: "on"
+      # Until each platform's review has passed, only testers may use its network.
+      - key: PUBLISH_TESTER_NETWORKS
+        value: youtube,instagram,facebook,threads
+      - key: PUBLISH_TESTER_EMAILS
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: AUTH0_DOMAIN
+        sync: false
+      - key: AUTH0_CLIENT_ID
+        sync: false
+      - key: AUTH0_CLIENT_SECRET
+        sync: false
+      - key: AUTH0_SECRET
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: AWS_ACCESS_KEY
+        sync: false
+      - key: AWS_SECRET_KEY
+        sync: false
+      - key: AWS_REGION
+        sync: false
+      - key: AWS_BUCKET_NAME
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: LINKEDIN_CLIENT_ID
+        sync: false
+      - key: LINKEDIN_CLIENT_SECRET
+        sync: false
+      - key: FACEBOOK_APP_ID
+        sync: false
+      - key: FACEBOOK_APP_SECRET
+        sync: false
+      - key: INSTAGRAM_APP_ID
+        sync: false
+      - key: INSTAGRAM_APP_SECRET
+        sync: false
+      - key: THREADS_APP_ID
+        sync: false
+      - key: THREADS_APP_SECRET
+        sync: false

@@ -1,6 +1,6 @@
 import "server-only"
 import { randomUUID } from "node:crypto"
-import { and, asc, eq, inArray, ne } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, lt, ne, or } from "drizzle-orm"
 
 import { open, seal } from "@/lib/crypto"
 import type { Db, Executor } from "@/lib/db"
@@ -135,27 +135,43 @@ export async function expireAccessToken(db: Executor, accountId: string) {
   await db.update(socialAccounts).set({ accessTokenExpiresAt: new Date(0) }).where(eq(socialAccounts.id, accountId))
 }
 
-/** A token is renewed this long before it runs out, so it cannot expire mid-request. */
+/** A token is renewed this long before it runs out, so it cannot expire
+    mid-request. A network can ask for longer (NetworkAdapter.refreshAheadMs). */
 const REFRESH_AHEAD_MS = 5 * 60_000
 
 /* The account's access token, renewed first if it is about to run out.
    For the worker only. The row is locked while the network is asked for
    new tokens, so two workers never spend the same refresh token (many
    networks accept each one once). When the network says the sign-in is
-   over, the account is marked and ReauthError is thrown. */
-export async function getFreshAccessToken(db: Db, accountId: string, now = new Date()): Promise<string | null> {
+   over, the account is marked and ReauthError is thrown.
+
+   A token that cannot be renewed (the network gave nothing to renew it
+   with) is used until the moment it expires. One that could not be renewed
+   just now, for a passing reason, is used while it still has time on it. */
+export async function getFreshAccessToken(db: Db, accountId: string, now = new Date(), force = false): Promise<string | null> {
   try {
     return await db.transaction(async (tx) => {
       const [account] = await tx.select().from(socialAccounts).where(eq(socialAccounts.id, accountId)).for("update")
       if (!account || account.status !== "active") throw new ReauthError("This account is no longer connected.")
       if (!account.accessTokenEnc) return null
 
-      const expires = account.accessTokenExpiresAt
-      if (!expires || expires.getTime() - now.getTime() > REFRESH_AHEAD_MS) return open("tokens", account.accessTokenEnc, account.id)
-
       const adapter = getAdapter(account.network)
-      if (!adapter?.refresh || !account.refreshTokenEnc) throw new ReauthError("This account's sign-in has run out.")
-      const tokens = await adapter.refresh({ refreshToken: open("tokens", account.refreshTokenEnc, account.id), meta: account.meta })
+      const left = account.accessTokenExpiresAt ? account.accessTokenExpiresAt.getTime() - now.getTime() : Infinity
+      const current = () => open("tokens", account.accessTokenEnc!, account.id)
+      if (!force && left > (adapter?.refreshAheadMs ?? REFRESH_AHEAD_MS)) return current()
+
+      if (!adapter?.refresh || !account.refreshTokenEnc) {
+        if (left > 0) return current()
+        throw new ReauthError("This account's sign-in has run out.")
+      }
+
+      let tokens: TokenSet
+      try {
+        tokens = await adapter.refresh({ refreshToken: open("tokens", account.refreshTokenEnc, account.id), meta: account.meta })
+      } catch (error) {
+        if (!(error instanceof ReauthError) && left > REFRESH_AHEAD_MS) return current()
+        throw error
+      }
       // Some networks send a new refresh token each time and some never do.
       const kept = tokens.refreshToken ?? open("tokens", account.refreshTokenEnc, account.id)
       await tx
@@ -174,4 +190,53 @@ export async function getFreshAccessToken(db: Db, accountId: string, now = new D
     if (error instanceof ReauthError) await markNeedsReauth(db, accountId, error.message)
     throw error
   }
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60_000
+
+/* Housekeeping, run now and then by the worker. An account nobody posts
+   to still has a sign-in that is quietly running out: Instagram's and
+   Threads' tokens cannot be renewed once they have expired, and a refresh
+   token unused for a couple of months dies too. So every account whose
+   access token is inside its network's renewal window, or whose refresh
+   token has a week left, is renewed here, whether or not it is posting. */
+export async function refreshExpiringTokens(db: Db, now = new Date()) {
+  const soon = new Date(now.getTime() + WEEK_MS + 24 * 60 * 60_000)
+  const candidates = await db
+    .select({
+      id: socialAccounts.id,
+      network: socialAccounts.network,
+      accessTokenExpiresAt: socialAccounts.accessTokenExpiresAt,
+      refreshTokenExpiresAt: socialAccounts.refreshTokenExpiresAt,
+    })
+    .from(socialAccounts)
+    .where(
+      and(
+        eq(socialAccounts.status, "active"),
+        isNotNull(socialAccounts.refreshTokenEnc),
+        or(lt(socialAccounts.accessTokenExpiresAt, soon), lt(socialAccounts.refreshTokenExpiresAt, soon)),
+      ),
+    )
+    .limit(200)
+
+  let renewed = 0
+  for (const account of candidates) {
+    const adapter = getAdapter(account.network)
+    if (!adapter?.refresh) continue
+    const within = (date: Date | null, ms: number) => !!date && date.getTime() - now.getTime() <= ms
+    // Only networks that ask for a long window are renewed on their access token's account here;
+    // the rest renew in passing whenever they post.
+    const due =
+      (adapter.refreshAheadMs !== undefined && within(account.accessTokenExpiresAt, adapter.refreshAheadMs)) ||
+      within(account.refreshTokenExpiresAt, WEEK_MS)
+    if (!due) continue
+    try {
+      await getFreshAccessToken(db, account.id, now, true)
+      renewed++
+    } catch (error) {
+      // A sign-in that is over has been marked; anything else is tried again next time.
+      if (!(error instanceof ReauthError)) console.error(`[publish] could not renew ${account.network} account ${account.id}:`, error)
+    }
+  }
+  return renewed
 }
