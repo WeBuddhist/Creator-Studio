@@ -1,0 +1,75 @@
+import type { Metadata } from "next"
+import { Suspense } from "react"
+import Link from "next/link"
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/dist/ssr"
+
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { CalendarGrid } from "@/components/publish/calendar-grid"
+import { NewPostButton } from "@/components/publish/new-post-button"
+import { requireUser } from "@/lib/auth"
+import { db } from "@/lib/db"
+import { listPostsBetween } from "@/lib/posts"
+
+export const metadata: Metadata = { title: "Calendar" }
+
+const DAY_MS = 24 * 60 * 60_000
+const monthName = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" })
+const monthParam = (year: number, month: number) => {
+  const date = new Date(Date.UTC(year, month - 1, 1))
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`
+}
+
+/* A month of what is scheduled and what went out. The month comes from
+   the address (?month=2026-12), so it can be linked to and the back button
+   works; without one it is the current month. */
+export default function CalendarPage({ searchParams }: PageProps<"/studio/publish/calendar">) {
+  return (
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-8 sm:px-8">
+      <Suspense fallback={<Skeleton className="h-[36rem] w-full" />}>
+        <Month searchParams={searchParams} />
+      </Suspense>
+    </main>
+  )
+}
+
+async function Month({ searchParams }: Pick<PageProps<"/studio/publish/calendar">, "searchParams">) {
+  const { month: asked } = await searchParams
+  const user = await requireUser("/studio/publish/calendar")
+
+  // Reading "now" is allowed here: the request has already been read above.
+  const now = new Date()
+  const match = typeof asked === "string" ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(asked) : null
+  const year = match ? Number(match[1]) : now.getUTCFullYear()
+  const month = match ? Number(match[2]) : now.getUTCMonth() + 1
+
+  // The grid shows up to a week either side of the month, and the reader's
+  // zone can be most of a day from UTC: fetch a little wide and let the
+  // browser decide which day each post falls on.
+  const from = new Date(Date.UTC(year, month - 1, 1) - 8 * DAY_MS)
+  const to = new Date(Date.UTC(year, month, 1) + 15 * DAY_MS)
+  const posts = await listPostsBetween(db(), user.id, from, to)
+  const link = (offset: number) => `/studio/publish/calendar?month=${monthParam(year, month + offset)}`
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">{monthName.format(new Date(Date.UTC(year, month - 1, 1)))}</h1>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="icon-sm" aria-label="Previous month" render={<Link href={link(-1)} />} nativeButton={false}>
+            <CaretLeftIcon />
+          </Button>
+          <Button variant="outline" size="sm" render={<Link href="/studio/publish/calendar" />} nativeButton={false}>
+            This month
+          </Button>
+          <Button variant="outline" size="icon-sm" aria-label="Next month" render={<Link href={link(1)} />} nativeButton={false}>
+            <CaretRightIcon />
+          </Button>
+          <NewPostButton />
+        </div>
+      </div>
+      <CalendarGrid month={monthParam(year, month)} posts={posts} />
+      <p className="text-xs text-muted-foreground">Times are shown in your own time zone. Open a scheduled post to move or cancel it.</p>
+    </>
+  )
+}

@@ -1,0 +1,212 @@
+import type { ReactNode } from "react"
+import { renderToString } from "react-dom/server"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { describe, expect, it, vi } from "vitest"
+
+import { AccountsManager } from "@/components/publish/accounts-manager"
+import { CalendarGrid } from "@/components/publish/calendar-grid"
+import { Composer } from "@/components/publish/composer"
+import { PostList } from "@/components/publish/post-list"
+import { PostProgress } from "@/components/publish/post-progress"
+import type { MediaView } from "@/lib/media-rules"
+import type { PostView } from "@/lib/posts"
+import { blueskyRules } from "@/lib/publish/networks/bluesky/rules"
+import { youtubeRules } from "@/lib/publish/networks/youtube/rules"
+import type { AccountView } from "@/lib/social-accounts"
+
+/* A smoke test: each of the publisher's screens renders to HTML from
+   plausible data without throwing, and says what it should. It does not
+   click anything. The actions are server code, so they are stood in for. */
+
+vi.mock("@/app/studio/publish/actions", () => ({
+  createDraftAction: vi.fn(),
+  saveDraftAction: vi.fn(),
+  publishNowAction: vi.fn(),
+  schedulePostAction: vi.fn(),
+  reschedulePostAction: vi.fn(),
+  unschedulePostAction: vi.fn(),
+  retryTargetAction: vi.fn(),
+  markTargetPublishedAction: vi.fn(),
+  deletePostAction: vi.fn(),
+}))
+vi.mock("@/app/studio/publish/accounts/actions", () => ({
+  connectWithCredentialsAction: vi.fn(),
+  disconnectAccountAction: vi.fn(),
+}))
+
+const account = (over: Partial<AccountView>): AccountView => ({
+  id: "a",
+  network: "bluesky",
+  displayName: "Tenzin",
+  handle: "tenzin.bsky.social",
+  avatarUrl: null,
+  profileUrl: null,
+  status: "active",
+  statusReason: null,
+  ...over,
+})
+const accounts = [
+  account({}),
+  account({ id: "y", network: "youtube", displayName: "Dharma Talks", handle: "dharmatalks" }),
+  account({ id: "b", network: "sandbox", displayName: "Sandbox Two", handle: "sandbox.two", status: "needs_reauth", statusReason: "The sign-in ran out." }),
+]
+
+const video: MediaView = { id: "m1", kind: "video", mime: "video/mp4", bytes: 5_000_000, width: 1080, height: 1920, durationMs: 30_000, filename: "talk.mp4", url: null, altText: null }
+
+const target = (over: Partial<PostView["targets"][number]>): PostView["targets"][number] => ({
+  id: "t1",
+  network: "bluesky",
+  accountId: "a",
+  accountName: "Tenzin",
+  accountHandle: "tenzin.bsky.social",
+  status: "published",
+  bodyOverride: null,
+  options: {},
+  attemptCount: 1,
+  errorMessage: null,
+  externalUrl: null,
+  runAt: null,
+  ...over,
+})
+
+const post = (over: Partial<PostView>): PostView => ({
+  id: "p1",
+  body: "A verse for today",
+  status: "draft",
+  scheduledAt: null,
+  timezone: null,
+  publishedAt: null,
+  updatedAt: "2026-12-07T10:00:00.000Z",
+  media: [],
+  targets: [],
+  ...over,
+})
+
+/** The HTML, without the comments React puts between adjacent pieces of text. */
+function render(node: ReactNode) {
+  return renderToString(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>).replaceAll("<!-- -->", "")
+}
+
+describe("the publisher's screens render", () => {
+  it("composer: text, each chosen network's count, its preview, and the accounts", () => {
+    const html = render(
+      <Composer storageReady post={post({ targets: [target({ status: "pending" })] })} accounts={accounts} />,
+    )
+    expect(html).toContain("A verse for today")
+    expect(html).toContain("Bluesky 17 / 300")
+    expect(html).toContain("needs reconnecting")
+    expect(html).toContain("Use different text on")
+    expect(html).toContain("Publish now")
+    expect(html).toContain("Schedule")
+    expect(html).toContain("Add images or video")
+  })
+
+  it("composer: a network's own caption, its settings, and what it will not take", () => {
+    const html = render(
+      <Composer
+        storageReady
+        accounts={accounts}
+        post={post({
+          media: [video],
+          targets: [
+            target({ status: "pending", bodyOverride: "Shorter for Bluesky" }),
+            target({ id: "t2", network: "youtube", accountId: "y", accountName: "Dharma Talks", status: "pending", options: { privacy: "unlisted" } }),
+          ],
+        })}
+      />,
+    )
+    expect(html).toContain("Shorter for Bluesky")
+    expect(html).toContain("Bluesky: own text")
+    // YouTube has no title yet, so its tab is marked.
+    expect(html).toContain("has a problem")
+    expect(html).toContain("talk.mp4")
+  })
+
+  it("composer: says so when there are no accounts, and when uploads are not set up", () => {
+    const html = render(<Composer storageReady={false} post={post({})} accounts={[]} />)
+    expect(html).toContain("No accounts are connected yet")
+    expect(html).toContain("Uploads are not set up")
+  })
+
+  it("post: a scheduled post can be moved or taken back to a draft", () => {
+    const html = render(
+      <PostProgress workerOn post={post({ status: "scheduled", scheduledAt: "2026-12-09T03:30:00.000Z", targets: [target({ status: "pending" })] })} />,
+    )
+    expect(html).toContain("Scheduled")
+    expect(html).toContain("Change the time")
+    expect(html).toContain("takes it off the schedule")
+    expect(html).not.toContain("Not started")
+  })
+
+  it("post: each account's outcome, the reason for a failure, and the ways to settle it", () => {
+    const html = render(
+      <PostProgress
+        workerOn
+        post={post({
+          status: "partial",
+          publishedAt: "2026-12-07T10:01:00.000Z",
+          media: [video],
+          targets: [
+            target({}),
+            target({ id: "t2", accountId: "b", accountName: "Sandbox Two", status: "failed", errorMessage: "The network rejected it." }),
+            target({ id: "t3", accountId: "y", accountName: "Dharma Talks", status: "uncertain", errorMessage: "It may or may not have gone out." }),
+          ],
+        })}
+      />,
+    )
+    expect(html).toContain("Partly published")
+    expect(html).toContain("The network rejected it.")
+    expect(html).toContain("Try again")
+    expect(html).toContain("It did go out")
+  })
+
+  it("post: warns when it is waiting and nothing is sending", () => {
+    const html = render(<PostProgress workerOn={false} post={post({ status: "publishing", targets: [target({ status: "queued" })] })} />)
+    expect(html).toContain("Nothing is sending posts on this machine")
+  })
+
+  it("list: one row per post with its status and when it goes out", () => {
+    const html = render(
+      <PostList
+        workerOn
+        posts={[
+          post({}),
+          post({ id: "p2", body: "", status: "published", targets: [target({})] }),
+          post({ id: "p3", body: "", media: [video], status: "scheduled", scheduledAt: "2026-12-09T03:30:00.000Z" }),
+        ]}
+      />,
+    )
+    expect(html).toContain("A verse for today")
+    expect(html).toContain("Empty draft")
+    expect(html).toContain("No text")
+    expect(html).toContain("Goes out")
+  })
+
+  it("accounts: what is connected, what needs reconnecting, and how to connect each network", () => {
+    const html = render(
+      <AccountsManager
+        accounts={accounts}
+        comingSoon={["Instagram"]}
+        networks={[
+          { id: "bluesky", name: "Bluesky", connect: blueskyRules.connect as never },
+          { id: "youtube", name: "YouTube", connect: youtubeRules.connect as never },
+        ]}
+      />,
+    )
+    expect(html).toContain("Dharma Talks")
+    expect(html).toContain("Needs reconnecting")
+    expect(html).toContain("The sign-in ran out.")
+    expect(html).toContain("App password")
+    expect(html).toContain('href="/api/connect/youtube/start"')
+    expect(html).toContain("Not open here yet: Instagram")
+    // The sandbox's accounts cannot be disconnected: two real accounts, two buttons.
+    expect(html.match(/Disconnect</g)).toHaveLength(2)
+  })
+
+  it("calendar: the month's frame, Monday first", () => {
+    const html = render(<CalendarGrid month="2026-12" posts={[post({ status: "scheduled", scheduledAt: "2026-12-09T03:30:00.000Z" })]} />)
+    expect(html.indexOf("Mon")).toBeLessThan(html.indexOf("Sun"))
+    // December 2026 starts on a Tuesday: the grid opens on Monday 30 November.
+    expect(html).toMatch(/>30<\/span>/)
+  })
+})
