@@ -1,0 +1,28 @@
+import "server-only"
+import { z } from "zod"
+
+import { getCurrentUser, type CurrentUser } from "@/lib/auth"
+import { MediaError } from "@/lib/media"
+import { StorageNotConfigured } from "@/lib/storage"
+
+/* The shape every JSON route handler under /api shares: find out who is
+   calling (the proxy does not gate /api), run, and turn the refusals a
+   creator should read into an answer with a message. Reading the session
+   first is also what makes a handler request-time under Cache Components. */
+
+const headers = { "Cache-Control": "no-store" }
+
+export const answer = (body: unknown, status = 200) => Response.json(body, { status, headers })
+
+export async function withUser(work: (user: CurrentUser) => Promise<Response>): Promise<Response> {
+  const user = await getCurrentUser()
+  if (!user) return answer({ error: "unauthenticated", message: "You are signed out. Reload the page and sign in again." }, 401)
+  try {
+    return await work(user)
+  } catch (error) {
+    if (error instanceof MediaError) return answer({ error: "refused", message: error.message }, 422)
+    if (error instanceof StorageNotConfigured) return answer({ error: "storage_off", message: error.message }, 503)
+    if (error instanceof z.ZodError) return answer({ error: "bad_request", message: "That request was not understood." }, 400)
+    throw error
+  }
+}

@@ -1,0 +1,248 @@
+import "server-only"
+import { randomUUID } from "node:crypto"
+import { and, eq, inArray, lt, notExists, sql } from "drizzle-orm"
+
+import type { Db } from "@/lib/db"
+import { mediaAssets, postMedia, type MediaAssetRow } from "@/lib/db/schema"
+import {
+  MAX_IMAGE_BYTES,
+  MAX_VIDEO_BYTES,
+  PART_BYTES,
+  SINGLE_UPLOAD_MAX_BYTES,
+  STORAGE_QUOTA_BYTES,
+  mediaKindOf,
+  type MediaView,
+} from "@/lib/media-rules"
+import { imageSize, mimesAgree, sniffMime } from "@/lib/media-sniff"
+import * as storage from "@/lib/storage"
+
+/* A creator's files. An upload is three steps, and the file itself never
+   touches this server:
+
+     createUpload    checks the claim (type, size, room left), makes the row
+                     and hands back where to send the bytes
+     (the browser sends them straight to the bucket)
+     completeUpload  looks at what actually arrived, and only then calls
+                     the file ready
+
+   Every function takes the signed-in user's id and touches only that
+   user's rows. */
+
+/** A refusal the creator should read, as opposed to a bug. */
+export class MediaError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = "MediaError"
+  }
+}
+
+export type UploadRequest = {
+  filename: string
+  mime: string
+  bytes: number
+  /** As the browser measured them; advice only until the server has looked. */
+  width?: number | null
+  height?: number | null
+  durationMs?: number | null
+}
+
+export type UploadPlan = {
+  assetId: string
+  kind: "image" | "video"
+  upload:
+    | { type: "single"; url: string }
+    | { type: "multipart"; partBytes: number; partCount: number }
+}
+
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "video/mp4": "mp4",
+  "video/quicktime": "mov",
+}
+
+const megabytes = (bytes: number) => `${Math.round(bytes / 1_000_000).toLocaleString("en")} MB`
+
+export async function storageUsed(db: Db, userId: string) {
+  const [row] = await db
+    .select({ bytes: sql<string>`coalesce(sum(${mediaAssets.bytes}), 0)` })
+    .from(mediaAssets)
+    .where(and(eq(mediaAssets.userId, userId), inArray(mediaAssets.status, ["uploading", "ready"])))
+  return Number(row.bytes)
+}
+
+export async function createUpload(db: Db, userId: string, request: UploadRequest): Promise<UploadPlan> {
+  const kind = mediaKindOf(request.mime)
+  if (!kind) throw new MediaError("The studio takes JPEG, PNG, WebP and GIF images, and MP4 and MOV video.")
+  if (!Number.isInteger(request.bytes) || request.bytes <= 0) throw new MediaError("That file is empty.")
+  const limit = kind === "image" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES
+  if (request.bytes > limit) {
+    throw new MediaError(`${kind === "image" ? "Images" : "Videos"} can be up to ${megabytes(limit)}; this one is ${megabytes(request.bytes)}.`)
+  }
+  if ((await storageUsed(db, userId)) + request.bytes > STORAGE_QUOTA_BYTES) {
+    throw new MediaError(`This would take you past the ${megabytes(STORAGE_QUOTA_BYTES)} each creator can keep in the studio. Delete posts you no longer need and try again.`)
+  }
+
+  const id = randomUUID()
+  const storageKey = `media/${userId}/${id}/original.${EXTENSIONS[request.mime]}`
+  const multipart = request.bytes > SINGLE_UPLOAD_MAX_BYTES
+  const uploadId = multipart ? await storage.createMultipart(storageKey, request.mime) : null
+  const positive = (value?: number | null) => (value && Number.isFinite(value) && value > 0 ? Math.round(value) : null)
+
+  await db.insert(mediaAssets).values({
+    id,
+    userId,
+    kind,
+    storageKey,
+    uploadId,
+    mime: request.mime,
+    bytes: request.bytes,
+    originalFilename: request.filename.slice(0, 255) || `file.${EXTENSIONS[request.mime]}`,
+    width: positive(request.width),
+    height: positive(request.height),
+    durationMs: positive(request.durationMs),
+  })
+
+  return {
+    assetId: id,
+    kind,
+    upload: multipart
+      ? { type: "multipart", partBytes: PART_BYTES, partCount: Math.ceil(request.bytes / PART_BYTES) }
+      : { type: "single", url: await storage.presignPut(storageKey, request.mime, request.bytes) },
+  }
+}
+
+async function ownUpload(db: Db, userId: string, assetId: string) {
+  const [asset] = await db
+    .select()
+    .from(mediaAssets)
+    .where(and(eq(mediaAssets.id, assetId), eq(mediaAssets.userId, userId), eq(mediaAssets.status, "uploading")))
+  if (!asset) throw new MediaError("That upload is no longer in progress.")
+  return asset
+}
+
+/** Signed addresses for some parts of a large upload. Asked for a few at a
+    time, so a slow connection never holds one that has expired. */
+export async function partUrls(db: Db, userId: string, assetId: string, partNumbers: number[]) {
+  const asset = await ownUpload(db, userId, assetId)
+  if (!asset.uploadId) throw new MediaError("That upload is not in parts.")
+  const count = Math.ceil(asset.bytes / PART_BYTES)
+  const wanted = [...new Set(partNumbers)].filter((part) => Number.isInteger(part) && part >= 1 && part <= count).slice(0, 20)
+  return Promise.all(
+    wanted.map(async (partNumber) => ({ partNumber, url: await storage.presignPart(asset.storageKey, asset.uploadId!, partNumber) })),
+  )
+}
+
+/* The browser says the bytes are in. Nothing it claimed is trusted: the
+   size is read back from the bucket and the type from the file's own first
+   bytes. A file that is not what was promised is deleted. */
+export async function completeUpload(
+  db: Db,
+  userId: string,
+  assetId: string,
+  parts?: { partNumber: number; etag: string }[],
+): Promise<MediaView> {
+  const asset = await ownUpload(db, userId, assetId)
+  const reject = async (message: string) => {
+    await storage.remove(asset.storageKey).catch(() => {})
+    await db.update(mediaAssets).set({ status: "failed", uploadId: null, updatedAt: new Date() }).where(eq(mediaAssets.id, asset.id))
+    throw new MediaError(message)
+  }
+
+  if (asset.uploadId) {
+    if (!parts || parts.length === 0) throw new MediaError("The upload's parts are missing.")
+    try {
+      await storage.completeMultipart(asset.storageKey, asset.uploadId, parts)
+    } catch {
+      await storage.abortMultipart(asset.storageKey, asset.uploadId).catch(() => {})
+      return reject("The upload did not arrive whole. Try again.")
+    }
+  }
+
+  const found = await storage.head(asset.storageKey)
+  if (!found) return reject("The upload did not arrive. Try again.")
+  if (found.bytes !== asset.bytes) return reject("The file that arrived is not the size that was announced.")
+
+  const opening = await storage.read(asset.storageKey, { start: 0, end: Math.min(asset.bytes, 65_536) - 1 })
+  const sniffed = sniffMime(opening)
+  if (!sniffed || !mimesAgree(asset.mime, sniffed)) return reject("That file is not the kind of image or video its name says it is.")
+
+  // An image carries its own size; a video's is what the browser measured.
+  const measured = asset.kind === "image" ? imageSize(opening, sniffed) : null
+  const [ready] = await db
+    .update(mediaAssets)
+    .set({
+      status: "ready",
+      uploadId: null,
+      readyAt: new Date(),
+      updatedAt: new Date(),
+      ...(measured ? { width: measured.width, height: measured.height } : {}),
+    })
+    .where(eq(mediaAssets.id, asset.id))
+    .returning()
+  return toView(ready, null)
+}
+
+/** Stops an upload, or removes a file no post uses. */
+export async function deleteAsset(db: Db, userId: string, assetId: string) {
+  const [asset] = await db.select().from(mediaAssets).where(and(eq(mediaAssets.id, assetId), eq(mediaAssets.userId, userId)))
+  if (!asset) return
+  const [used] = await db.select({ postId: postMedia.postId }).from(postMedia).where(eq(postMedia.mediaAssetId, assetId)).limit(1)
+  if (used) throw new MediaError("A post is using that file. Remove it from the post first.")
+  await discard(db, asset)
+}
+
+async function discard(db: Db, asset: MediaAssetRow) {
+  if (asset.uploadId) await storage.abortMultipart(asset.storageKey, asset.uploadId).catch(() => {})
+  await storage.remove(asset.storageKey).catch(() => {})
+  await db.delete(mediaAssets).where(eq(mediaAssets.id, asset.id))
+}
+
+export async function toView(asset: MediaAssetRow, altText: string | null): Promise<MediaView> {
+  return {
+    id: asset.id,
+    kind: asset.kind,
+    mime: asset.mime,
+    bytes: asset.bytes,
+    width: asset.width,
+    height: asset.height,
+    durationMs: asset.durationMs,
+    filename: asset.originalFilename,
+    url: storage.isStorageConfigured() ? await storage.presignGet(asset.storageKey) : null,
+    altText,
+  }
+}
+
+/** Of the ids given, the creator's own files that are ready to post, in the order given. */
+export async function readyAssets(db: Pick<Db, "select">, userId: string, ids: string[]) {
+  if (ids.length === 0) return []
+  const rows = await db
+    .select()
+    .from(mediaAssets)
+    .where(and(eq(mediaAssets.userId, userId), eq(mediaAssets.status, "ready"), inArray(mediaAssets.id, ids)))
+  return ids.flatMap((id) => rows.find((row) => row.id === id) ?? [])
+}
+
+const DAY_MS = 24 * 60 * 60_000
+
+/* Housekeeping, run now and then by the worker: uploads that were started
+   and abandoned, and files that have been on no post for a day (the
+   creator took them off a draft, or closed the tab before saving). */
+export async function cleanUpMedia(db: Db, now = new Date()) {
+  if (!storage.isStorageConfigured()) return 0
+  const cutoff = new Date(now.getTime() - DAY_MS)
+  const stale = await db
+    .select()
+    .from(mediaAssets)
+    .where(
+      and(
+        lt(mediaAssets.createdAt, cutoff),
+        notExists(db.select({ one: sql`1` }).from(postMedia).where(eq(postMedia.mediaAssetId, mediaAssets.id))),
+      ),
+    )
+    .limit(100)
+  for (const asset of stale) await discard(db, asset)
+  return stale.length
+}
