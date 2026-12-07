@@ -64,6 +64,22 @@
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   /* A panel or sheet sliding: quick off the mark, long settle. */
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* The footer's procession: a figure rocks from one foot to the other and
+     lifts a little between steps. One pass is one step. */
+  --animate-walk: walk 0.8s ease-in-out infinite alternate;
+
+  @keyframes walk {
+    from {
+      transform: rotate(-1.2deg);
+    }
+    50% {
+      transform: translateY(-1.2%);
+    }
+    to {
+      transform: rotate(1.2deg);
+    }
+  }
 }
 
 body {

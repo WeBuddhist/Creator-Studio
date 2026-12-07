@@ -238,6 +238,13 @@
       "source": "jakubkrehel/skills",
       "sourceType": "github"
     },
+    "trazo-illustration-style": {
+      "commit": "8ec30ee32a7a096880f342151e0d2165be95dc69",
+      "computedHash": "de94d813ecf7c3b1be222c1b69b8d81834739890e5f17aff391b0e30c909e0e7",
+      "skillPath": "skills/trazo-illustration-style/SKILL.md",
+      "source": "AdityaKodez/trazo",
+      "sourceType": "github"
+    },
     "variant": {
       "commit": "0a657eaee0c43cbc6ec32ccb92abe9a946c972a6",
       "computedHash": "9e37b7199cbb585cf6019cd66ee4dfa4abcf5ce27948fe0ccdcc98ca3705fa38",
