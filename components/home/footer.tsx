@@ -67,7 +67,7 @@ export function Footer() {
           nativeButton={false}
           className="mt-8 h-11 px-5 text-sm"
         >
-          Open the studio
+          Take the first step
         </Button>
       </div>
 
