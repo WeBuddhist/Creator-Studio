@@ -22,6 +22,7 @@ import {
   YoutubeLogoIcon,
 } from "@phosphor-icons/react/dist/ssr"
 
+import { BrandMark } from "@/components/publish/network-brand"
 import { cn } from "@/lib/utils"
 
 /**
@@ -405,13 +406,13 @@ export function StoryboardCard({ className }: CardProps) {
   )
 }
 
-const channels: { icon: Icon; name: string; status: string; ready: boolean }[] =
+const channels: { network: string; icon: Icon; name: string; status: string; ready: boolean }[] =
   [
-    { icon: YoutubeLogoIcon, name: "YouTube", status: "Ready", ready: true },
-    { icon: InstagramLogoIcon, name: "Instagram", status: "Ready", ready: true },
-    { icon: FacebookLogoIcon, name: "Facebook", status: "Ready", ready: true },
-    { icon: ThreadsLogoIcon, name: "Threads", status: "Tue 9:00", ready: false },
-    { icon: LinkedinLogoIcon, name: "LinkedIn", status: "Tue 9:00", ready: false },
+    { network: "youtube", icon: YoutubeLogoIcon, name: "YouTube", status: "Ready", ready: true },
+    { network: "instagram", icon: InstagramLogoIcon, name: "Instagram", status: "Ready", ready: true },
+    { network: "facebook", icon: FacebookLogoIcon, name: "Facebook", status: "Ready", ready: true },
+    { network: "threads", icon: ThreadsLogoIcon, name: "Threads", status: "Tue 9:00", ready: false },
+    { network: "linkedin", icon: LinkedinLogoIcon, name: "LinkedIn", status: "Tue 9:00", ready: false },
   ]
 
 export function PublishCard({ className }: CardProps) {
@@ -426,7 +427,7 @@ export function PublishCard({ className }: CardProps) {
         <div className="flex flex-col">
           {channels.map((channel) => (
             <div key={channel.name} className="flex h-8 items-center gap-2.5">
-              <channel.icon className="size-4 shrink-0" />
+              <BrandMark network={channel.network} icon={channel.icon} className="size-4 shrink-0" />
               <span className="font-medium">{channel.name}</span>
               <span className="ml-auto flex items-center gap-1 text-muted-foreground tabular-nums">
                 {channel.ready ? (
