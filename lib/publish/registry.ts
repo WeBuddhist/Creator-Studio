@@ -2,7 +2,6 @@ import { blueskyRules } from "@/lib/publish/networks/bluesky/rules"
 import { facebookRules } from "@/lib/publish/networks/facebook/rules"
 import { instagramRules } from "@/lib/publish/networks/instagram/rules"
 import { linkedinRules } from "@/lib/publish/networks/linkedin/rules"
-import { sandboxRules } from "@/lib/publish/networks/sandbox/rules"
 import { threadsRules } from "@/lib/publish/networks/threads/rules"
 import { youtubeRules } from "@/lib/publish/networks/youtube/rules"
 import type { NetworkRules } from "@/lib/publish/types"
@@ -17,7 +16,6 @@ export const allRules: NetworkRules[] = [
   youtubeRules,
   linkedinRules,
   blueskyRules,
-  sandboxRules,
 ]
 
 const byId = new Map(allRules.map((rules) => [rules.id, rules]))

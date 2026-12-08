@@ -103,7 +103,6 @@ How each network takes a post:
 | YouTube | OAuth (Google) | A resumable upload: the session is opened, then the file is sent in 16 MiB pieces read from S3. An interrupted upload carries on where it stopped. |
 | Facebook Pages | OAuth | Facebook fetches files from a signed S3 link. One request creates the post; video is then checked until ready. |
 | Instagram, Threads | OAuth | A "container" is made (the network fetches the files), then published once it is ready. A container can be published only once, so this step is safe to repeat. |
-| Sandbox | None | Posts nowhere. Words in the text make it fail, retry, or take time. Off in production. |
 
 ## Accounts and tokens
 

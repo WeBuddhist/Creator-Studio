@@ -20,9 +20,9 @@ npm run dev
 ```
 
 Open <http://localhost:3000>. With `PUBLISH_WORKER=on` (the default in
-`.env.example`) posts are actually sent; a pretend "Sandbox" network is
-always available outside production, so the whole flow can be tried without
-connecting a real account.
+`.env.example`) posts are actually sent, to the real accounts you connect
+under Publish, Accounts. There is no pretend network in the app; the tests
+have their own (`tests/sandbox-network.ts`).
 
 | Command | What it does |
 | --- | --- |

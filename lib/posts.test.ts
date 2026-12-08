@@ -17,8 +17,9 @@ import {
   type DraftInput,
 } from "@/lib/posts"
 import { runDueWork } from "@/lib/publish/worker"
-import { ensureSandboxAccounts, listAccounts } from "@/lib/social-accounts"
+import { listAccounts } from "@/lib/social-accounts"
 import { findOrCreateUser } from "@/lib/users"
+import { ensureSandboxAccounts } from "@/tests/sandbox-network"
 
 let userId: string
 let accountIds: string[]

@@ -41,8 +41,6 @@ export type OptionField =
 
 /** How a creator connects an account, as far as the page needs to know. */
 export type ConnectInfo =
-  /** Nothing to do: the accounts simply exist (the sandbox). */
-  | { kind: "none" }
   /** A form: the creator types credentials the network issued them. */
   | {
       kind: "credentials"
@@ -228,7 +226,6 @@ export type OAuthStart = { state: string; codeChallenge: string; redirectUri: st
 export type OAuthFinish = { code: string; codeVerifier: string; redirectUri: string }
 
 export type AdapterConnect =
-  | { kind: "none" }
   | { kind: "credentials"; connect(values: Record<string, string>): Promise<ConnectedAccount> }
   | {
       kind: "oauth"

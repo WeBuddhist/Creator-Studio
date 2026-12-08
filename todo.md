@@ -24,7 +24,6 @@ After changing `.env.local`, restart `npm run dev`.
 - [ ] In the studio: Publish, Accounts. Connect with your handle and that app password.
 - [ ] New post, tick Bluesky, write a line with a link and a #hashtag, **Publish now**. Check it on Bluesky: the link and the hashtag should be clickable.
 - [ ] Schedule another for two minutes ahead. Check it goes out, and that it shows in Calendar.
-- [ ] Try the sandbox paths once: put `[partial]`, `[retry]`, `[unknown]` in a post to the two Sandbox accounts.
 
 ### 3. The studio's own S3 bucket
 
@@ -94,8 +93,7 @@ After changing `.env.local`, restart `npm run dev`.
 
 ### Deploy
 
-- [ ] Check `render.yaml`: region (`singapore` is a guess) and plan names.
-- [ ] Render: New, Blueprint, this repository. Fill in the settings it asks for.
+- [ ] Render: New, Web Service, this repository, in the same region as the studio's database. Enter the commands and settings from [docs/operations.md](docs/operations.md).
 - [ ] Generate a **new** `TOKEN_ENCRYPTION_KEY` for production and keep a copy outside Render:
   `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
 - [ ] Point the studio's domain (studio.buddhistcreators.com) at the service and set `APP_BASE_URL` to it.

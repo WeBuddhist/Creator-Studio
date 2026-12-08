@@ -1,6 +1,7 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, useRef, useState, type ReactNode } from "react"
+import { flushSync } from "react-dom"
 import Link from "next/link"
 import { ListIcon } from "@phosphor-icons/react"
 
@@ -38,19 +39,22 @@ export function StudioShell({ account, children }: Props) {
   function toggle(trigger: HTMLElement) {
     if (open) return close(true)
     opener.current = trigger
-    setOpen(true)
-  }
-
-  useEffect(() => {
-    if (!open) return
+    // The menu has to be on the page, and no longer inert, before it can take focus.
+    flushSync(() => setOpen(true))
     // Into the menu, at the page you are on.
     menu.current?.querySelector<HTMLElement>('a[aria-current="page"], a[href]')?.focus({ preventScroll: true })
+  }
+
+  // Given to the scrim below, which is on the page for exactly as long as
+  // the menu is open: Escape is listened for from when it appears until it
+  // goes. On the window, so it works wherever focus happens to be.
+  const listenForEscape = useCallback(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") close(true)
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [open, close])
+  }, [close])
 
   return (
     <div
@@ -117,7 +121,7 @@ export function StudioShell({ account, children }: Props) {
             {children}
           </div>
           {/* For the pointer only: the keyboard has Escape and the tab. */}
-          {open ? <div aria-hidden onClick={() => close(false)} className="absolute inset-0" /> : null}
+          {open ? <div ref={listenForEscape} aria-hidden onClick={() => close(false)} className="absolute inset-0" /> : null}
         </div>
       </div>
     </div>

@@ -1,8 +1,9 @@
 # Operations
 
 How to run the studio in production: one Render web service with its own
-Render Postgres and its own S3 bucket. `render.yaml` describes the service
-and the database.
+Render Postgres and its own S3 bucket. The service is set up by hand in the
+Render dashboard, the same way as the main site; nothing in this repository
+creates it.
 
 Two rules that are not negotiable:
 
@@ -11,15 +12,29 @@ Two rules that are not negotiable:
 
 ## First deploy
 
-1. In Render: New, Blueprint, choose this repository. It creates `creator-studio` and `creator-studio-db` from `render.yaml`.
-2. Fill in the settings Render asks for (the list is below).
+1. In Render: New, Web Service, choose this repository. Put it in the same region as the studio's database and enter the commands under "The service".
+2. Add the environment variables (the list is under "Settings").
 3. Point the studio's domain at the service, and set `APP_BASE_URL` to it (with `https://`, no trailing slash).
 4. In Auth0, add `<APP_BASE_URL>/auth/callback` to the allowed callback URLs and `<APP_BASE_URL>` to the allowed logout URLs.
 5. Create the S3 bucket (below).
 6. Register the redirect URIs with each network ([platform-setup.md](platform-setup.md)).
 
-Every deploy runs `npm run db:migrate` before the new version takes
-traffic. Saving a setting on Render redeploys the service.
+Saving a setting on Render redeploys the service.
+
+## The service
+
+| In the Render dashboard | Value |
+| --- | --- |
+| Build command | `npm ci && npm run build` |
+| Pre-deploy command | `npm run db:migrate` |
+| Start command | `npm run start` |
+| Health check path | `/api/health` |
+| Instances | 1 |
+
+With the pre-deploy command set, every deploy applies new migrations
+before the new version takes traffic. If it is left empty, run
+`npm run db:migrate` against the production database yourself before
+deploying a schema change.
 
 The service must stay on a plan that does not sleep, with one instance.
 The publish worker runs inside it; a sleeping instance misses scheduled
@@ -31,7 +46,7 @@ posts. Two instances would be safe but pointless.
 | --- | --- |
 | `APP_BASE_URL` | The studio's public address |
 | `AUTH0_*` | The same tenant as the main site, with the studio's own application |
-| `DATABASE_URL` | Set by the Blueprint from `creator-studio-db` |
+| `DATABASE_URL` | The studio's own Postgres on Render |
 | `TOKEN_ENCRYPTION_KEY` | Seals connected accounts' sign-ins. 32 random bytes, base64. See "The encryption key" |
 | `PUBLISH_WORKER` | `on` in production, and nowhere else that shares its database |
 | `AWS_ACCESS_KEY`, `AWS_SECRET_KEY`, `AWS_REGION`, `AWS_BUCKET_NAME` | The studio's bucket. Optional `AWS_BUCKET_OWNER` (the AWS account id) makes every request fail if the bucket belongs to anyone else |
@@ -40,8 +55,8 @@ posts. Two instances would be safe but pointless.
 | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | Facebook Pages |
 | `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` | Instagram |
 | `THREADS_APP_ID`, `THREADS_APP_SECRET` | Threads |
-| `PUBLISH_TESTER_NETWORKS`, `PUBLISH_TESTER_EMAILS` | Networks only testers may use, and who the testers are |
-| `CRON_SECRET` | Lets a monitor run one worker pass: `/api/cron/publish` |
+| `PUBLISH_TESTER_NETWORKS`, `PUBLISH_TESTER_EMAILS` | Networks only testers may use, and who the testers are. Start with `youtube,instagram,facebook,threads` (see "Opening a network to everyone") |
+| `CRON_SECRET` | Lets a monitor run one worker pass: `/api/cron/publish`. A long random value you make up |
 
 A network whose id and secret are not set does not appear in the studio.
 Bluesky needs no settings.
@@ -86,7 +101,7 @@ platform's side the same people must also be testers of the developer app.
 
 1. Change `lib/db/schema.ts`, then `npm run db:generate -- --name <what-changed>`.
 2. Read the SQL it wrote in `drizzle/`. Apply it locally with `npm run db:migrate` and run the tests.
-3. Commit and deploy. The deploy applies it.
+3. Commit and deploy. The deploy applies it (see "The service").
 
 Never edit a migration that has been deployed; write a new one.
 

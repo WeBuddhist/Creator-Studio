@@ -27,7 +27,7 @@ import { networkName } from "@/lib/publish/registry"
 import type { ConnectInfo } from "@/lib/publish/types"
 import type { AccountView } from "@/lib/social-accounts"
 
-export type ConnectableNetwork = { id: string; name: string; connect: Exclude<ConnectInfo, { kind: "none" }> }
+export type ConnectableNetwork = { id: string; name: string; connect: ConnectInfo }
 
 type Props = {
   accounts: AccountView[]
@@ -101,8 +101,6 @@ function AccountRow({ account, network }: { account: AccountView; network: Conne
     onError: (failure) => setError(failure.message),
   })
   const broken = account.status === "needs_reauth"
-  // The sandbox's accounts are simply there; there is nothing to sign out of.
-  const fixed = account.network === "sandbox"
 
   return (
     <li className="flex flex-col gap-2 border-b p-4 last:border-b-0">
@@ -133,28 +131,26 @@ function AccountRow({ account, network }: { account: AccountView; network: Conne
               Reconnect
             </Button>
           ) : null}
-          {fixed ? null : (
-            <AlertDialog>
-              <AlertDialogTrigger render={<Button variant="outline" size="sm" disabled={disconnect.isPending} />}>
-                {disconnect.isPending ? <Spinner data-icon="inline-start" /> : null}
-                Disconnect
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Disconnect {account.displayName}?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    The studio forgets this account&apos;s sign-in. Posts scheduled for it will not go out to it. Posts already published stay where they are.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Keep it</AlertDialogCancel>
-                  <AlertDialogAction variant="destructive" onClick={() => disconnect.mutate()}>
-                    Disconnect
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          )}
+          <AlertDialog>
+            <AlertDialogTrigger render={<Button variant="outline" size="sm" disabled={disconnect.isPending} />}>
+              {disconnect.isPending ? <Spinner data-icon="inline-start" /> : null}
+              Disconnect
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Disconnect {account.displayName}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  The studio forgets this account&apos;s sign-in. Posts scheduled for it will not go out to it. Posts already published stay where they are.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep it</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={() => disconnect.mutate()}>
+                  Disconnect
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
       {broken ? (

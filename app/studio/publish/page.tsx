@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
-import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr"
+import { PaperPlaneTiltIcon, PlugsIcon } from "@phosphor-icons/react/dist/ssr"
 
+import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { NewPostButton } from "@/components/publish/new-post-button"
@@ -11,6 +12,7 @@ import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { listPosts, type PostFilter } from "@/lib/posts"
 import { isWorkerOn } from "@/lib/publish/ticker"
+import { listAccounts } from "@/lib/social-accounts"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "Publish" }
@@ -45,7 +47,9 @@ async function Posts({ searchParams }: Pick<PageProps<"/studio/publish">, "searc
   const { show } = await searchParams
   const filter = filters.find((item) => item.id === show) ?? filters[0]
   const user = await requireUser("/studio/publish")
-  const posts = await listPosts(db(), user.id, filter.id)
+  const [posts, accounts] = await Promise.all([listPosts(db(), user.id, filter.id), listAccounts(db(), user.id)])
+  // Nothing written and nothing connected: connecting comes first.
+  const starting = filter.id === "all" && posts.length === 0 && accounts.length === 0
 
   return (
     <>
@@ -64,7 +68,25 @@ async function Posts({ searchParams }: Pick<PageProps<"/studio/publish">, "searc
           </Link>
         ))}
       </nav>
-      {posts.length === 0 ? (
+      {starting ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <PlugsIcon />
+            </EmptyMedia>
+            <EmptyTitle>Connect an account to get started</EmptyTitle>
+            <EmptyDescription>
+              The studio publishes to your own social accounts. Connect one, then write a post once and send it to every account you choose.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button render={<Link href="/studio/publish/accounts" />} nativeButton={false}>
+              <PlugsIcon data-icon="inline-start" />
+              Connect an account
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : posts.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">

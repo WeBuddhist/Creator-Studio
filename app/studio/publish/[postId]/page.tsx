@@ -10,7 +10,7 @@ import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { getPost } from "@/lib/posts"
 import { isWorkerOn } from "@/lib/publish/ticker"
-import { ensureSandboxAccounts, listAccounts } from "@/lib/social-accounts"
+import { listAccounts } from "@/lib/social-accounts"
 import { isStorageConfigured } from "@/lib/storage"
 
 export const metadata: Metadata = { title: "Post" }
@@ -45,7 +45,6 @@ async function Post({ params }: Pick<PageProps<"/studio/publish/[postId]">, "par
     )
   }
 
-  await ensureSandboxAccounts(db(), user.id)
   const accounts = await listAccounts(db(), user.id)
   return (
     <>

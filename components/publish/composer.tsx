@@ -1,13 +1,14 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useMutation } from "@tanstack/react-query"
-import { CalendarBlankIcon, CheckIcon, PaperPlaneTiltIcon, WarningCircleIcon } from "@phosphor-icons/react"
+import { CalendarBlankIcon, CheckIcon, PaperPlaneTiltIcon, PlugsIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -26,7 +27,6 @@ import {
 } from "@/app/studio/publish/actions"
 import { MAX_MEDIA_PER_POST, mediaKindOf } from "@/lib/media-rules"
 import type { PostView } from "@/lib/posts"
-import { sandboxMarkers } from "@/lib/publish/networks/sandbox/rules"
 import { getRules, networkName } from "@/lib/publish/registry"
 import type { Issue, NetworkRules } from "@/lib/publish/types"
 import type { AccountView } from "@/lib/social-accounts"
@@ -131,8 +131,9 @@ export function Composer({ post, accounts, storageReady }: Props) {
     return () => clearTimeout(timer)
   }, [snapshot, saved, sending, saveNow])
 
-  // Leaving the page stops what is still on its way up.
-  useEffect(() => {
+  // Leaving the page stops what is still on its way up. Given to the form
+  // as its ref: what it returns runs when the form is taken off the page.
+  const stopUploadsOnLeave = useCallback(() => {
     const running = uploads.current
     return () => running.forEach((upload) => upload.abort())
   }, [])
@@ -174,21 +175,23 @@ export function Composer({ post, accounts, storageReady }: Props) {
   const something = body.trim() !== "" || ready.length > 0
   const canSend = !sending && !uploading && something && chosen.length > 0 && !blocked
   const activeTab = networks.some((network) => network.id === tab) ? tab! : networks[0]?.id
-  const hasSandbox = accounts.some((account) => account.network === "sandbox")
   const whyNot = sending
     ? null
     : uploading
       ? "Waiting for the uploads to finish."
-      : chosen.length === 0
-        ? "Choose at least one account."
-        : !something
-          ? "Write something or add a file."
-          : blocked
-            ? "Fix what is marked for each network first."
-            : null
+      : accounts.length === 0
+        ? "Connect an account to publish this."
+        : chosen.length === 0
+          ? "Choose at least one account."
+          : !something
+            ? "Write something or add a file."
+            : blocked
+              ? "Fix what is marked for each network first."
+              : null
 
   return (
     <form
+      ref={stopUploadsOnLeave}
       className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]"
       onSubmit={(event) => {
         event.preventDefault()
@@ -210,7 +213,9 @@ export function Composer({ post, accounts, storageReady }: Props) {
             />
             <FieldDescription id="post-body-count" className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
               {networks.length === 0 ? (
-                <span>{body.length.toLocaleString("en")} characters. Choose an account to see its limit.</span>
+                <span>
+                  {body.length.toLocaleString("en")} characters.{accounts.length === 0 ? "" : " Choose an account to see its limit."}
+                </span>
               ) : (
                 networks.map(({ id, rules, own }) => {
                   // A network with its own text is counted in its own panel.
@@ -237,13 +242,24 @@ export function Composer({ post, accounts, storageReady }: Props) {
           <FieldSet>
             <FieldLegend variant="label">Publish to</FieldLegend>
             {accounts.length === 0 ? (
-              <FieldDescription>
-                No accounts are connected yet.{" "}
-                <Link href="/studio/publish/accounts" className="font-medium text-foreground underline underline-offset-4">
-                  Connect an account
-                </Link>{" "}
-                to publish.
-              </FieldDescription>
+              <Empty className="border">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <PlugsIcon />
+                  </EmptyMedia>
+                  <EmptyTitle>Connect an account to get started</EmptyTitle>
+                  <EmptyDescription>
+                    The studio publishes to your own social accounts. Connect one and it appears here to choose. What you write is saved as a draft
+                    meanwhile.
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button render={<Link href="/studio/publish/accounts" />} nativeButton={false}>
+                    <PlugsIcon data-icon="inline-start" />
+                    Connect an account
+                  </Button>
+                </EmptyContent>
+              </Empty>
             ) : (
               <FieldGroup className="gap-3">
                 {accounts.map((account) => {
@@ -324,28 +340,13 @@ export function Composer({ post, accounts, storageReady }: Props) {
               ) : null)}
           </p>
         </div>
-
-        {hasSandbox ? (
-          <Alert>
-            <AlertTitle>Sandbox accounts post nowhere</AlertTitle>
-            <AlertDescription>
-              <p>They stand in for real networks while the studio is being built. Put one of these in the text to see what happens:</p>
-              <ul className="mt-2 flex flex-col gap-1">
-                {sandboxMarkers.map(({ marker, effect }) => (
-                  <li key={marker}>
-                    <code className="font-mono text-foreground">{marker}</code> {effect}
-                  </li>
-                ))}
-              </ul>
-            </AlertDescription>
-          </Alert>
-        ) : null}
       </div>
 
       <aside aria-label="How it will look on each network" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6">
         {networks.length === 0 ? (
           <p className="border border-dashed p-4 text-sm text-muted-foreground">
-            Choose an account and its network appears here: a preview, its own wording if it needs one, and anything it will not accept.
+            {accounts.length === 0 ? "Once an account is connected and chosen" : "Choose an account and"} its network appears here: a preview, its own
+            wording if it needs one, and anything it will not accept.
           </p>
         ) : (
           <Tabs value={activeTab} onValueChange={(value) => setTab(String(value))}>

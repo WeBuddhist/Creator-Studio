@@ -48,7 +48,7 @@ const account = (over: Partial<AccountView>): AccountView => ({
 const accounts = [
   account({}),
   account({ id: "y", network: "youtube", displayName: "Dharma Talks", handle: "dharmatalks" }),
-  account({ id: "b", network: "sandbox", displayName: "Sandbox Two", handle: "sandbox.two", status: "needs_reauth", statusReason: "The sign-in ran out." }),
+  account({ id: "b", network: "linkedin", displayName: "Dharma Notes", handle: null, status: "needs_reauth", statusReason: "The sign-in ran out." }),
 ]
 
 const video: MediaView = { id: "m1", kind: "video", mime: "video/mp4", bytes: 5_000_000, width: 1080, height: 1920, durationMs: 30_000, filename: "talk.mp4", url: null, altText: null }
@@ -124,7 +124,9 @@ describe("the publisher's screens render", () => {
 
   it("composer: says so when there are no accounts, and when uploads are not set up", () => {
     const html = render(<Composer storageReady={false} post={post({})} accounts={[]} />)
-    expect(html).toContain("No accounts are connected yet")
+    expect(html).toContain("Connect an account to get started")
+    expect(html).toContain('href="/studio/publish/accounts"')
+    expect(html).not.toContain("Sandbox")
     expect(html).toContain("Uploads are not set up")
   })
 
@@ -148,7 +150,7 @@ describe("the publisher's screens render", () => {
           media: [video],
           targets: [
             target({}),
-            target({ id: "t2", accountId: "b", accountName: "Sandbox Two", status: "failed", errorMessage: "The network rejected it." }),
+            target({ id: "t2", accountId: "b", network: "linkedin", accountName: "Dharma Notes", status: "failed", errorMessage: "The network rejected it." }),
             target({ id: "t3", accountId: "y", accountName: "Dharma Talks", status: "uncertain", errorMessage: "It may or may not have gone out." }),
           ],
         })}
@@ -199,8 +201,8 @@ describe("the publisher's screens render", () => {
     expect(html).toContain("App password")
     expect(html).toContain('href="/api/connect/youtube/start"')
     expect(html).toContain("Not open here yet: Instagram")
-    // The sandbox's accounts cannot be disconnected: two real accounts, two buttons.
-    expect(html.match(/Disconnect</g)).toHaveLength(2)
+    // Every connected account can be disconnected.
+    expect(html.match(/Disconnect</g)).toHaveLength(3)
   })
 
   it("calendar: the month's frame, Monday first", () => {

@@ -5,12 +5,13 @@ import { db } from "@/lib/db"
 import { posts, postTargetEvents, postTargets, socialAccounts, users } from "@/lib/db/schema"
 import { createDraft, getPost, publishNow, retryTarget } from "@/lib/posts"
 import { runDueWork } from "@/lib/publish/worker"
-import { ensureSandboxAccounts, listAccounts } from "@/lib/social-accounts"
+import { listAccounts } from "@/lib/social-accounts"
 import { findOrCreateUser } from "@/lib/users"
+import { ensureSandboxAccounts } from "@/tests/sandbox-network"
 
-/* The worker against a real database and the sandbox network. Time is a
-   value the test moves, so a retry due in three seconds is run by stepping
-   the clock, not by waiting. */
+/* The worker against a real database and the tests' pretend network
+   (tests/sandbox-network.ts). Time is a value the test moves, so a retry
+   due in three seconds is run by stepping the clock, not by waiting. */
 
 let userId: string
 let accountIds: string[]

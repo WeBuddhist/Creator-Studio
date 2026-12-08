@@ -5,7 +5,7 @@ import { and, asc, eq, inArray, isNotNull, lt, ne, or } from "drizzle-orm"
 import { open, seal } from "@/lib/crypto"
 import type { Db, Executor } from "@/lib/db"
 import { socialAccounts } from "@/lib/db/schema"
-import { getAdapter, isSandboxEnabled } from "@/lib/publish/adapters"
+import { getAdapter } from "@/lib/publish/adapters"
 import { ReauthError, type ConnectedAccount, type TokenSet } from "@/lib/publish/types"
 
 /* A creator's connected accounts. Every read and write here is scoped to
@@ -42,9 +42,7 @@ export async function listAccounts(db: Db, userId: string): Promise<AccountView[
     .from(socialAccounts)
     .where(and(eq(socialAccounts.userId, userId), ne(socialAccounts.status, "disconnected")))
     .orderBy(asc(socialAccounts.createdAt), asc(socialAccounts.externalId))
-  return rows
-    .filter((row) => row.network !== "sandbox" || isSandboxEnabled())
-    .map((row) => ({ ...row, status: row.status === "needs_reauth" ? "needs_reauth" : "active" }))
+  return rows.map((row) => ({ ...row, status: row.status === "needs_reauth" ? "needs_reauth" : "active" }))
 }
 
 /** Of the ids given, those that are this creator's and can be posted to. */
@@ -54,20 +52,6 @@ export async function postableAccounts(db: Executor, userId: string, ids: string
     .select({ id: socialAccounts.id, network: socialAccounts.network, displayName: socialAccounts.displayName })
     .from(socialAccounts)
     .where(and(eq(socialAccounts.userId, userId), eq(socialAccounts.status, "active"), inArray(socialAccounts.id, ids)))
-}
-
-/* The pretend network has nothing to sign in to, so where it is enabled
-   every creator simply has two sandbox accounts. Two, so a post can
-   succeed on one and fail on the other. */
-export async function ensureSandboxAccounts(db: Db, userId: string) {
-  if (!isSandboxEnabled()) return
-  await db
-    .insert(socialAccounts)
-    .values([
-      { userId, network: "sandbox", externalId: "sandbox-a", handle: "sandbox.one", displayName: "Sandbox One" },
-      { userId, network: "sandbox", externalId: "sandbox-b", handle: "sandbox.two", displayName: "Sandbox Two" },
-    ])
-    .onConflictDoNothing()
 }
 
 const sealedTokens = (id: string, tokens: TokenSet) => ({
@@ -120,7 +104,7 @@ export async function disconnectAccount(db: Db, userId: string, accountId: strin
       refreshTokenExpiresAt: null,
       updatedAt: new Date(),
     })
-    .where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.userId, userId), ne(socialAccounts.network, "sandbox")))
+    .where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.userId, userId)))
 }
 
 export async function markNeedsReauth(db: Executor, accountId: string, reason: string) {

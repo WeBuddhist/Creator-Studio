@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { isNetworkAvailable } from "@/lib/publish/adapters"
 import { allRules, networkName } from "@/lib/publish/registry"
-import { ensureSandboxAccounts, listAccounts } from "@/lib/social-accounts"
+import { listAccounts } from "@/lib/social-accounts"
 
 export const metadata: Metadata = { title: "Accounts" }
 
@@ -45,13 +45,11 @@ export default function AccountsPage({ searchParams }: PageProps<"/studio/publis
 async function Accounts({ searchParams }: Pick<PageProps<"/studio/publish/accounts">, "searchParams">) {
   const { connected, problem } = await searchParams
   const user = await requireUser("/studio/publish/accounts")
-  await ensureSandboxAccounts(db(), user.id)
   const accounts = await listAccounts(db(), user.id)
 
   const networks: ConnectableNetwork[] = []
   const comingSoon: string[] = []
   for (const rules of allRules) {
-    if (rules.connect.kind === "none") continue
     if (isNetworkAvailable(rules.id, user.email)) networks.push({ id: rules.id, name: rules.name, connect: rules.connect })
     else comingSoon.push(rules.name)
   }
