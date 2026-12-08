@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # The tests make and migrate this database themselves (tests/global-setup.ts).
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/studio_creator_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # check:migrations compares with what is already on main.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Migrations already on main are not edited
+        run: npm run check:migrations -- "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}"
+      - name: lib/db/schema.ts and drizzle/ say the same thing
+        run: |
+          npx drizzle-kit generate --name ci_drift_check
+          test -z "$(git status --porcelain -- drizzle)" || { echo "lib/db/schema.ts has changes with no migration. Run: npm run db:generate"; git status --short -- drizzle; exit 1; }
+        env:
+          # drizzle.config.ts reads it; generate never connects.
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/studio_creator_test
+      - run: npm run build
