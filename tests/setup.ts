@@ -14,6 +14,17 @@ for (const name of ["AWS_ACCESS_KEY", "AWS_SECRET_KEY", "AWS_REGION", "AWS_BUCKE
   delete process.env[name]
 }
 
+// Tests never talk to a real network either. A request that no test stood
+// in for (stubFetch in tests/http.ts) fails here, by name, before it leaves
+// the machine. This is set plainly, not with vi.stubGlobal, so it is what
+// vi.unstubAllGlobals() puts back.
+const realFetch = globalThis.fetch
+globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = new URL(input instanceof Request ? input.url : String(input))
+  if (["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return realFetch(input, init)
+  throw new Error(`Tests never talk to a real network: nothing stands in for ${init?.method ?? "GET"} ${url.origin}${url.pathname} (see stubFetch in tests/http.ts)`)
+}) as typeof fetch
+
 // The app knows only real networks. For a test run the pretend one
 // (tests/sandbox-network.ts) is added to both halves of the registry, so
 // posts can be validated for it and the worker can "send" them.
