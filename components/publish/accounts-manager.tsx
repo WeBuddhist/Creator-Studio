@@ -22,6 +22,9 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/components/ui/toast"
+import { connectedMessage } from "@/components/publish/connected-toast"
+import { NetworkIcon } from "@/components/publish/network-icon"
 import { connectWithCredentialsAction, disconnectAccountAction } from "@/app/studio/publish/accounts/actions"
 import { networkName } from "@/lib/publish/registry"
 import type { ConnectInfo } from "@/lib/publish/types"
@@ -67,7 +70,10 @@ export function AccountsManager({ accounts, networks, comingSoon }: Props) {
           {networks.map((network) => (
             <li key={network.id} className="flex flex-col gap-4 border p-4">
               <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">{network.name}</h3>
+                <h3 className="flex items-center gap-2 text-sm font-medium">
+                  <NetworkIcon network={network.id} />
+                  {network.name}
+                </h3>
                 <p className="text-sm text-pretty text-muted-foreground">{network.connect.intro}</p>
               </div>
               {network.connect.kind === "credentials" ? (
@@ -114,9 +120,12 @@ function AccountRow({ account, network }: { account: AccountView; network: Conne
             <span className="truncate">{account.displayName}</span>
             {broken ? <Badge variant="destructive">Needs reconnecting</Badge> : null}
           </span>
-          <span className="truncate text-xs text-muted-foreground">
-            {networkName(account.network)}
-            {account.handle ? ` · @${account.handle}` : ""}
+          <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <NetworkIcon network={account.network} className="size-3.5" />
+            <span className="truncate">
+              {networkName(account.network)}
+              {account.handle ? ` · @${account.handle}` : ""}
+            </span>
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -178,8 +187,11 @@ function CredentialsForm({ network, connect }: { network: string; connect: Extra
     },
     onMutate: () => setError(null),
     onError: (failure) => setError(failure.message),
-    // The password has done its work; do not keep it on the page.
-    onSuccess: () => setValues({}),
+    onSuccess: () => {
+      // The password has done its work; do not keep it on the page.
+      setValues({})
+      toast.add(connectedMessage(networkName(network)))
+    },
   })
 
   return (

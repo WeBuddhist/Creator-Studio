@@ -1,10 +1,11 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr"
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AccountsManager, type ConnectableNetwork } from "@/components/publish/accounts-manager"
+import { ConnectedToast } from "@/components/publish/connected-toast"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { isNetworkAvailable } from "@/lib/publish/adapters"
@@ -66,11 +67,7 @@ async function Accounts({ searchParams }: Pick<PageProps<"/studio/publish/accoun
           <AlertDescription>{failure}</AlertDescription>
         </Alert>
       ) : joined ? (
-        <Alert role="status">
-          <CheckCircleIcon />
-          <AlertTitle>{networkName(joined)} is connected</AlertTitle>
-          <AlertDescription>You can choose it when you write a post.</AlertDescription>
-        </Alert>
+        <ConnectedToast name={networkName(joined)} />
       ) : null}
       <AccountsManager accounts={accounts} networks={networks} comingSoon={comingSoon} />
     </>
