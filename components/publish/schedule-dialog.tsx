@@ -88,8 +88,9 @@ function ScheduleForm({ title, confirmLabel, current, pending, onConfirm }: Omit
           min={toLocalInput(now)}
           onChange={(event) => setValue(event.target.value)}
           aria-invalid={!valid || undefined}
+          aria-describedby="schedule-at-help"
         />
-        <FieldDescription>
+        <FieldDescription id="schedule-at-help">
           {valid ? `Your time${timezone ? ` (${timezone.replaceAll("_", " ")})` : ""}.` : "Choose a time that has not passed yet."}
         </FieldDescription>
       </Field>

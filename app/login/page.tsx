@@ -24,7 +24,7 @@ export const metadata: Metadata = {
    proxy has already sent on anyone who is signed in. */
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="grid flex-1 lg:grid-cols-2">
+    <main id="content" tabIndex={-1} className="grid flex-1 outline-none lg:grid-cols-2">
       <div className="flex flex-col">
         <header className="flex h-16 shrink-0 items-center px-5 sm:px-8">
           <Link

@@ -5,7 +5,7 @@ import { Features } from "@/components/home/sections"
 export default function Home() {
   return (
     <>
-      <main>
+      <main id="content" tabIndex={-1} className="outline-none">
         <Hero />
         <Features />
       </main>

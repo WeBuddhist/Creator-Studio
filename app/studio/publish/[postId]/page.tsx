@@ -56,7 +56,8 @@ async function Post({ params }: Pick<PageProps<"/studio/publish/[postId]">, "par
 
 function PostSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
+    <div role="status" className="flex flex-col gap-6">
+      <span className="sr-only">Loading the post</span>
       <Skeleton className="h-8 w-40" />
       <Skeleton className="h-40 w-full" />
       <Skeleton className="h-24 w-full" />

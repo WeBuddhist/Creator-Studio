@@ -121,7 +121,8 @@ export function StudioShell({ account, children }: Props) {
               Menu
             </Button>
           </header>
-          <div inert={open} className="flex flex-1 flex-col">
+          {/* Where "Skip to content" lands, past the menu tab and the header. */}
+          <div id="content" tabIndex={-1} inert={open} className="flex flex-1 flex-col outline-none">
             {children}
           </div>
           {/* For the pointer only: the keyboard has Escape and the tab. */}

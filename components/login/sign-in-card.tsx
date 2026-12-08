@@ -66,7 +66,7 @@ export function SignInCard({
           <WarningCircleIcon
             weight="fill"
             aria-hidden="true"
-            className="mt-px size-[1.125rem] shrink-0 text-destructive"
+            className="mt-px size-4.5 shrink-0 text-destructive"
           />
           Sign-in was not completed. Choose an account to try again.
         </p>
@@ -79,7 +79,7 @@ export function SignInCard({
           className={provider}
           render={<a href={providerLoginUrl(returnTo, CONNECTIONS.google)} />}
         >
-          <GoogleMark className="size-[1.125rem]" />
+          <GoogleMark className="size-4.5" />
           Continue with Google
         </Button>
         <Button
@@ -89,7 +89,7 @@ export function SignInCard({
           render={<a href={providerLoginUrl(returnTo, CONNECTIONS.apple)} />}
         >
           {/* Apple's mark sits low in its box; a hair up centres it on the text. */}
-          <AppleLogoIcon weight="fill" className="size-[1.125rem] -translate-y-px" />
+          <AppleLogoIcon weight="fill" className="size-4.5 -translate-y-px" />
           Continue with Apple
         </Button>
       </div>

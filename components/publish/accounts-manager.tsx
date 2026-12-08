@@ -221,8 +221,9 @@ function CredentialsForm({ network, connect }: { network: string; connect: Extra
                 spellCheck={false}
                 // A password made for this app, not the account's own: keep managers from offering the wrong one.
                 autoComplete={field.type === "password" ? "off" : "username"}
+                aria-describedby={field.help ? `${id}-help` : undefined}
               />
-              {field.help ? <FieldDescription>{field.help}</FieldDescription> : null}
+              {field.help ? <FieldDescription id={`${id}-help`}>{field.help}</FieldDescription> : null}
             </Field>
           )
         })}

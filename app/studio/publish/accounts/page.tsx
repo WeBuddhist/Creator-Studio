@@ -36,7 +36,7 @@ export default function AccountsPage({ searchParams }: PageProps<"/studio/publis
         <h1 className="text-2xl font-semibold tracking-tight">Accounts</h1>
         <p className="text-sm text-muted-foreground">The social accounts the studio can publish to for you. Their sign-ins are stored encrypted.</p>
       </div>
-      <Suspense fallback={<Skeleton className="h-48 w-full" />}>
+      <Suspense fallback={<AccountsSkeleton />}>
         <Accounts searchParams={searchParams} />
       </Suspense>
     </main>
@@ -71,5 +71,30 @@ async function Accounts({ searchParams }: Pick<PageProps<"/studio/publish/accoun
       ) : null}
       <AccountsManager accounts={accounts} networks={networks} comingSoon={comingSoon} />
     </>
+  )
+}
+
+/* The page's two parts, in outline: what is connected, then what can be. */
+function AccountsSkeleton() {
+  return (
+    <div role="status" className="flex flex-col gap-10">
+      <span className="sr-only">Loading your accounts</span>
+      {[2, 3].map((rows) => (
+        <div key={rows} className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-32" />
+          <div className="flex flex-col border">
+            {Array.from({ length: rows }, (_, row) => (
+              <div key={row} className="flex items-center gap-3 border-b p-4 last:border-b-0">
+                <Skeleton className="size-9 shrink-0 rounded-full" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <Skeleton className="h-3 w-40" />
+                  <Skeleton className="h-3 w-24" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }

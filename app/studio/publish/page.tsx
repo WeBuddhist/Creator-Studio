@@ -110,7 +110,8 @@ async function Posts({ searchParams }: Pick<PageProps<"/studio/publish">, "searc
 
 function PostListSkeleton() {
   return (
-    <div className="flex flex-col border">
+    <div role="status" className="flex flex-col border">
+      <span className="sr-only">Loading your posts</span>
       {[0, 1, 2].map((row) => (
         <div key={row} className="flex flex-col gap-3 border-b p-4 last:border-b-0">
           <Skeleton className="h-4 w-3/4" />

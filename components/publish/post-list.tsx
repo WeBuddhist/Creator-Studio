@@ -50,8 +50,9 @@ function PostListRow({ post: initial, workerOn }: { post: PostView; workerOn: bo
             )}
             {post.media.length > 1 ? (
               <span className="flex items-center gap-1">
-                <ImagesIcon className="size-3.5" />
+                <ImagesIcon aria-hidden className="size-3.5" />
                 {post.media.length}
+                <span className="sr-only">files</span>
               </span>
             ) : null}
             {post.targets.map((target) => (
