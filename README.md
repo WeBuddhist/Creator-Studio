@@ -1,6 +1,6 @@
-# Creator Studio
+# WeBuddhist Create
 
-The studio for Buddhist Creators: tools that take a teaching from the source
+The creator studio from WeBuddhist: tools that take a teaching from the source
 text to every screen. It is a separate app from
 [buddhistcreators.com](https://buddhistcreators.com) and shares only its
 sign-in (the same Auth0 tenant).

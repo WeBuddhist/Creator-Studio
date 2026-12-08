@@ -6,7 +6,7 @@ import Link from "next/link"
 import { ListIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
-import { Logo } from "@/components/home/logo"
+import { Logo, LogoMark } from "@/components/home/logo"
 import { MenuNav } from "@/components/studio/menu-nav"
 import { site } from "@/lib/site"
 
@@ -75,9 +75,9 @@ export function StudioShell({ account, children }: Props) {
         inert={!open}
         className="invisible fixed inset-y-0 left-0 flex w-(--menu-w) flex-col overflow-y-auto overscroll-contain bg-primary text-primary-foreground transition-[visibility] delay-350 duration-0 group-data-[open=true]/shell:visible group-data-[open=true]/shell:delay-0 motion-reduce:delay-0"
       >
-        <p className="flex h-20 shrink-0 items-center px-8 text-xs font-semibold tracking-widest uppercase opacity-70">
-          {site.name}
-        </p>
+        <div className="flex h-20 shrink-0 items-center px-8">
+          <LogoMark tone="white" />
+        </div>
         <div className="px-8 pt-4 pb-10">
           <MenuNav onNavigate={() => close(false)} />
         </div>

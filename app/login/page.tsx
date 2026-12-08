@@ -50,10 +50,10 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <footer className="shrink-0 px-5 pb-6 text-[0.8125rem] leading-normal text-muted-foreground sm:px-8">
           {site.name} is part of{" "}
           <a
-            href="https://buddhistcreators.com"
+            href="https://webuddhist.com"
             className="font-medium text-foreground underline decoration-border underline-offset-4 outline-offset-4 outline-primary transition-colors duration-150 hover:decoration-foreground focus-visible:outline-2"
           >
-            Buddhist Creators
+            WeBuddhist
           </a>
           .
         </footer>

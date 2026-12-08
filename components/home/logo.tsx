@@ -1,23 +1,62 @@
-import Image from "next/image"
-
-import logoMark from "@/public/logo-mark.png"
 import { cn } from "@/lib/utils"
 import { site } from "@/lib/site"
 
+/* The WeBuddhist mark, drawn rather than loaded: eight circles that all pass
+   through the centre, one every eighth of a turn. Each part below is drawn
+   once, at the top, and turned into the other seven places. The numbers were
+   fitted to the brand's own artwork, so they are measurements, not choices.
+   app/icon.svg is the same drawing; change the two together. */
+
+const TURNS = [0, 45, 90, 135, 180, 225, 270, 315]
+
+/** The circle at the top, touching the centre. Its radius is its distance out. */
+const CIRCLE = { cy: -182.3, r: 182.3 }
+
+/** The white of one eighth: the sliver along the outer edge of the top
+    circle, then the petal where two circles three places apart overlap. */
+const WHITE =
+  "M-129-311.2A155.2 155.2 0 0 1 129-311.2A182.3 182.3 0 0 0-129-311.2Z" +
+  "M-4.6 11A187.7 187.7 0 0 1 58.1-140.3A187.7 187.7 0 0 1-4.6 11Z"
+
+const turn = (degrees: number) => (degrees ? `rotate(${degrees})` : undefined)
+
 /**
- * The snow lion mark, from the WeBuddhist Buddhist-Creator-Web repository.
  * Always decorative: the name beside it, or the link's label, says what it is.
+ *
+ * `brand` is the mark in the primary colour, for the page. `white` is its
+ * line work alone, for standing on the primary colour.
  */
-export function LogoMark({ className }: { className?: string }) {
+export function LogoMark({
+  tone = "brand",
+  className,
+}: {
+  tone?: "brand" | "white"
+  className?: string
+}) {
   return (
-    <Image
-      src={logoMark}
-      alt=""
-      width={36}
-      height={36}
-      loading="eager"
-      className={cn("size-9 shrink-0", className)}
-    />
+    <svg
+      viewBox="-380 -380 760 760"
+      aria-hidden="true"
+      className={cn("size-9 shrink-0 text-primary", className)}
+    >
+      {tone === "brand" ? (
+        <g fill="currentColor">
+          {TURNS.map((degrees) => (
+            <circle key={degrees} {...CIRCLE} transform={turn(degrees)} />
+          ))}
+        </g>
+      ) : null}
+      <g fill="#fff">
+        {TURNS.map((degrees) => (
+          <path key={degrees} d={WHITE} transform={turn(degrees)} />
+        ))}
+      </g>
+      <g fill="none" stroke="#fff" strokeWidth={6.6}>
+        {TURNS.map((degrees) => (
+          <circle key={degrees} {...CIRCLE} transform={turn(degrees)} />
+        ))}
+      </g>
+    </svg>
   )
 }
 
