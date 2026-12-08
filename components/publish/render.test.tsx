@@ -220,5 +220,10 @@ describe("the publisher's screens render", () => {
     expect(html.indexOf("Mon")).toBeLessThan(html.indexOf("Sun"))
     // December 2026 starts on a Tuesday: the grid opens on Monday 30 November.
     expect(html).toMatch(/>30<\/span>/)
+    // Each day says its full date to a screen reader, not a bare number.
+    expect(html).toContain('<time dateTime="2026-11-30"')
+    expect(html).toContain("Monday, November 30")
+    // Posts are placed by the browser, in the reader's zone: the server holds the place.
+    expect(html).toContain("Loading the month")
   })
 })

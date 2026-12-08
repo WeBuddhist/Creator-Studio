@@ -43,6 +43,10 @@ export function TargetStatusBadge({ status }: { status: PostTargetStatus }) {
   return <StatusBadge look={targetLooks[status]} />
 }
 
+export function postStatusLabel(status: PostStatus) {
+  return postLooks[status].label
+}
+
 export function targetStatusLabel(status: PostTargetStatus) {
   return targetLooks[status].label
 }

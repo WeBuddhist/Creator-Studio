@@ -26,7 +26,15 @@ const monthParam = (year: number, month: number) => {
 export default function CalendarPage({ searchParams }: PageProps<"/studio/publish/calendar">) {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-8 sm:px-8">
-      <Suspense fallback={<Skeleton className="h-[36rem] w-full" />}>
+      <Suspense
+        fallback={
+          <div role="status" className="flex flex-col gap-6">
+            <span className="sr-only">Loading the calendar</span>
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-144 w-full max-md:h-40" />
+          </div>
+        }
+      >
         <Month searchParams={searchParams} />
       </Suspense>
     </main>
