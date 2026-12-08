@@ -42,24 +42,8 @@ posts. Two instances would be safe but pointless.
 
 ## Settings
 
-| Setting | What it is |
-| --- | --- |
-| `APP_BASE_URL` | The studio's public address |
-| `AUTH0_*` | The same tenant as the main site, with the studio's own application |
-| `DATABASE_URL` | The studio's own Postgres on Render |
-| `TOKEN_ENCRYPTION_KEY` | Seals connected accounts' sign-ins. 32 random bytes, base64. See "The encryption key" |
-| `PUBLISH_WORKER` | `on` in production, and nowhere else that shares its database |
-| `AWS_ACCESS_KEY`, `AWS_SECRET_KEY`, `AWS_REGION`, `AWS_BUCKET_NAME` | The studio's bucket. Optional `AWS_BUCKET_OWNER` (the AWS account id) makes every request fail if the bucket belongs to anyone else |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | YouTube |
-| `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | LinkedIn. Optional `LINKEDIN_API_VERSION` (see "LinkedIn's API version") |
-| `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | Facebook Pages |
-| `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` | Instagram |
-| `THREADS_APP_ID`, `THREADS_APP_SECRET` | Threads |
-| `PUBLISH_TESTER_NETWORKS`, `PUBLISH_TESTER_EMAILS` | Networks only testers may use, and who the testers are. Start with `youtube,instagram,facebook,threads` (see "Opening a network to everyone") |
-| `CRON_SECRET` | Lets a monitor run one worker pass: `/api/cron/publish`. A long random value you make up |
-
-A network whose id and secret are not set does not appear in the studio.
-Bluesky needs no settings.
+Every setting, and what it is for, is in `.env.example` (a test keeps that
+list complete). Set each one in the Render dashboard.
 
 ## The bucket
 
@@ -99,31 +83,24 @@ platform's side the same people must also be testers of the developer app.
 
 ## Running a migration
 
-1. Change `lib/db/schema.ts`, then `npm run db:generate -- --name <what-changed>`.
-2. Read the SQL it wrote in `drizzle/`. Apply it locally with `npm run db:migrate` and run the tests.
-3. Commit and deploy. The deploy applies it (see "The service").
-
-Never edit a migration that has been deployed; write a new one.
+Change `lib/db/schema.ts`, then `npm run db:generate -- --name <what-changed>`,
+and read the SQL it wrote in `drizzle/`. The deploy applies it (see "The
+service"). CI refuses a change to a migration that is already on `main`, and
+a schema change that has no migration.
 
 ## The encryption key
 
-`TOKEN_ENCRYPTION_KEY` opens every connected account's sign-in. Generate it
-once per environment:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-```
-
-Keep a copy somewhere safe outside Render. If it is lost or changed, the
-stored sign-ins cannot be opened: every post fails with "needs
-reconnecting" and every creator has to connect their accounts again.
-Nothing else is lost.
+`TOKEN_ENCRYPTION_KEY` opens every connected account's sign-in. Each
+environment has its own (`.env.example` says how to make one). Keep a copy
+somewhere safe outside Render. If it is lost or changed, the stored
+sign-ins cannot be opened: every post fails with "needs reconnecting" and
+every creator has to connect their accounts again. Nothing else is lost.
 
 ## LinkedIn's API version
 
 LinkedIn's API is versioned by month and each version is retired after
-about a year. The studio sends `202611` unless `LINKEDIN_API_VERSION` says
-otherwise. When LinkedIn posts start failing with a version error, set it
+about a year. The studio sends the version pinned in its LinkedIn adapter unless
+`LINKEDIN_API_VERSION` says otherwise. When LinkedIn posts start failing with a version error, set it
 to a current month (`YYYYMM`) and read LinkedIn's migration notes for
 anything that changed in between.
 
@@ -160,17 +137,3 @@ hours. This has been tested against stand-ins, not yet against the real
 networks. If a network refuses signed links, the change is in one place:
 `pullUrl` in `loadJob` (`lib/publish/worker.ts`), which could instead copy
 the file to a short-lived public prefix.
-
-## What has not been proven yet
-
-As of the first deploy, these have been exercised only against stand-in
-servers and need one real run each, in this order:
-
-1. A Bluesky post with text, with images, with a video.
-2. An upload to the real bucket from a browser, small and over 32 MB.
-3. A YouTube connection and upload.
-4. LinkedIn: text, images, video.
-5. Facebook, Instagram and Threads, each with an image and a video.
-
-When one misbehaves, the adapter for it is one file:
-`lib/publish/networks/<network>/adapter.ts`.

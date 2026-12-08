@@ -9,13 +9,9 @@ work the address is `http://localhost:3000`; Instagram and Threads accept
 only `https` redirect addresses, so testing those two locally needs a
 tunnel.
 
-| Network | Settings to copy into the studio | Redirect address to register |
-| --- | --- | --- |
-| YouTube | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `<studio>/api/connect/youtube/callback` |
-| LinkedIn | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` | `<studio>/api/connect/linkedin/callback` |
-| Facebook | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | `<studio>/api/connect/facebook/callback` |
-| Instagram | `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` | `<studio>/api/connect/instagram/callback` |
-| Threads | `THREADS_APP_ID`, `THREADS_APP_SECRET` | `<studio>/api/connect/threads/callback` |
+Each app's keys go into the settings named for it in `.env.example`, and
+the redirect address to register with the network is
+`<studio>/api/connect/<network>/callback`.
 
 ## Bluesky
 
@@ -23,9 +19,7 @@ Nothing to set up. A creator makes an app password in Bluesky's settings
 and pastes it into the studio's Accounts page.
 
 Bluesky only takes video from an account whose email address is confirmed
-(Bluesky: Settings, then Account). Text and images need no such thing. The
-studio asks Bluesky before it sends a video, and a post to an unconfirmed
-account fails with that reason and what to do about it.
+(Bluesky: Settings, then Account). Text and images need no such thing.
 
 ## YouTube (Google)
 

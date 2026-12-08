@@ -13,27 +13,19 @@ YouTube, LinkedIn and Bluesky.
 
 ```bash
 npm install
-cp .env.example .env.local     # then fill in the Auth0 values
-createdb studio_creator_dev
+cp .env.example .env.local     # every setting is explained there
 npm run db:migrate
 npm run dev
 ```
 
-Open <http://localhost:3000>. With `PUBLISH_WORKER=on` (the default in
-`.env.example`) posts are actually sent, to the real accounts you connect
-under Publish, Accounts. There is no pretend network in the app; the tests
-have their own (`tests/sandbox-network.ts`).
+With `PUBLISH_WORKER=on`, posts are really sent, to the real accounts you
+connect under Publish, Accounts.
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | The app, with the publish worker if `PUBLISH_WORKER=on` |
-| `npm test` | All tests. They use their own database, `studio_creator_test`, and never talk to a real network or to AWS |
-| `npm run lint` | ESLint |
-| `npm run db:generate` | Write a migration after changing `lib/db/schema.ts` |
-| `npm run db:migrate` | Apply migrations to `DATABASE_URL` |
+`npm run check` runs what CI runs: lint, types, tests and the migration
+check. The tests make their own database and refuse to reach a real network.
 
 ## Where things are
 
-- [docs/architecture.md](docs/architecture.md): how a post gets from the composer to a network.
-- [docs/operations.md](docs/operations.md): deploying, settings, and what to do when something is stuck.
+- How Publish works is written where it happens: start at `lib/publish/types.ts` and `lib/publish/worker.ts`.
+- [docs/operations.md](docs/operations.md): deploying, and what to do when something is stuck.
 - [docs/platform-setup.md](docs/platform-setup.md): the developer app each network needs, and its review.
