@@ -2,6 +2,26 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+import studio from "./eslint/studio.mjs";
+
+/* Files that are tests or belong to them. The design rules below are about
+   the app; a test may reach wherever it needs to. */
+const TESTS = ["**/*.test.ts", "**/*.test.tsx", "tests/**"];
+const TEST_FILES = ["\\.test\\.tsx?$", "^tests/"];
+
+/* Only runDueWork sends a post to a network, and only lib/posts.ts and the
+   worker change a post or its targets (each change of a target's status is
+   written to post_target_events there). */
+const SENDS = {
+  selector: "CallExpression[callee.type='MemberExpression'][callee.property.name=/^(publish|checkStatus)$/]",
+  message: "Only the worker (runDueWork in lib/publish/worker.ts) hands a post to a network's adapter.",
+};
+const WRITES = {
+  selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name=/^(posts|postTargets|postTargetEvents)$/]",
+  message:
+    "Posts and their targets are written only in lib/posts.ts and lib/publish/worker.ts, which keep a post's status in step with its targets and log every change.",
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -16,6 +36,76 @@ const eslintConfig = defineConfig([
     ".agents/**",
     ".claude/**",
   ]),
+
+  {
+    files: ["**/*.ts", "**/*.tsx"],
+    plugins: { studio },
+    rules: {
+      "studio/server-action-asserts-user": "error",
+      "studio/import-boundaries": [
+        "error",
+        [
+          {
+            from: "^@/tests(/|$)|^(\\.\\.?/)+tests/",
+            onlyIn: TEST_FILES,
+            message: "Stand-ins live under tests/ and stay there: the app knows only real networks, accounts and data.",
+          },
+          {
+            from: "^@/lib/publish/networks/",
+            onlyIn: ["^lib/publish/networks/", "^lib/publish/(registry|adapters)\\.ts$", ...TEST_FILES],
+            message:
+              "Only a network's own folder and the two registries (lib/publish/registry.ts, lib/publish/adapters.ts) name a network. Everything else is driven by its rules.",
+          },
+          {
+            from: "^server-only$|^node:|^pg$|^drizzle-orm|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api)(/|$)|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
+            notIn: ["^lib/publish/networks/[^/]+/rules\\.ts$", "^lib/publish/(registry|types)\\.ts$", "^lib/media-rules\\.ts$"],
+            types: true,
+            message: "This file is imported by the browser as well as the server: nothing server-only in it. Put that in the network's adapter.ts.",
+          },
+          {
+            from: "^@/lib/publish/adapters$",
+            names: ["getAdapter"],
+            onlyIn: ["^lib/publish/worker\\.ts$", "^lib/social-accounts\\.ts$", "^app/studio/publish/accounts/actions\\.ts$", "^app/api/connect/", ...TEST_FILES],
+            message: "An adapter signs in and posts. Only the worker, the token store (lib/social-accounts.ts) and the connect flow hold one.",
+          },
+          {
+            from: "^@/lib/crypto$",
+            names: ["open", "seal"],
+            onlyIn: ["^lib/social-accounts\\.ts$", "^lib/publish/oauth\\.ts$", ...TEST_FILES],
+            message:
+              "Sealed values are opened in one place each: an account's tokens in lib/social-accounts.ts (getFreshAccessToken), a sign-in round trip's state in lib/publish/oauth.ts.",
+          },
+          {
+            from: "^@auth0/nextjs-auth0",
+            onlyIn: ["^lib/auth0\\.ts$"],
+            message: "lib/auth.ts is the one place that says who is calling: use getCurrentUser, assertUser or requireUser.",
+          },
+          {
+            from: "^@/lib/auth0$",
+            names: ["getAuth0"],
+            onlyIn: ["^lib/auth\\.ts$", "^proxy\\.ts$"],
+            message: "lib/auth.ts is the one place that says who is calling: use getCurrentUser, assertUser or requireUser.",
+          },
+        ],
+      ],
+      "no-restricted-syntax": ["error", SENDS, WRITES],
+    },
+  },
+  { files: ["lib/posts.ts"], rules: { "no-restricted-syntax": ["error", SENDS] } },
+  // An adapter's own steps may be called publish or checkStatus.
+  { files: ["lib/publish/networks/**"], rules: { "no-restricted-syntax": ["error", WRITES] } },
+  { files: ["lib/publish/worker.ts", ...TESTS], rules: { "no-restricted-syntax": "off" } },
+
+  // The proxy does not gate /api, so each Route Handler asks who is calling.
+  { files: ["app/**/route.ts"], rules: { "studio/route-identifies-caller": "error" } },
+  {
+    // Open on purpose. Adding a file here is a decision to review.
+    files: [
+      "app/api/health/route.ts", // the host's health check: reads nothing
+      "app/api/cron/publish/route.ts", // a monitor, let in by CRON_SECRET
+    ],
+    rules: { "studio/route-identifies-caller": "off" },
+  },
 ]);
 
 export default eslintConfig;
