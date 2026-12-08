@@ -41,8 +41,12 @@ export function StudioShell({ account, children }: Props) {
     opener.current = trigger
     // The menu has to be on the page, and no longer inert, before it can take focus.
     flushSync(() => setOpen(true))
-    // Into the menu, at the page you are on.
-    menu.current?.querySelector<HTMLElement>('a[aria-current="page"], a[href]')?.focus({ preventScroll: true })
+    // Into the menu, at the page you are on. Two lookups, not one selector
+    // list: a list matches in document order, which is always the first link.
+    const links = menu.current
+    const target =
+      links?.querySelector<HTMLElement>('a[aria-current="page"]') ?? links?.querySelector<HTMLElement>("a[href]")
+    target?.focus({ preventScroll: true })
   }
 
   // Given to the scrim below, which is on the page for exactly as long as

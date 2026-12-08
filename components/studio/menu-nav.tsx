@@ -67,7 +67,9 @@ function MenuItems({ pathname, onNavigate }: { pathname: string | null; onNaviga
               // A touch leaves no pointer behind, so only a mouse or pen marks a row.
               onPointerEnter={(event) => event.pointerType !== "touch" && setActive(index)}
               onPointerLeave={() => setActive((now) => (now === index ? null : now))}
-              onFocus={() => setActive(index)}
+              // Only the keyboard's focus marks a row. Opening the menu with the
+              // pointer also moves focus in, and that should leave the ruler at rest.
+              onFocus={(event) => event.currentTarget.matches(":focus-visible") && setActive(index)}
               onBlur={() => setActive((now) => (now === index ? null : now))}
               className="text-xl font-medium outline-offset-4 outline-primary-foreground transition-opacity duration-150 focus-visible:outline-2 data-active:opacity-60"
             >
