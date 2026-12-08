@@ -17,7 +17,7 @@ const notoSerifTibetan = Noto_Serif_Tibetan({
 });
 
 export const metadata: Metadata = {
-  title: `${site.name} — ${site.tagline}`,
+  title: `${site.name} · ${site.tagline}`,
   description: site.description,
 };
 

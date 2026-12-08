@@ -7,7 +7,7 @@ import { StudioShell } from "@/components/studio/studio-shell"
 import { site } from "@/lib/site"
 
 export const metadata: Metadata = {
-  title: { default: `Studio — ${site.name}`, template: `%s — ${site.name}` },
+  title: { default: `Studio · ${site.name}`, template: `%s · ${site.name}` },
   robots: { index: false },
 }
 

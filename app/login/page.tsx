@@ -9,7 +9,7 @@ import { DEFAULT_RETURN_TO, safeReturnTo } from "@/lib/auth0"
 import { site } from "@/lib/site"
 
 export const metadata: Metadata = {
-  title: `Sign in — ${site.name}`,
+  title: `Sign in · ${site.name}`,
   description: `Sign in to ${site.name} with your Google or Apple account.`,
   robots: { index: false },
 }
