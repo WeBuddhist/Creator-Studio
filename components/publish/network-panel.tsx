@@ -51,7 +51,10 @@ export function NetworkPanel({ rules, accounts, body, override, options, media, 
         {rules.options.map((field) =>
           field.type === "text" ? (
             <Field key={field.name}>
-              <FieldLabel htmlFor={id(field.name)}>{field.label}</FieldLabel>
+              <FieldLabel htmlFor={id(field.name)}>
+                {field.label}
+                {field.required ? <span className="font-normal text-muted-foreground">(required)</span> : null}
+              </FieldLabel>
               <Input
                 id={id(field.name)}
                 value={typeof options[field.name] === "string" ? (options[field.name] as string) : ""}
@@ -107,9 +110,11 @@ export function NetworkPanel({ rules, accounts, body, override, options, media, 
               onChange={(event) => onOverride(event.target.value)}
               rows={5}
               aria-invalid={over || undefined}
+              aria-describedby={id("text-count")}
             />
-            <FieldDescription className={cn("tabular-nums", over && "text-destructive")}>
+            <FieldDescription id={id("text-count")} className={cn("tabular-nums", over && "font-medium text-destructive")}>
               {count.toLocaleString("en")} / {rules.maxChars.toLocaleString("en")}
+              {over ? ` (${(count - rules.maxChars).toLocaleString("en")} over)` : ""}
               {override.trim() === "" ? ". Left empty, the post's own text is used." : ""}
             </FieldDescription>
           </Field>

@@ -122,6 +122,16 @@ describe("the publisher's screens render", () => {
     expect(html).toContain("talk.mp4")
   })
 
+  it("composer: text past a network's limit says by how much, not only in red", () => {
+    const html = render(
+      <Composer storageReady post={post({ body: "a".repeat(310), targets: [target({ status: "pending" })] })} accounts={accounts} />,
+    )
+    expect(html).toContain("Bluesky 310 / 300 (10 over)")
+    // The buttons that cannot be pressed point at the line that says why.
+    expect(html).toContain("Fix what is marked for each network first.")
+    expect(html.match(/aria-describedby="composer-status"/g)).toHaveLength(2)
+  })
+
   it("composer: says so when there are no accounts, and when uploads are not set up", () => {
     const html = render(<Composer storageReady={false} post={post({})} accounts={[]} />)
     expect(html).toContain("Connect an account to get started")
