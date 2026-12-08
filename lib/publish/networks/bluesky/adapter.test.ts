@@ -84,16 +84,21 @@ describe("posting to Bluesky", () => {
     const video = memoryMedia(new Uint8Array(10), { kind: "video", mime: "video/mp4", filename: "talk.mp4", width: 1080, height: 1920 })
     const seen = stubFetch([
       ["getServiceAuth", json({ token: "service-token" })],
+      ["getUploadLimits", json({ canUpload: true, remainingDailyVideos: 24 })],
       ["uploadVideo", json({ jobStatus: { jobId: "job-1", state: "JOB_STATE_CREATED" } })],
       ["getJobStatus", json({ jobStatus: { jobId: "job-1", state: "JOB_STATE_ENCODING" } })],
     ])
     const started = await blueskyAdapter.publish(job({ media: [video], account }))
     expect(started).toEqual({ status: "processing", handle: { jobId: "job-1" }, checkAfterMs: 5_000 })
-    expect(seen[0].url.searchParams.get("aud")).toBe("did:web:pds.example")
-    expect(seen[1].url.origin).toBe("https://video.bsky.app")
-    expect(seen[1].headers.get("authorization")).toBe("Bearer service-token")
-    expect(seen[1].headers.get("content-length")).toBe("10")
-    expect((seen[1].body as Uint8Array).byteLength).toBe(10)
+    // First it asks the video service whether the account may post video at all.
+    expect(seen[0].url.searchParams.get("aud")).toBe("did:web:video.bsky.app")
+    expect(seen[0].url.searchParams.get("lxm")).toBe("app.bsky.video.getUploadLimits")
+    expect(seen[1].url.pathname).toBe("/xrpc/app.bsky.video.getUploadLimits")
+    expect(seen[2].url.searchParams.get("aud")).toBe("did:web:pds.example")
+    expect(seen[3].url.origin).toBe("https://video.bsky.app")
+    expect(seen[3].headers.get("authorization")).toBe("Bearer service-token")
+    expect(seen[3].headers.get("content-length")).toBe("10")
+    expect((seen[3].body as Uint8Array).byteLength).toBe(10)
 
     // Still encoding: ask again later, and make no post.
     expect(await blueskyAdapter.checkStatus(job({ media: [video], account }), { jobId: "job-1" })).toMatchObject({ status: "processing" })
@@ -106,6 +111,45 @@ describe("posting to Bluesky", () => {
     expect(await blueskyAdapter.checkStatus(job({ media: [video], account }), { jobId: "job-1" })).toMatchObject({ status: "published" })
     const { record } = later.at(-1)!.body as { record: { embed: { $type: string; aspectRatio: unknown } } }
     expect(record.embed).toMatchObject({ $type: "app.bsky.embed.video", aspectRatio: { width: 1080, height: 1920 } })
+  })
+
+  it("says why when Bluesky will not take video from the account, before sending the file", async () => {
+    const video = memoryMedia(new Uint8Array(10), { kind: "video", mime: "video/mp4", filename: "talk.mp4" })
+    const seen = stubFetch([
+      ["getServiceAuth", json({ token: "service-token" })],
+      ["getUploadLimits", json({ canUpload: false, message: "Confirm your email address to upload videos" })],
+    ])
+    const refused = await blueskyAdapter.publish(job({ media: [video], account })).catch((error) => error)
+    expect(refused).toMatchObject({ name: "FatalError", code: "email_unconfirmed" })
+    expect(refused.message).toMatch(/confirmed email address.*Settings, then Account/)
+    expect(seen.some((request) => request.url.pathname.endsWith("uploadVideo"))).toBe(false)
+
+    // The same reason given as a refusal, whatever status it comes with, is
+    // about the video: the account's sign-in is not blamed for it.
+    vi.unstubAllGlobals()
+    stubFetch([
+      ["getServiceAuth", json({ token: "service-token" })],
+      ["getUploadLimits", json({ canUpload: true })],
+      ["uploadVideo", json({ did: "", jobId: "", state: "", error: "unconfirmed_email", message: "Confirm your email address to upload videos" }, { status: 401 })],
+    ])
+    await expect(blueskyAdapter.publish(job({ media: [video], account }))).rejects.toMatchObject({ name: "FatalError", code: "email_unconfirmed" })
+
+    vi.unstubAllGlobals()
+    stubFetch([
+      ["getServiceAuth", json({ token: "service-token" })],
+      ["getUploadLimits", json({ canUpload: false, message: "User has exceeded daily upload videos limit" })],
+    ])
+    await expect(blueskyAdapter.publish(job({ media: [video], account }))).rejects.toMatchObject({ code: "video_daily_limit" })
+  })
+
+  it("lets the upload go ahead when the question about limits is itself turned down", async () => {
+    const video = memoryMedia(new Uint8Array(10), { kind: "video", mime: "video/mp4", filename: "talk.mp4" })
+    stubFetch([
+      ["getServiceAuth", json({ token: "service-token" })],
+      ["getUploadLimits", json({ canUpload: false, error: "invalid token" }, { status: 401 })],
+      ["uploadVideo", json({ jobStatus: { jobId: "job-2", state: "JOB_STATE_CREATED" } })],
+    ])
+    expect(await blueskyAdapter.publish(job({ media: [video], account }))).toMatchObject({ status: "processing", handle: { jobId: "job-2" } })
   })
 
   it("tells the worker what kind of failure it was", async () => {
@@ -131,6 +175,10 @@ describe("posting to Bluesky", () => {
     const seen = stubFetch([["refreshSession", json({ did: "d", handle: "h", accessJwt: access, refreshJwt: fakeJwt(new Date("2031-03-01T00:00:00Z")) })]])
     const tokens = await blueskyAdapter.refresh!({ refreshToken: "old-refresh", meta: { pds } })
     expect(seen[0].headers.get("authorization")).toBe("Bearer old-refresh")
+    // Bluesky refuses this request outright if it carries a body, even "{}".
+    expect(seen[0].method).toBe("POST")
+    expect(seen[0].body).toBeUndefined()
+    expect(seen[0].headers.has("content-type")).toBe(false)
     expect(tokens.accessToken).toBe(access)
 
     vi.unstubAllGlobals()

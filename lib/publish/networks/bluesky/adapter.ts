@@ -23,12 +23,16 @@ import {
 
 const ENTRYWAY = "https://bsky.social"
 const VIDEO_SERVICE = "https://video.bsky.app"
+const VIDEO_SERVICE_DID = "did:web:video.bsky.app"
 const PUBLIC_API = "https://public.api.bsky.app"
 
 type Call = {
   token?: string
   query?: Record<string, string>
   json?: unknown
+  /** A request that changes something yet sends nothing (renewing the
+      sign-in). Bluesky refuses a body, even an empty `{}`, where it expects none. */
+  post?: boolean
   /** A raw body with its type and length, for uploads. */
   upload?: { body: BodyInit; type: string; length: number }
   /** Statuses to hand back as an answer instead of raising (a 409 that carries the job). */
@@ -55,7 +59,7 @@ async function xrpc<T>(base: string, method: string, call: Call = {}): Promise<T
   let response: Response
   try {
     response = await fetch(url, {
-      method: call.json !== undefined || call.upload ? "POST" : "GET",
+      method: call.json !== undefined || call.upload || call.post ? "POST" : "GET",
       headers,
       body: call.upload ? call.upload.body : call.json !== undefined ? JSON.stringify(call.json) : undefined,
       // Needed to send a stream as a body.
@@ -71,6 +75,9 @@ async function xrpc<T>(base: string, method: string, call: Call = {}): Promise<T
 
   const detail = (await response.json().catch(() => ({}))) as XrpcError
   const said = detail.message || detail.error || `HTTP ${response.status}`
+  // The video service is not the account's server: when it says no, that is
+  // about the video or the account's standing, never the sign-in.
+  if (base === VIDEO_SERVICE && response.status >= 400 && response.status < 500 && response.status !== 429) throw videoRefusal(said)
   if (detail.error === "ExpiredToken") throw new RetryableError("Bluesky sign-in had expired.", { code: "token_expired", retryAfterMs: 0 })
   if (detail.error === "InvalidToken" || detail.error === "AccountTakedown" || detail.error === "AccountDeactivated" || response.status === 401) {
     throw new ReauthError(`Bluesky no longer accepts this account's sign-in (${said}).`)
@@ -86,6 +93,42 @@ async function xrpc<T>(base: string, method: string, call: Call = {}): Promise<T
   if (response.status >= 500 && call.createsPost) throw new UnknownOutcomeError(`Bluesky failed while taking the post (${said}).`)
   if (response.status >= 500) throw new RetryableError(`Bluesky had an error (${said}).`, { code: "server_error" })
   throw new FatalError(`Bluesky refused: ${said}`, { code: detail.error ?? "rejected" })
+}
+
+/* Why Bluesky's video service turns an account away, in the words it uses
+   (the list Bluesky's own app reads), and what the creator is told instead:
+   the reason, and what to do about it. */
+const VIDEO_REFUSALS: { says: RegExp; code: string; message: string }[] = [
+  {
+    says: /confirm your email/i,
+    code: "email_unconfirmed",
+    message:
+      "Bluesky only takes video from accounts with a confirmed email address. Confirm yours in Bluesky (Settings, then Account), then try this post again.",
+  },
+  {
+    says: /not old enough/i,
+    code: "account_too_new",
+    message: "Bluesky does not take video from an account this new. Try this post again in a few days.",
+  },
+  {
+    says: /daily upload (bytes|videos) limit/i,
+    code: "video_daily_limit",
+    message: "This account has reached Bluesky's daily limit for video. Try this post again tomorrow.",
+  },
+  {
+    says: /disabled at the moment/i,
+    code: "video_disabled",
+    message: "Bluesky is not taking video from this account at the moment. Try this post again later.",
+  },
+  { says: /not allowed to upload/i, code: "video_not_allowed", message: "Bluesky does not allow this account to post video." },
+  { says: /larger than the maximum/i, code: "video_size", message: "Bluesky allows video up to 300 MB; this one is larger." },
+]
+
+function videoRefusal(said: string): FatalError | RetryableError {
+  // The one answer that is about the service's own trouble, not the account.
+  if (/upload stats/i.test(said)) return new RetryableError("Bluesky could not tell whether this account may post video.", { code: "video_limits" })
+  const known = VIDEO_REFUSALS.find((refusal) => refusal.says.test(said))
+  return known ? new FatalError(known.message, { code: known.code }) : new FatalError(`Bluesky would not take the video: ${said}`, { code: "video_refused" })
 }
 
 /** When a token says it stops working, read from the token itself. */
@@ -203,24 +246,46 @@ async function createPost(job: PublishJob, embed?: Record<string, unknown>): Pro
   }
 }
 
+/** A short-lived token that lets a service do one named thing for the account. */
+async function serviceToken(pds: string, token: string, query: { aud: string; lxm: string; exp?: string }) {
+  const service = await xrpc<{ token: string }>(pds, "com.atproto.server.getServiceAuth", { token, query })
+  return service.token
+}
+
+/* Asks the video service whether it will take a video from this account,
+   before the file is sent: an account with an unconfirmed email, or one
+   that has used up its day's allowance, is told so in a second instead of
+   after the whole upload. Bluesky's own app asks the same question first. */
+async function assertMayPostVideo(pds: string, token: string) {
+  let limits: { canUpload?: boolean; message?: string; error?: string }
+  try {
+    const service = await serviceToken(pds, token, { aud: VIDEO_SERVICE_DID, lxm: "app.bsky.video.getUploadLimits" })
+    limits = await xrpc(VIDEO_SERVICE, "app.bsky.video.getUploadLimits", { token: service })
+  } catch (error) {
+    // The question itself was turned down for a reason we do not know: the
+    // upload gets to speak for itself rather than be stopped by the asking.
+    if (error instanceof FatalError && !VIDEO_REFUSALS.some((refusal) => refusal.code === error.code)) return
+    throw error
+  }
+  if (limits.canUpload === false) throw videoRefusal(limits.message || limits.error || "no reason given")
+}
+
 async function publish(job: PublishJob): Promise<PublishResult> {
   const pds = pdsOf(job.account.meta)
   const token = need(job.account.accessToken)
   const video = job.media.find((item) => item.kind === "video")
 
   if (video) {
+    await assertMayPostVideo(pds, token)
     // The video service uploads the processed file to the account's server
     // for us, so it needs a short-lived token that lets it do just that.
-    const service = await xrpc<{ token: string }>(pds, "com.atproto.server.getServiceAuth", {
-      token,
-      query: {
-        aud: `did:web:${new URL(pds).host}`,
-        lxm: "com.atproto.repo.uploadBlob",
-        exp: String(Math.floor(Date.now() / 1000) + 30 * 60),
-      },
+    const service = await serviceToken(pds, token, {
+      aud: `did:web:${new URL(pds).host}`,
+      lxm: "com.atproto.repo.uploadBlob",
+      exp: String(Math.floor(Date.now() / 1000) + 30 * 60),
     })
     const answer = await xrpc<{ jobStatus?: JobStatus } & Partial<JobStatus>>(VIDEO_SERVICE, "app.bsky.video.uploadVideo", {
-      token: service.token,
+      token: service,
       query: { did: job.account.externalId, name: video.filename },
       upload: { body: await video.stream(), type: "video/mp4", length: video.bytes },
       // A file the service has seen before is answered with 409 and the job it already ran.
@@ -278,7 +343,7 @@ export const blueskyAdapter: NetworkAdapter = {
   connect: { kind: "credentials", connect },
   async refresh({ refreshToken, meta }) {
     try {
-      return tokensOf(await xrpc<Session>(pdsOf(meta), "com.atproto.server.refreshSession", { token: refreshToken, json: {} }))
+      return tokensOf(await xrpc<Session>(pdsOf(meta), "com.atproto.server.refreshSession", { token: refreshToken, post: true }))
     } catch (error) {
       // An expired refresh token is the end of the line: only the creator can sign in again.
       if (error instanceof RetryableError && error.code === "token_expired") throw new ReauthError("Bluesky's sign-in for this account has run out.")

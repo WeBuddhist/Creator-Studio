@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { db } from "@/lib/db"
 import { mediaAssets, postMedia, users } from "@/lib/db/schema"
 import { cleanUpMedia, completeUpload, createUpload, deleteAsset, partUrls } from "@/lib/media"
-import { createDraft, saveDraft } from "@/lib/posts"
+import { createDraft, deletePost, saveDraft } from "@/lib/posts"
 import { resetStorage } from "@/lib/storage"
 import { findOrCreateUser } from "@/lib/users"
 import { startFakeS3 } from "@/tests/fake-s3"
@@ -119,6 +119,25 @@ describe("keeping the bucket tidy", () => {
     await deleteAsset(db(), userId, free)
     await expect(deleteAsset(db(), userId, used)).rejects.toThrow(/A post is using/)
     expect(s3.objects.size).toBe(1)
+  })
+
+  it("takes a deleted post's files out of the bucket at once, except one another post still uses", async () => {
+    const own = await ready()
+    const shared = await ready("shared.png")
+    const media = (ids: string[]) => ({ body: "", accountIds: [], media: ids.map((id) => ({ id, altText: null })), overrides: {}, options: {} })
+    const doomed = await createDraft(db(), userId)
+    await saveDraft(db(), userId, doomed, media([own, shared]))
+    const other = await createDraft(db(), userId)
+    await saveDraft(db(), userId, other, media([shared]))
+    expect(s3.objects.size).toBe(2)
+
+    await deletePost(db(), userId, doomed)
+    expect(await db().select({ id: mediaAssets.id }).from(mediaAssets)).toEqual([{ id: shared }])
+    expect([...s3.objects.keys()]).toEqual([expect.stringContaining(shared)])
+
+    await deletePost(db(), userId, other)
+    expect(await db().select().from(mediaAssets)).toEqual([])
+    expect(s3.objects.size).toBe(0)
   })
 
   it("clears out abandoned uploads and files left on no post for a day, and nothing else", async () => {

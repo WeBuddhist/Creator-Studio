@@ -194,9 +194,34 @@ export async function deleteAsset(db: Db, userId: string, assetId: string) {
   await discard(db, asset)
 }
 
+/** Removes those of the given files that no post uses any more: what a
+    deleted post leaves behind. A file another post also uses stays. */
+export async function discardUnused(db: Db, userId: string, assetIds: string[]) {
+  if (assetIds.length === 0) return
+  const unused = await db
+    .select()
+    .from(mediaAssets)
+    .where(
+      and(
+        eq(mediaAssets.userId, userId),
+        inArray(mediaAssets.id, assetIds),
+        notExists(db.select({ one: sql`1` }).from(postMedia).where(eq(postMedia.mediaAssetId, mediaAssets.id))),
+      ),
+    )
+  for (const asset of unused) await discard(db, asset)
+}
+
+/* The file first, then its row. If the bucket cannot be reached the row
+   stays, and the hourly clean-up tries again once the file is a day old:
+   a row without a file is harmless, a file without a row is never found. */
 async function discard(db: Db, asset: MediaAssetRow) {
   if (asset.uploadId) await storage.abortMultipart(asset.storageKey, asset.uploadId).catch(() => {})
-  await storage.remove(asset.storageKey).catch(() => {})
+  try {
+    await storage.remove(asset.storageKey)
+  } catch (error) {
+    console.error(`[media] could not remove ${asset.storageKey} from the bucket; the clean-up will try again:`, error)
+    return
+  }
   await db.delete(mediaAssets).where(eq(mediaAssets.id, asset.id))
 }
 

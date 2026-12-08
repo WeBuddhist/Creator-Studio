@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 
 import type { PostStatusResponse } from "@/app/api/publish/posts/[postId]/status/route"
@@ -16,7 +17,12 @@ async function fetchStatus(postId: string, signal: AbortSignal): Promise<PostSta
 /* A post as the server rendered it, kept current while it is being
    published: the status route is asked every two seconds until every
    account has finished, then left alone. Whichever of the two is newer
-   wins, so a page rendered after the last poll is not overwritten by it. */
+   wins, so a page rendered after the last poll is not overwritten by it.
+
+   A file keeps the link it was first shown with. Every answer signs the
+   links afresh, and a new link, though it leads to the same file, makes
+   the browser drop the picture or video and load it again: a thumbnail
+   that blinks grey every two seconds. */
 export function usePostStatus(initial: PostView, initialWorkerOn: boolean) {
   const query = useQuery({
     queryKey: ["post-status", initial.id],
@@ -27,10 +33,12 @@ export function usePostStatus(initial: PostView, initialWorkerOn: boolean) {
       return !post || post.status === "publishing" ? POLL_MS : false
     },
   })
+  const [links] = useState(() => new Map(initial.media.map((item) => [item.id, item.url])))
   const live = query.data
   const useLive = !!live && live.post.updatedAt >= initial.updatedAt
+  const post = useLive ? live.post : initial
   return {
-    post: useLive ? live.post : initial,
+    post: { ...post, media: post.media.map((item) => ({ ...item, url: links.get(item.id) ?? item.url })) },
     workerOn: useLive ? live.workerOn : initialWorkerOn,
   }
 }

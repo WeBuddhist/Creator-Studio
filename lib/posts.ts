@@ -12,7 +12,7 @@ import {
   type PostStatus,
   type PostTargetStatus,
 } from "@/lib/db/schema"
-import { readyAssets, toView } from "@/lib/media"
+import { discardUnused, readyAssets, toView } from "@/lib/media"
 import { MAX_MEDIA_PER_POST, type MediaView } from "@/lib/media-rules"
 import { getRules } from "@/lib/publish/registry"
 import { logEvents, settlePost } from "@/lib/publish/worker"
@@ -392,11 +392,16 @@ export async function markTargetPublished(db: Db, userId: string, targetId: stri
   })
 }
 
-/** Deletes a post. Not while the worker may be sending it. */
+/** Deletes a post, and with it the files only it used: they leave the
+    bucket now, not at the next clean-up. Not while the worker may be sending it. */
 export async function deletePost(db: Db, userId: string, postId: string) {
+  const files = await db.select({ id: postMedia.mediaAssetId }).from(postMedia).where(eq(postMedia.postId, postId))
   const deleted = await db
     .delete(posts)
     .where(and(eq(posts.id, postId), eq(posts.userId, userId), sql`${posts.status} <> 'publishing'`))
     .returning({ id: posts.id })
   if (deleted.length === 0) throw new PostError("This post is being published and cannot be deleted yet.")
+  // Asks again which of them are on no post, and whose they are, so a file
+  // shared with another post, or someone else's, is never touched.
+  await discardUnused(db, userId, files.map((file) => file.id))
 }

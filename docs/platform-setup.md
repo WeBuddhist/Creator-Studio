@@ -22,6 +22,11 @@ tunnel.
 Nothing to set up. A creator makes an app password in Bluesky's settings
 and pastes it into the studio's Accounts page.
 
+Bluesky only takes video from an account whose email address is confirmed
+(Bluesky: Settings, then Account). Text and images need no such thing. The
+studio asks Bluesky before it sends a video, and a post to an unconfirmed
+account fails with that reason and what to do about it.
+
 ## YouTube (Google)
 
 1. In Google Cloud, in a project that belongs to the organisation: enable **YouTube Data API v3**.
