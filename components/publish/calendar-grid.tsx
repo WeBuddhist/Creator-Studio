@@ -1,9 +1,10 @@
 "use client"
 
-import { useSyncExternalStore } from "react"
+import { useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { CheckIcon, ClockIcon, PaperPlaneTiltIcon, PencilSimpleIcon, WarningIcon, type Icon } from "@phosphor-icons/react"
 
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { postStatusLabel } from "@/components/publish/status"
 import type { PostView } from "@/lib/posts"
@@ -45,13 +46,24 @@ const looks: Record<PostView["status"], { mark: Icon; tone: string }> = {
    browser fills it in.
 
    From `md` up it is a month grid. Seven columns do not fit a phone, so
-   below that it is the same posts as a list of the days that have any. */
+   below that it is the same posts as a list of the days that have any.
+
+   A day's cell shows its first few posts; past that, "and N more" opens
+   the whole day in a sheet at the side. */
 export function CalendarGrid({ month, posts }: Props) {
   const onClient = useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   )
+  // The day in the sheet, and whether the sheet is open. Kept apart so the
+  // day is still there while the sheet slides out.
+  const [sheetDay, setSheetDay] = useState<Date | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const openDay = (day: Date) => {
+    setSheetDay(day)
+    setSheetOpen(true)
+  }
   const [year, monthNumber] = month.split("-").map(Number)
   const first = new Date(year, monthNumber - 1, 1)
   // Weeks start on Monday; back up to the Monday on or before the 1st.
@@ -92,7 +104,16 @@ export function CalendarGrid({ month, posts }: Props) {
                 {list.slice(0, 3).map((post) => (
                   <PostChip key={post.id} post={post} />
                 ))}
-                {list.length > 3 ? <span className="px-1.5 text-xs text-muted-foreground">and {list.length - 3} more</span> : null}
+                {list.length > 3 ? (
+                  <button
+                    type="button"
+                    onClick={() => openDay(day)}
+                    className="flex h-6 items-center px-1.5 text-left text-xs text-muted-foreground -outline-offset-2 outline-primary transition-colors duration-150 ease-out-strong hover:text-foreground focus-visible:outline-2"
+                  >
+                    and {list.length - 3} more
+                    <span className="sr-only">, open {fullDay.format(day)}</span>
+                  </button>
+                ) : null}
               </li>
             )
           })}
@@ -110,7 +131,39 @@ export function CalendarGrid({ month, posts }: Props) {
           </div>
         )}
       </div>
+
+      <DaySheet day={sheetDay} open={sheetOpen} onClose={() => setSheetOpen(false)} posts={sheetDay ? (byDay.get(dayKey(sheetDay)) ?? []) : []} today={today} />
     </>
+  )
+}
+
+/** One day in full, at the side of the grid: every post on it, in order. */
+function DaySheet({ day, open, onClose, posts, today }: { day: Date | null; open: boolean; onClose: () => void; posts: PostView[]; today: string | null }) {
+  const isToday = day !== null && dayKey(day) === today
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose()
+      }}
+    >
+      <SheetContent>
+        <SheetHeader className="pr-12">
+          <SheetTitle className="flex items-baseline gap-2">
+            {day ? <time dateTime={dayKey(day)}>{fullDay.format(day)}</time> : null}
+            {isToday ? <span className="text-xs font-normal text-muted-foreground">Today</span> : null}
+          </SheetTitle>
+          <SheetDescription>{posts.length === 1 ? "1 post" : `${posts.length} posts`}</SheetDescription>
+        </SheetHeader>
+        <ul className="flex flex-col gap-1.5 overflow-y-auto px-4 pb-4">
+          {posts.map((post) => (
+            <li key={post.id}>
+              <PostChip post={post} spelled />
+            </li>
+          ))}
+        </ul>
+      </SheetContent>
+    </Sheet>
   )
 }
 

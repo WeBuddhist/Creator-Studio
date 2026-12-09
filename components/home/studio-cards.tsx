@@ -52,7 +52,7 @@ function MockCard({
   return (
     <div
       className={cn(
-        "flex flex-col border bg-card text-xs text-card-foreground",
+        "flex flex-col border bg-stage-card text-xs text-card-foreground",
         className
       )}
     >
@@ -290,7 +290,7 @@ export function SkillsCard({ className }: CardProps) {
               index === 0 && "bg-primary/5"
             )}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center border bg-background">
+            <span className="flex size-8 shrink-0 items-center justify-center border">
               <skill.icon className="size-4" />
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -459,7 +459,7 @@ export function ScheduleCard({ className }: CardProps) {
         {week.map((slot) => (
           <div
             key={slot.day}
-            className="flex min-h-20 flex-col gap-1.5 bg-card p-2"
+            className="flex min-h-20 flex-col gap-1.5 bg-stage-card p-2"
           >
             <span
               className={cn(

@@ -20,6 +20,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-stage: var(--stage);
+  --color-stage-card: var(--stage-card);
   --font-sans: var(--font-sans);
   --font-heading: var(--font-geist), var(--font-sans);
   --font-tibetan: var(--font-noto-serif-tibetan), serif;
@@ -98,6 +100,11 @@ body {
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
+  /* The floor the studio's cards sit on (the hero's canvas, the feature
+     cells' windows), and a card on that floor. The floor is a step away
+     from the page, the card a step back, so the cards read as raised. */
+  --stage: oklch(0.97 0 0);
+  --stage-card: oklch(1 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
   /* The WeBuddhist red, as given. White on it is 4:1. */
@@ -143,6 +150,10 @@ body {
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.23 0.0026 67.7);
   --card-foreground: oklch(0.985 0 0);
+  /* Every nested surface is lighter than the one under it, never darker:
+     page, cell, floor, card. A darker floor reads as a black hole. */
+  --stage: oklch(0.265 0.0026 67.7);
+  --stage-card: oklch(0.305 0.0026 67.7);
   --popover: oklch(0.23 0.0026 67.7);
   --popover-foreground: oklch(0.985 0 0);
   /* The same red as in the light appearance: 4.7:1 as text on the page, so

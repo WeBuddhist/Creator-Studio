@@ -72,9 +72,12 @@ export function Features() {
     >
       <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
         <div className="max-w-2xl">
+          <p className="text-sm font-medium text-muted-foreground">
+            How it works
+          </p>
           <h2
             id="features-heading"
-            className="text-3xl leading-[1.15] font-heading font-semibold tracking-tight text-balance sm:text-4xl"
+            className="mt-3 text-3xl leading-[1.15] font-heading font-semibold tracking-tight text-balance sm:text-4xl"
           >
             Everything between the text and the post
           </h2>
@@ -84,33 +87,42 @@ export function Features() {
           </p>
         </div>
 
-        <ul className="mt-12 grid grid-cols-1 gap-px border bg-border sm:mt-16 lg:grid-cols-6">
+        {/* Each cell is a raised card: the words first, then a window onto
+            the studio floor with the tool's cards on it, cut off at the
+            window's edge. The floor is a step away from the card in both
+            appearances, so the cards inside always read as raised. */}
+        <ul className="mt-12 grid grid-cols-1 gap-4 sm:mt-16 lg:grid-cols-6">
           {features.map((feature, index) => (
             <li
               key={feature.title}
               className={cn(
-                "flex min-w-0 flex-col bg-background",
+                "flex min-w-0 flex-col gap-5 border bg-card p-2",
                 feature.className
               )}
             >
-              <div
-                aria-hidden="true"
-                className={cn(
-                  "flex h-72 items-start justify-center gap-5 overflow-hidden border-b bg-muted px-6 pt-8 [mask-image:linear-gradient(to_bottom,black_70%,transparent)]",
-                  feature.wide &&
-                    "sm:justify-start sm:pr-0 sm:[mask-image:linear-gradient(to_bottom,black_70%,transparent),linear-gradient(to_right,black_75%,transparent)] sm:[mask-composite:intersect]"
-                )}
-              >
-                {feature.visual}
-              </div>
-              <div className="flex flex-col gap-2 p-6">
+              <div className="flex flex-col gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
                 <p className="text-xs text-muted-foreground tabular-nums">
                   {String(index + 1).padStart(2, "0")}
                 </p>
-                <h3 className="text-base font-medium">{feature.title}</h3>
+                <h3 className="text-lg font-heading font-semibold tracking-tight">
+                  {feature.title}
+                </h3>
                 <p className="max-w-md text-sm leading-relaxed text-pretty text-muted-foreground">
                   {feature.body}
                 </p>
+              </div>
+              <div
+                aria-hidden="true"
+                className="mt-auto h-72 overflow-hidden bg-stage"
+              >
+                <div
+                  className={cn(
+                    "flex h-full items-start justify-center gap-5 px-6 pt-8",
+                    feature.wide && "sm:justify-start sm:pr-0"
+                  )}
+                >
+                  {feature.visual}
+                </div>
               </div>
             </li>
           ))}

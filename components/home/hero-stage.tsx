@@ -208,7 +208,7 @@ export function HeroStage({
 
         <div
           ref={frameRef}
-          className="relative flex min-h-svh flex-col overflow-hidden bg-muted group-data-zoomed/stage:pointer-events-none group-data-zoomed/stage:select-none zoomable:absolute zoomable:inset-0 zoomable:min-h-0"
+          className="relative flex min-h-svh flex-col overflow-hidden bg-stage group-data-zoomed/stage:pointer-events-none group-data-zoomed/stage:select-none zoomable:absolute zoomable:inset-0 zoomable:min-h-0"
         >
           <div
             ref={worldRef}
