@@ -100,7 +100,10 @@ export function StudioShell({ account, children }: Props) {
         </div>
 
         <div className="relative flex min-w-0 flex-1 flex-col">
-          <header className="flex h-20 shrink-0 items-center justify-between gap-4 px-5 sm:px-10">
+          {/* The logo stands on the pages' own column, not the sheet's edge:
+              the widest column the studio uses, so the logo and the body
+              share a left edge on the home and publish pages. */}
+          <header className="mx-auto flex h-20 w-full max-w-6xl shrink-0 items-center justify-between gap-4 px-5 sm:px-8">
             <Link
               href={site.studioHref}
               aria-label={`${site.name} home`}

@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
    them can be opened, then the desk: the posts in hand. */
 export default function StudioPage() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-5 py-10 sm:px-8">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-10 sm:px-8">
       <div className="flex flex-col gap-2">
         {/* The session is request data, so the greeting streams in behind a boundary. */}
         <Suspense fallback={<Skeleton className="h-8 w-64" />}>
