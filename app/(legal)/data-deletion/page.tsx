@@ -67,11 +67,18 @@ export default function DataDeletionPage() {
 
       <h3>A connected social account</h3>
       <p>
-        Open Publish, then Accounts, and choose Disconnect. At once the studio deletes that account’s access keys,
-        everything the network told it about the account (its id, name, handle and picture), and the posts in the
-        studio that were published or scheduled only to that account, with their files and the links to where they
-        went. It can no longer publish to the account. For YouTube it also tells Google to revoke its access. Drafts
+        Open Publish, then Accounts, and choose Disconnect. The studio deletes that account’s access keys at once
+        and can no longer publish to it.
+      </p>
+      <p>
+        <strong>A YouTube channel:</strong> the studio also tells Google to revoke its access, and at once deletes
+        everything YouTube told it about the channel (its id, name, handle and picture) and the posts in the studio
+        that were published or scheduled only to that channel, with their files and the links to the videos. Drafts
         stay, and so do posts that also went to another account.
+      </p>
+      <p>
+        <strong>Any other network:</strong> the account’s name and the links to what you published there stay with
+        the history of your posts. To remove those too, ask us as described above.
       </p>
       <p>
         Deleting what the studio holds does not affect anything stored by YouTube or any other network: your channel,

@@ -115,11 +115,12 @@ reached it deletes nothing from the database; run it again.
 It does not touch posts already published on a network, or the person's
 WeBuddhist sign-in in Firebase, which the apps share.
 
-Disconnecting an account in the studio (**Publish, Accounts**) is the
-smaller version of this, and people do it themselves: the studio deletes
-the account, what the network said about it, and the posts published or
-scheduled only to it. Drafts stay. For YouTube it also tells Google to
-revoke the grant.
+Disconnecting an account in the studio (**Publish, Accounts**) is
+something people do themselves. For YouTube it is a smaller version of
+this: the studio deletes the channel, what YouTube said about it and the
+posts published or scheduled only to it (drafts stay), and tells Google to
+revoke the grant. For every other network it only forgets the sign-in; the
+account's name and its posts stay.
 
 ## Running a migration
 

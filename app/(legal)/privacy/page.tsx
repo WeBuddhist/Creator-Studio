@@ -180,8 +180,10 @@ export default function PrivacyPage() {
         <li>Deleting a post removes it, its history and the files only it used, at once.</li>
         <li>A file you uploaded and then left off every post is removed automatically after a day.</li>
         <li>
-          Disconnecting a social account deletes, at once, its access keys, everything the network told us about the
-          account, and the posts in the studio that were published or scheduled only to it. Drafts stay.
+          Disconnecting a social account deletes its access keys at once. For a YouTube channel it also deletes, at
+          once, everything YouTube told us about the channel and the posts in the studio that were published or
+          scheduled only to it. For other networks, the account’s name and the links to what you published there
+          stay with the history of your posts until you ask us to delete them.
         </li>
         <li>Backups may hold a copy for a short time after deletion, until they are overwritten.</li>
       </ul>
