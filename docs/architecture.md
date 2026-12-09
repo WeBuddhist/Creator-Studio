@@ -113,12 +113,15 @@ a ciphertext copied to another row will not open. They are opened in one
 place, `getFreshAccessToken`, which also renews a token that is about to
 expire while holding a lock on the row.
 
-Disconnecting an account (`disconnectAccount` in `lib/posts.ts`) forgets
-it: the tokens, everything the network said about the account, and the id
-and link of each post published there. The row stays, nameless, because the
-creator's posts point at it; connecting the same account again starts a new
-row. An adapter with a `revoke` step (YouTube) then tells the network the
-grant is over. YouTube's developer policies require all of this.
+Disconnecting an account (`disconnectAccount` in `lib/posts.ts`) deletes
+it: the row, with its tokens and everything the network said about the
+account, and its part of every post. A post that was published or
+scheduled to no other account is deleted too, with the files only it used;
+a draft stays, without the account. Connecting the same account again
+starts a new row. An adapter with a `revoke` step (YouTube) then tells the
+network the grant is over. YouTube's developer policies require the
+network's data to go; deleting the posts as well is the studio's choice,
+so that no post is left pointing at an account that is not there.
 
 Networks with their own sign-in page go through `/api/connect/<network>/start`
 and `/callback` (`lib/publish/oauth.ts`): a random state and a proof key

@@ -116,10 +116,10 @@ It does not touch posts already published on a network, or the person's
 WeBuddhist sign-in in Firebase, which the apps share.
 
 Disconnecting an account in the studio (**Publish, Accounts**) is the
-smaller version of this, and people do it themselves: the studio forgets
-the account's sign-in, what the network said about it, and the links to
-what was published there. For YouTube it also tells Google to revoke the
-grant.
+smaller version of this, and people do it themselves: the studio deletes
+the account, what the network said about it, and the posts published or
+scheduled only to it. Drafts stay. For YouTube it also tells Google to
+revoke the grant.
 
 ## Running a migration
 
