@@ -6,7 +6,6 @@ import {
   mediaAssets,
   postMedia,
   posts,
-  postTargetEvents,
   postTargets,
   socialAccounts,
   type MediaAssetRow,
@@ -17,7 +16,7 @@ import { discardUnused, readyAssets, toView } from "@/lib/media"
 import { MAX_MEDIA_PER_POST, type MediaView } from "@/lib/media-rules"
 import { getRules } from "@/lib/publish/registry"
 import { logEvents, settlePost } from "@/lib/publish/worker"
-import { forgetAccount, postableAccounts } from "@/lib/social-accounts"
+import { postableAccounts } from "@/lib/social-accounts"
 
 /* A creator's posts. Every function takes the signed-in user's id and
    touches only that user's rows. The rules for moving a post from one
@@ -405,30 +404,4 @@ export async function deletePost(db: Db, userId: string, postId: string) {
   // Asks again which of them are on no post, and whose they are, so a file
   // shared with another post, or someone else's, is never touched.
   await discardUnused(db, userId, files.map((file) => file.id))
-}
-
-/* Disconnects an account, whole. The studio forgets its sign-in and what
-   the network said about it (forgetAccount), and here what the network
-   said about the posts sent to it: the id and link of each published post,
-   and the handle of an upload still in progress. The posts themselves, and
-   the record that they went out, stay: those are the creator's own. Then
-   the network is told the studio's access is over, where it has a call for
-   that. A post waiting to go to the account fails when its turn comes, as
-   it did before. */
-export async function disconnectAccount(db: Db, userId: string, accountId: string) {
-  const revoke = await db.transaction(async (tx) => {
-    const revoke = await forgetAccount(tx, userId, accountId)
-    if (!revoke) return null
-    const sentThere = tx.select({ id: postTargets.id }).from(postTargets).where(eq(postTargets.socialAccountId, accountId))
-    await tx
-      .update(postTargetEvents)
-      .set({ detail: sql`${postTargetEvents.detail} - 'externalPostId'` })
-      .where(inArray(postTargetEvents.postTargetId, sentThere))
-    await tx
-      .update(postTargets)
-      .set({ externalPostId: null, externalUrl: null, remoteHandle: null })
-      .where(eq(postTargets.socialAccountId, accountId))
-    return revoke
-  })
-  await revoke?.()
 }
