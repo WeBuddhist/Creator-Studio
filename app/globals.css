@@ -22,6 +22,7 @@
   --color-foreground: var(--foreground);
   --color-stage: var(--stage);
   --color-stage-card: var(--stage-card);
+  --color-blueprint: var(--blueprint);
   --font-sans: var(--font-sans);
   --font-heading: var(--font-geist), var(--font-sans);
   --font-tibetan: var(--font-noto-serif-tibetan), serif;
@@ -105,6 +106,10 @@ body {
      from the page, the card a step back, so the cards read as raised. */
   --stage: oklch(0.97 0 0);
   --stage-card: oklch(1 0 0);
+  /* The drafting sheet an announcement is drawn on (the `blueprint-grid`
+     utility below). White on it is 9.6:1. It is the same blue in the dark
+     appearance: a blueprint is a thing of its own colour, not a surface. */
+  --blueprint: #1d3b96;
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
   /* The WeBuddhist red, as given. White on it is 4:1. */
@@ -212,4 +217,28 @@ body {
       scroll-behavior: smooth;
     }
   }
+}
+
+/*
+ * The ruling on a drafting sheet, over whatever colour the sheet is
+ * (`bg-blueprint`): a fine line every 20px and a heavier one every 100px, in
+ * white. Under the ruling the sheet is a little lighter at the top, as if lit
+ * from there. The lines start from the top left corner, so they land on whole
+ * pixels at any width.
+ */
+@utility blueprint-grid {
+  --blueprint-fine: oklch(1 0 0 / 7%);
+  --blueprint-heavy: oklch(1 0 0 / 14%);
+  background-image:
+    linear-gradient(to right, var(--blueprint-heavy) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--blueprint-heavy) 1px, transparent 1px),
+    linear-gradient(to right, var(--blueprint-fine) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--blueprint-fine) 1px, transparent 1px),
+    radial-gradient(120% 90% at 50% 0%, oklch(1 0 0 / 14%), transparent 70%);
+  background-size:
+    100px 100px,
+    100px 100px,
+    20px 20px,
+    20px 20px,
+    100% 100%;
 }
