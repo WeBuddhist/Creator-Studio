@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 }
 
 /* What this page says must stay true of the code. The places it describes:
-   lib/db/schema.ts (what is kept), lib/social-accounts.ts (keys, forgetting an account),
-   lib/media.ts and lib/posts.ts (deleting, disconnecting), lib/session.ts (the cookie),
+   lib/db/schema.ts (what is kept), lib/social-accounts.ts (keys, disconnect),
+   lib/media.ts and lib/posts.ts (deleting), lib/session.ts (the cookie),
    lib/publish/networks/youtube/adapter.ts (what is asked of YouTube).
 
    The YouTube section is read by Google's reviewers. Three things in it are
@@ -125,8 +125,7 @@ export default function PrivacyPage() {
       <ul>
         <li>
           In the studio, open Publish, then Accounts, and choose Disconnect on the channel. The studio tells Google to
-          revoke its access, and at once deletes the access keys, the channel information and the links to the videos
-          it uploaded.
+          revoke its access and deletes the access keys at once.
         </li>
         <li>
           In your Google account, open the security settings page at{" "}
@@ -137,8 +136,8 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        If you remove access in your Google account only, the studio still holds the channel information until you
-        disconnect the channel in the studio or ask us to delete it: see the{" "}
+        Either way, the channel’s name and the links to the videos you published stay with the history of your posts
+        in the studio. To have those deleted as well, follow the{" "}
         <Link href="/data-deletion">data deletion instructions</Link>. Deleting what the studio holds does not affect
         anything stored by YouTube: your channel and your videos stay as they are.
       </p>
@@ -180,8 +179,8 @@ export default function PrivacyPage() {
         <li>Deleting a post removes it, its history and the files only it used, at once.</li>
         <li>A file you uploaded and then left off every post is removed automatically after a day.</li>
         <li>
-          Disconnecting a social account deletes, at once, its access keys, everything the network told us about the
-          account, and the links to what was published there. Your posts stay, with the record that they went out.
+          Disconnecting a social account deletes its access keys at once. The account’s name and id, and the links to
+          what you published there, stay with the history of your posts until you ask us to delete them.
         </li>
         <li>Backups may hold a copy for a short time after deletion, until they are overwritten.</li>
       </ul>
