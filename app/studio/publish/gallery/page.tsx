@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { NewPostButton } from "@/components/publish/new-post-button"
-import { PostList } from "@/components/publish/post-list"
+import { PostGrid } from "@/components/publish/post-grid"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { listPosts, type PostFilter } from "@/lib/posts"
@@ -27,13 +27,13 @@ const filters: { id: PostFilter; label: string; none: string }[] = [
 
 const GALLERY = "/studio/publish/gallery"
 
-/* The gallery as a list: a creator's posts, newest change first, or one
+/* The gallery as a grid: a creator's posts, newest change first, or one
    kind of them. The frame around it is the gallery's (layout.tsx); which
    kind was asked for and whose posts they are come with the request, so
    everything here streams in behind the boundary. */
 export default function GalleryPage({ searchParams }: PageProps<"/studio/publish/gallery">) {
   return (
-    <Suspense fallback={<PostListSkeleton />}>
+    <Suspense fallback={<PostGridSkeleton />}>
       <Posts searchParams={searchParams} />
     </Suspense>
   )
@@ -98,24 +98,28 @@ async function Posts({ searchParams }: Pick<PageProps<"/studio/publish/gallery">
           ) : null}
         </Empty>
       ) : (
-        <PostList posts={posts} workerOn={isWorkerOn()} />
+        <PostGrid posts={posts} workerOn={isWorkerOn()} />
       )}
     </>
   )
 }
 
-function PostListSkeleton() {
+function PostGridSkeleton() {
   return (
     <div role="status" className="flex flex-col gap-6">
       <span className="sr-only">Loading your posts</span>
       {/* Where the row of kinds goes, and as tall. */}
       <Skeleton className="h-[26px] w-72 max-w-full" />
-      <div className="flex flex-col border">
-        {[0, 1, 2].map((row) => (
-          // The height of a row of the list (PostListRow), so nothing moves when the posts arrive.
-          <div key={row} className="flex flex-col gap-2 border-b p-4 last:border-b-0">
-            <Skeleton className="h-5 w-3/4 max-w-xl" />
-            <Skeleton className="h-5 w-40" />
+      {/* The grid's own columns (PostGrid) and a card's height, so nothing moves when the posts arrive. */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(18rem,100%),1fr))] gap-3">
+        {[0, 1, 2].map((card) => (
+          <div key={card} className="flex flex-col gap-3 border p-4">
+            <div className="flex min-h-15 flex-col gap-2">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-5 w-full" />
           </div>
         ))}
       </div>

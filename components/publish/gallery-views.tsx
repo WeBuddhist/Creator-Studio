@@ -3,16 +3,16 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { CalendarBlankIcon, ListBulletsIcon } from "@phosphor-icons/react"
+import { CalendarBlankIcon, SquaresFourIcon } from "@phosphor-icons/react"
 
 import { cn } from "@/lib/utils"
 
 const views = [
-  { href: "/studio/publish/gallery", label: "List", icon: ListBulletsIcon },
+  { href: "/studio/publish/gallery", label: "Grid", icon: SquaresFourIcon },
   { href: "/studio/publish/gallery/calendar", label: "Calendar", icon: CalendarBlankIcon },
 ]
 
-/* The gallery's two ways of showing the same posts: a list, or a month.
+/* The gallery's two ways of showing the same posts: a grid, or a month.
    Each is a page of its own, so either can be linked to and the back
    button works; this is the pair of links between them, drawn as one
    control. It lives in the gallery's frame (app/studio/publish/gallery/

@@ -1,4 +1,4 @@
-import { ArrowSquareOutIcon, SignOutIcon } from "@phosphor-icons/react/dist/ssr"
+import { SignOutIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -36,10 +36,6 @@ export async function Account() {
         </div>
       </div>
       <div className="flex flex-col gap-3">
-        <a href="https://buddhistcreators.com" target="_blank" rel="noreferrer" className={link}>
-          <ArrowSquareOutIcon className="size-4" />
-          Buddhist Creators
-        </a>
         {/* YouTube's rules ask that the privacy policy be within reach at
             all times, not only on the way in. */}
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs">

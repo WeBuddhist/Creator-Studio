@@ -130,8 +130,8 @@ post that names it depends on whether the post has been sent:
 - Any other post stays, text, files and outcome, and loses only what
   YouTube said about it: the video's id and link, and the handle of an
   upload still in progress. It shows the account as disconnected
-  (`accountConnected` in a post's targets; a greyed mark in the post
-  list).
+  (`accountConnected` in a post's targets; a greyed mark on the post's
+  card in the gallery).
 
 Connecting the channel again starts a new row, so those posts stay
 disconnected. The adapter's `revoke` step then tells Google the grant is

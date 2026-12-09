@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react"
 import Image, { type StaticImageData } from "next/image"
 import Link from "next/link"
-import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { Button } from "@/components/ui/button"
 import { FooterGlobe } from "@/components/home/footer-globe"
@@ -42,10 +41,9 @@ const walkers: {
 
 /* The legal pages are here by name because Google's review looks for the
    privacy policy on the home page. */
-const links: { href: string; label: string; external?: boolean }[] = [
+const links: { href: string; label: string }[] = [
   { href: "#features", label: "Features" },
   ...legal.pages,
-  { href: "https://buddhistcreators.com", label: "Buddhist Creators", external: true },
 ]
 
 export function Footer() {
@@ -126,17 +124,8 @@ export function Footer() {
                   <a
                     href={link.href}
                     className="inline-flex items-center gap-1 outline-offset-4 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2"
-                    {...(link.external
-                      ? { target: "_blank", rel: "noopener noreferrer" }
-                      : null)}
                   >
                     {link.label}
-                    {link.external ? (
-                      <>
-                        <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
-                        <span className="sr-only"> (opens in a new tab)</span>
-                      </>
-                    ) : null}
                   </a>
                 </li>
               ))}

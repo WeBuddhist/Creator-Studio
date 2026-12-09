@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest"
 import { AccountsManager } from "@/components/publish/accounts-manager"
 import { CalendarGrid } from "@/components/publish/calendar-grid"
 import { Composer } from "@/components/publish/composer"
-import { PostList } from "@/components/publish/post-list"
+import { PostGrid } from "@/components/publish/post-grid"
 import { PostProgress } from "@/components/publish/post-progress"
 import type { MediaView } from "@/lib/media-rules"
 import type { PostView } from "@/lib/posts"
@@ -193,9 +193,9 @@ describe("the publisher's screens render", () => {
     expect(html).toContain("Nothing is sending posts on this machine")
   })
 
-  it("list: one row per post with its status and when it goes out", () => {
+  it("grid: one card per post with its status and when it goes out", () => {
     const html = render(
-      <PostList
+      <PostGrid
         workerOn
         posts={[
           post({}),
