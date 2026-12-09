@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import Link from "next/link"
-import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr"
+import { ArrowRightIcon, LightbulbFilamentIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { Skeleton } from "@/components/ui/skeleton"
 import { DESK_ROWS, PublishDesk, PublishDeskSkeleton } from "@/components/studio/publish-desk"
@@ -11,9 +11,18 @@ import { db } from "@/lib/db"
 import { listPosts, scheduleSummary } from "@/lib/posts"
 import { availableNetworks } from "@/lib/publish/adapters"
 import { allRules } from "@/lib/publish/registry"
-import { site } from "@/lib/site"
+import { legal, site } from "@/lib/site"
 import { listAccounts } from "@/lib/social-accounts"
 import { cn } from "@/lib/utils"
+
+/* The sixth cell of the tools grid opens an email to whoever answers for
+   the studio, with the subject and a prompt already in place. */
+const suggestHref = `mailto:${legal.email}?${new URLSearchParams({
+  subject: `${site.name}: a feature I would like`,
+  body: "The tool I keep wishing for:\n\nWhat it would save me:\n\n",
+})
+  .toString()
+  .replaceAll("+", "%20")}`
 
 /* The studio's home: where Publish stands, the five tools and which of
    them can be opened, then the desk: the posts in hand. */
@@ -69,8 +78,25 @@ export default function StudioPage() {
             </li>
           )
         })}
-        {/* Five tools leave one cell over in a grid of two or three columns; fill it, so the grid's own colour does not show as a block. */}
-        <li aria-hidden className="bg-background max-sm:hidden" />
+        {/* Five tools leave one cell over in a grid of two or three columns. It asks for the sixth: a
+            dashed outline inside the grid's own lines, the shape of a tool that is not there yet. */}
+        <li className="bg-background p-2">
+          <a
+            href={suggestHref}
+            className="group flex h-full flex-col gap-2 border border-dashed border-muted-foreground/40 p-3 -outline-offset-2 outline-primary hover:border-primary/60 hover:bg-muted/50 focus-visible:outline-2"
+          >
+            <LightbulbFilamentIcon className="size-5 text-primary" />
+            <span className="text-sm font-medium">What should the sixth tool be?</span>
+            <span className="text-sm leading-relaxed text-pretty text-muted-foreground">
+              A tool you keep wishing for, a step that still takes too long, a network we are missing. Tell us and we
+              will build what creators ask for most.
+            </span>
+            <span className="mt-auto flex items-center gap-1 pt-2 text-sm font-medium text-primary">
+              Suggest a feature
+              <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </a>
+        </li>
       </ul>
 
       <Suspense fallback={<PublishDeskSkeleton />}>
