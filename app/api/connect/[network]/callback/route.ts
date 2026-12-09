@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import type { NextRequest } from "next/server"
 
 import { getCurrentUser } from "@/lib/auth"
-import { loginUrl } from "@/lib/auth0"
+import { loginUrl } from "@/lib/sign-in"
 import { db } from "@/lib/db"
 import { getAdapter, isNetworkAvailable } from "@/lib/publish/adapters"
 import { ACCOUNTS_PATH, cookieName, cookieOptions, finish, redirectUri } from "@/lib/publish/oauth"

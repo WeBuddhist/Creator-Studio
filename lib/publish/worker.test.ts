@@ -23,7 +23,7 @@ const advance = (ms: number) => {
 
 beforeEach(async () => {
   await db().delete(users)
-  const user = await findOrCreateUser(db(), { sub: "google-oauth2|1", email: "tenzin@example.com", name: "Tenzin", picture: null })
+  const user = await findOrCreateUser(db(), { uid: "google-oauth2|1", email: "tenzin@example.com", name: "Tenzin", picture: null })
   userId = user.id
   await ensureSandboxAccounts(db(), userId)
   accountIds = (await listAccounts(db(), userId)).map((account) => account.id)
@@ -63,7 +63,7 @@ describe("publish now", () => {
   })
 
   it("refuses another creator's account and another creator's post", async () => {
-    const other = await findOrCreateUser(db(), { sub: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
+    const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
     await ensureSandboxAccounts(db(), other.id)
     const theirs = (await listAccounts(db(), other.id)).map((account) => account.id)
     const postId = await createDraft(db(), userId)
@@ -220,7 +220,7 @@ describe("retrying", () => {
     await runDueWork(db(), now)
     const done = (await view(postId)).post.targets[0]
     await expect(retryTarget(db(), userId, done.id)).rejects.toThrow(/not waiting/)
-    const other = await findOrCreateUser(db(), { sub: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
+    const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
     await expect(retryTarget(db(), other.id, done.id)).rejects.toThrow(/not waiting/)
   })
 

@@ -34,7 +34,7 @@ const connected = (over: Partial<ConnectedAccount["tokens"]> = {}): ConnectedAcc
 
 beforeEach(async () => {
   await db().delete(users)
-  userId = (await findOrCreateUser(db(), { sub: "google-oauth2|1", email: "tenzin@example.com", name: "Tenzin", picture: null })).id
+  userId = (await findOrCreateUser(db(), { uid: "google-oauth2|1", email: "tenzin@example.com", name: "Tenzin", picture: null })).id
 })
 afterEach(() => {
   vi.restoreAllMocks()
@@ -99,7 +99,7 @@ describe("a connected account", () => {
 
   it("forgets its tokens when disconnected, and only its owner can do that", async () => {
     const id = await saveConnectedAccount(db(), userId, "bluesky", connected())
-    const other = await findOrCreateUser(db(), { sub: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
+    const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
     await disconnectAccount(db(), other.id, id)
     expect((await row(id)).status).toBe("active")
     await disconnectAccount(db(), userId, id)

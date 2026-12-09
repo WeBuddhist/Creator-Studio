@@ -38,7 +38,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await db().delete(users)
   s3.objects.clear()
-  userId = (await findOrCreateUser(db(), { sub: "google-oauth2|1", email: "tenzin@example.com", name: "Tenzin", picture: null })).id
+  userId = (await findOrCreateUser(db(), { uid: "google-oauth2|1", email: "tenzin@example.com", name: "Tenzin", picture: null })).id
 })
 
 describe("uploading a file", () => {
@@ -94,7 +94,7 @@ describe("uploading a file", () => {
   })
 
   it("keeps one creator out of another's uploads", async () => {
-    const other = await findOrCreateUser(db(), { sub: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
+    const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
     const plan = await createUpload(db(), userId, { filename: "a.png", mime: "image/png", bytes: 64 })
     await expect(completeUpload(db(), other.id, plan.assetId)).rejects.toThrow(/no longer in progress/)
     await expect(partUrls(db(), other.id, plan.assetId, [1])).rejects.toThrow(/no longer in progress/)

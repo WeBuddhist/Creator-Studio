@@ -3,7 +3,7 @@ import { ArrowSquareOutIcon, SignOutIcon } from "@phosphor-icons/react/dist/ssr"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireUser } from "@/lib/auth"
-import { LOGOUT_PATH } from "@/lib/auth0"
+import { LOGOUT_PATH } from "@/lib/sign-in"
 import { site } from "@/lib/site"
 
 /* Who is signed in, and the way out, at the foot of the menu. It reads the
@@ -37,11 +37,14 @@ export async function Account() {
           <ArrowSquareOutIcon className="size-4" />
           Buddhist Creators
         </a>
-        {/* A plain link: the SDK's route is not a page, so it must not be prefetched. */}
-        <a href={LOGOUT_PATH} className={link}>
-          <SignOutIcon className="size-4" />
-          Sign out
-        </a>
+        {/* A form, not a link: signing out changes something, so it is a
+            POST, which a prefetch or a stray visit can never trigger. */}
+        <form action={LOGOUT_PATH} method="post">
+          <button type="submit" className={`${link} cursor-pointer`}>
+            <SignOutIcon className="size-4" />
+            Sign out
+          </button>
+        </form>
       </div>
     </div>
   )

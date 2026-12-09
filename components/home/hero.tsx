@@ -49,9 +49,8 @@ function HeroCard() {
           </ul>
         </nav>
         <Button
-          // A plain link, so the browser loads the studio as a page: only a
-          // page load can be passed through Auth0 to pick up a session from
-          // buddhistcreators.com (proxy.ts).
+          // A plain link, so the browser loads the studio as a page and the
+          // proxy decides, on a real request, whether to show sign-in first.
           render={<a href={site.studioHref} />}
           nativeButton={false}
           className="ml-auto sm:ml-0"

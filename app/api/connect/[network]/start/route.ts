@@ -2,7 +2,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { getCurrentUser } from "@/lib/auth"
-import { loginUrl } from "@/lib/auth0"
+import { loginUrl } from "@/lib/sign-in"
 import { isCryptoConfigured } from "@/lib/crypto"
 import { getAdapter, isNetworkAvailable } from "@/lib/publish/adapters"
 import { ACCOUNTS_PATH, begin, cookieName, cookieOptions, redirectUri } from "@/lib/publish/oauth"

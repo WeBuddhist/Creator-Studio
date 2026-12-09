@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Logo } from "@/components/home/logo"
 import { SignInCard } from "@/components/login/sign-in-card"
 import { StudioBackdrop } from "@/components/login/studio-backdrop"
-import { DEFAULT_RETURN_TO, safeReturnTo } from "@/lib/auth0"
+import { DEFAULT_RETURN_TO, safeReturnTo } from "@/lib/sign-in"
 import { site } from "@/lib/site"
 
 export const metadata: Metadata = {
@@ -14,11 +14,10 @@ export const metadata: Metadata = {
   robots: { index: false },
 }
 
-/* Our own sign-in page, in place of Auth0's hosted one. The sign-in block
-   on the left, and from lg the studio's canvas on the right; on a phone the
+/* The sign-in page. The sign-in block on the left, and from lg the studio's canvas on the right; on a phone the
    block stands alone.
 
-   The block needs ?returnTo and ?failed, which are request data, so it
+   The block needs ?returnTo, which is request data, so it
    streams in behind a boundary whose fallback is the same block pointed at
    the default destination: nothing moves when the real one arrives. The
    proxy has already sent on anyone who is signed in. */
@@ -69,6 +68,6 @@ async function SignInFromParams({
 }: {
   searchParams: PageProps<"/login">["searchParams"]
 }) {
-  const { returnTo, failed } = await searchParams
-  return <SignInCard returnTo={safeReturnTo(returnTo)} failed={failed === "1"} />
+  const { returnTo } = await searchParams
+  return <SignInCard returnTo={safeReturnTo(returnTo)} />
 }

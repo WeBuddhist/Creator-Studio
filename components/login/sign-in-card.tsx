@@ -1,17 +1,21 @@
-import { AppleLogoIcon, WarningCircleIcon } from "@phosphor-icons/react/dist/ssr"
+"use client"
+
+import { useState } from "react"
+import { AppleLogoIcon, WarningCircleIcon } from "@phosphor-icons/react"
+import { signInWithPopup, signOut } from "firebase/auth"
 
 import { Button } from "@/components/ui/button"
-import { CONNECTIONS, providerLoginUrl } from "@/lib/auth0"
+import { getClientAuth, isFirebaseConfigured, provider, type ProviderId } from "@/lib/firebase-client"
+import { SESSION_PATH } from "@/lib/sign-in"
 import { site } from "@/lib/site"
 
-/* The sign-in block. Each button is a plain navigation to the SDK's
-   /auth/login with a `connection`, so Google and Apple open the provider
-   straight away and Auth0's own chooser never shows. They are the only
-   ways in: a first sign-in creates the account, so there is no separate
-   sign-up.
+/* The sign-in block. A button opens Google or Apple in a small window
+   through Firebase. When that comes back, the page hands Firebase's ID
+   token to the server, which answers with the session cookie
+   (app/api/session), and then loads wherever the person was heading.
 
-   Plain anchors, not <Link>: /auth/login is served by the proxy, and a
-   prefetch of it would start a sign-in nobody asked for. */
+   Google and Apple are the only ways in: a first sign-in creates the
+   account, so there is no separate sign-up. */
 
 function GoogleMark({ className }: { className?: string }) {
   // Google's four-colour G, the one form its brand guidelines allow, so it
@@ -38,17 +42,75 @@ function GoogleMark({ className }: { className?: string }) {
   )
 }
 
-const provider = "h-11 w-full gap-2.5 text-sm"
+const button = "h-11 w-full gap-2.5 text-sm"
+
+/** What to say when a sign-in does not finish. Null for the ordinary case
+    of someone closing the window, which needs no comment. */
+function explain(code: string): string | null {
+  switch (code) {
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+    case "auth/user-cancelled":
+      return null
+    case "auth/popup-blocked":
+      return "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
+    case "auth/account-exists-with-different-credential":
+      return "This email address already signs in another way. Use the button you used the first time."
+    case "auth/network-request-failed":
+      return "The sign-in service could not be reached. Check your connection, then try again."
+    case "auth/user-disabled":
+      return "This account has been turned off. Write to us if you think that is a mistake."
+    case "unverified":
+      return "This account has no verified email address, so it cannot be used here. Try another account."
+    case "not-configured":
+      return "Sign-in is not set up on this copy of the site."
+    default:
+      return "Sign-in was not completed. Choose an account to try again."
+  }
+}
 
 export function SignInCard({
   returnTo,
-  failed = false,
 }: {
   /** A path on this site, already checked (safeReturnTo). */
   returnTo: string
-  /** The last attempt did not finish: say so, and how to carry on. */
-  failed?: boolean
 }) {
+  const [busy, setBusy] = useState<ProviderId | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  // Not async up to the window opening: a browser only lets a click open a
+  // window if nothing was waited for in between.
+  function signIn(id: ProviderId) {
+    if (busy) return
+    setProblem(null)
+    if (!isFirebaseConfigured()) return setProblem(explain("not-configured"))
+    setBusy(id)
+    const auth = getClientAuth()
+    signInWithPopup(auth, provider(id))
+      .then(async (result) => {
+        const idToken = await result.user.getIdToken()
+        const response = await fetch(SESSION_PATH, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ idToken }),
+        })
+        // The cookie is the session now; Firebase in this page is done.
+        await signOut(auth).catch(() => {})
+        if (!response.ok) {
+          const answer = (await response.json().catch(() => null)) as { error?: string } | null
+          throw { code: answer?.error ?? "failed" }
+        }
+        // A page load, not a client navigation: everything the studio
+        // renders from here on should see the new cookie.
+        window.location.assign(returnTo)
+      })
+      .catch((error: unknown) => {
+        const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : ""
+        setProblem(explain(code))
+        setBusy(null)
+      })
+  }
+
   return (
     <div className="w-full">
       <h1
@@ -58,39 +120,31 @@ export function SignInCard({
         Sign in to {site.name}
       </h1>
       <p className="mt-4 text-base leading-relaxed text-pretty text-muted-foreground">
-        Use the Google or Apple account you use on Buddhist Creators.
+        Use your Google or Apple account. It is the same account across WeBuddhist.
       </p>
 
-      {failed ? (
-        <p className="mt-6 flex items-start gap-2.5 border bg-muted px-3.5 py-3 text-sm leading-normal">
-          <WarningCircleIcon
-            weight="fill"
-            aria-hidden="true"
-            className="mt-px size-4.5 shrink-0 text-destructive"
-          />
-          Sign-in was not completed. Choose an account to try again.
-        </p>
-      ) : null}
+      <div role="alert">
+        {problem ? (
+          <p className="mt-6 flex items-start gap-2.5 border bg-muted px-3.5 py-3 text-sm leading-normal">
+            <WarningCircleIcon
+              weight="fill"
+              aria-hidden="true"
+              className="mt-px size-4.5 shrink-0 text-destructive"
+            />
+            {problem}
+          </p>
+        ) : null}
+      </div>
 
       <div className="mt-8 flex flex-col gap-3">
-        <Button
-          variant="outline"
-          nativeButton={false}
-          className={provider}
-          render={<a href={providerLoginUrl(returnTo, CONNECTIONS.google)} />}
-        >
+        <Button variant="outline" className={button} disabled={busy !== null} onClick={() => signIn("google")}>
           <GoogleMark className="size-4.5" />
-          Continue with Google
+          {busy === "google" ? "Waiting for Google…" : "Continue with Google"}
         </Button>
-        <Button
-          variant="outline"
-          nativeButton={false}
-          className={provider}
-          render={<a href={providerLoginUrl(returnTo, CONNECTIONS.apple)} />}
-        >
+        <Button variant="outline" className={button} disabled={busy !== null} onClick={() => signIn("apple")}>
           {/* Apple's mark sits low in its box; a hair up centres it on the text. */}
           <AppleLogoIcon weight="fill" className="size-4.5 -translate-y-px" />
-          Continue with Apple
+          {busy === "apple" ? "Waiting for Apple…" : "Continue with Apple"}
         </Button>
       </div>
 

@@ -76,15 +76,20 @@ const eslintConfig = defineConfig([
               "Sealed values are opened in one place each: an account's tokens in lib/social-accounts.ts (getFreshAccessToken), a sign-in round trip's state in lib/publish/oauth.ts.",
           },
           {
-            from: "^@auth0/nextjs-auth0",
-            onlyIn: ["^lib/auth0\\.ts$"],
+            from: "^firebase-admin",
+            onlyIn: ["^lib/session\\.ts$"],
             message: "lib/auth.ts is the one place that says who is calling: use getCurrentUser, assertUser or requireUser.",
           },
           {
-            from: "^@/lib/auth0$",
-            names: ["getAuth0"],
-            onlyIn: ["^lib/auth\\.ts$", "^proxy\\.ts$"],
+            from: "^@/lib/session$",
+            names: ["readSession", "startSession"],
+            onlyIn: ["^lib/auth\\.ts$", "^proxy\\.ts$", "^app/api/session/", ...TEST_FILES],
             message: "lib/auth.ts is the one place that says who is calling: use getCurrentUser, assertUser or requireUser.",
+          },
+          {
+            from: "^firebase(/|$)|^@/lib/firebase-client$",
+            onlyIn: ["^lib/firebase-client\\.ts$", "^components/login/"],
+            message: "Firebase runs in the browser only on the sign-in page. After that the session is the server's cookie (lib/session.ts).",
           },
         ],
       ],
@@ -103,6 +108,8 @@ const eslintConfig = defineConfig([
     files: [
       "app/api/health/route.ts", // the host's health check: reads nothing
       "app/api/cron/publish/route.ts", // a monitor, let in by CRON_SECRET
+      "app/api/session/route.ts", // signing in: it is what makes a caller known
+      "app/api/session/end/route.ts", // signing out: drops the cookie, reads nothing
     ],
     rules: { "studio/route-identifies-caller": "off" },
   },

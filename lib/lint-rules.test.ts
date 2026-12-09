@@ -101,11 +101,18 @@ describe("what may be imported where", () => {
     await allows("lib/social-accounts.ts", `import { open, seal } from "@/lib/crypto"\nexport const x = [open, seal]\n`)
   })
 
-  it("reads the Auth0 session only through lib/auth.ts", async () => {
-    await refuses("app/studio/page.tsx", `import { Auth0Client } from "@auth0/nextjs-auth0/server"\nexport const x = Auth0Client\n`, /one place that says who is calling/)
-    await refuses("lib/posts.ts", `import { getAuth0 } from "@/lib/auth0"\nexport const x = getAuth0\n`, /one place that says who is calling/)
-    await allows("components/studio/account.tsx", `import { LOGOUT_PATH } from "@/lib/auth0"\nexport const x = LOGOUT_PATH\n`)
-    await allows("lib/auth.ts", `import { getAuth0 } from "@/lib/auth0"\nexport const x = getAuth0\n`)
+  it("reads the session only through lib/auth.ts", async () => {
+    await refuses("app/studio/page.tsx", `import { getAuth } from "firebase-admin/auth"\nexport const x = getAuth\n`, /one place that says who is calling/)
+    await refuses("lib/posts.ts", `import { readSession } from "@/lib/session"\nexport const x = readSession\n`, /one place that says who is calling/)
+    await allows("components/studio/account.tsx", `import { LOGOUT_PATH } from "@/lib/sign-in"\nexport const x = LOGOUT_PATH\n`)
+    await allows("lib/auth.ts", `import { readSession } from "@/lib/session"\nexport const x = readSession\n`)
+    await allows("app/api/session/route.ts", `import { startSession } from "@/lib/session"\nexport const x = startSession\n`)
+  })
+
+  it("keeps Firebase's browser code on the sign-in page", async () => {
+    await refuses("components/publish/composer.tsx", `import { getAuth } from "firebase/auth"\nexport const x = getAuth\n`, /only on the sign-in page/)
+    await refuses("app/studio/page.tsx", `import { getClientAuth } from "@/lib/firebase-client"\nexport const x = getClientAuth\n`, /only on the sign-in page/)
+    await allows("components/login/sign-in-card.tsx", `import { signInWithPopup } from "firebase/auth"\nexport const x = signInWithPopup\n`)
   })
 })
 

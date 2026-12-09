@@ -30,7 +30,7 @@ const when = (minutes: number) => ({ at: later(minutes), timezone: "Asia/Kolkata
 
 beforeEach(async () => {
   await db().delete(users)
-  userId = (await findOrCreateUser(db(), { sub: "google-oauth2|1", email: "tenzin@example.com", name: "Tenzin", picture: null })).id
+  userId = (await findOrCreateUser(db(), { uid: "google-oauth2|1", email: "tenzin@example.com", name: "Tenzin", picture: null })).id
   await ensureSandboxAccounts(db(), userId)
   accountIds = (await listAccounts(db(), userId)).map((account) => account.id)
 })
@@ -78,7 +78,7 @@ describe("scheduling", () => {
   it("cannot be moved, cancelled or edited once it has started, or by anyone else", async () => {
     const postId = await createDraft(db(), userId)
     await schedulePost(db(), userId, postId, draft(), when(30), now)
-    const other = await findOrCreateUser(db(), { sub: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
+    const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
     await expect(reschedulePost(db(), other.id, postId, when(90), now)).rejects.toThrow(/no longer scheduled/)
     await expect(unschedulePost(db(), other.id, postId, now)).rejects.toThrow(/no longer scheduled/)
     await expect(saveDraft(db(), userId, postId, draft())).rejects.toThrow(/no longer be edited/)
@@ -150,7 +150,7 @@ describe("media and settings on a post", () => {
   })
 
   it("refuses a file that is someone else's or not finished uploading", async () => {
-    const other = await findOrCreateUser(db(), { sub: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
+    const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
     const theirs = await asset("image", "image/png", other.id)
     const postId = await createDraft(db(), userId)
     await expect(saveDraft(db(), userId, postId, draft({ media: [{ id: theirs, altText: null }] }))).rejects.toThrow(/no longer there/)
@@ -178,7 +178,7 @@ describe("settling a post whose outcome nobody knows", () => {
     const [target] = (await getPost(db(), userId, postId))!.targets
     expect(target.status).toBe("uncertain")
 
-    const other = await findOrCreateUser(db(), { sub: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
+    const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
     await expect(markTargetPublished(db(), other.id, target.id, now)).rejects.toThrow(/not waiting/)
     await markTargetPublished(db(), userId, target.id, now)
     expect(await getPost(db(), userId, postId)).toMatchObject({ status: "published", targets: [{ status: "published", errorMessage: null }] })
