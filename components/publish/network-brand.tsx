@@ -21,20 +21,27 @@ const INSTAGRAM = ["#FFD600", "#FF7A00", "#FF0069", "#D300C5", "#7638FA"]
  * imported, so this works with either build of the icon set: the one for
  * server components and the one for client components.
  *
- * Decorative: always shown beside the network's name, which says it.
+ * `muted` drops the colour, for an account that is no longer connected: the
+ * mark then takes the colour of the text around it.
+ *
+ * Decorative: whoever shows it says the network's name beside it.
  */
 export function BrandMark({
   network,
   icon: Mark,
   weight,
+  muted,
   className,
 }: {
   network: string
   icon: Icon
   weight?: IconWeight
+  muted?: boolean
   className?: string
 }) {
   const gradient = useId()
+
+  if (muted) return <Mark weight={weight} aria-hidden className={className} />
 
   if (network === "instagram") {
     return (

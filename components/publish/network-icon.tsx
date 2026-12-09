@@ -24,14 +24,17 @@ const icons: Record<string, Icon> = {
   bluesky: ButterflyIcon,
 }
 
-/** Decorative: always shown beside the network's name, which says it. */
-export function NetworkIcon({ network, className }: { network: string; className?: string }) {
+/** Decorative: whoever shows it says the network's name beside it, in
+    sight or for a screen reader. `muted` greys it, for an account that is
+    no longer connected. */
+export function NetworkIcon({ network, muted, className }: { network: string; muted?: boolean; className?: string }) {
   return (
     <BrandMark
       network={network}
       icon={icons[network] ?? GlobeIcon}
       weight="fill"
-      className={cn("size-4 shrink-0", className)}
+      muted={muted}
+      className={cn("size-4 shrink-0", muted && "text-muted-foreground opacity-60", className)}
     />
   )
 }

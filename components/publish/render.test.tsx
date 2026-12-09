@@ -184,7 +184,12 @@ describe("the publisher's screens render", () => {
         workerOn
         posts={[
           post({}),
-          post({ id: "p2", body: "", status: "published", targets: [target({})] }),
+          post({
+            id: "p2",
+            body: "",
+            status: "published",
+            targets: [target({}), target({ id: "t2", network: "youtube", accountName: "Disconnected YouTube account", accountConnected: false })],
+          }),
           post({ id: "p3", body: "", media: [video], status: "scheduled", scheduledAt: "2026-12-09T03:30:00.000Z" }),
         ]}
       />,
@@ -193,6 +198,11 @@ describe("the publisher's screens render", () => {
     expect(html).toContain("Empty draft")
     expect(html).toContain("No text")
     expect(html).toContain("Goes out")
+    // Where it went is the network's mark, not the account's name; greyed once the account is disconnected.
+    expect(html).toContain("Bluesky: Published")
+    expect(html).toContain("YouTube (disconnected): Published")
+    expect(html).not.toContain("Tenzin")
+    expect(html.match(/text-muted-foreground opacity-60/g)).toHaveLength(1)
   })
 
   it("accounts: what is connected, what needs reconnecting, and how to connect each network", () => {

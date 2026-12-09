@@ -3,12 +3,13 @@
 import Link from "next/link"
 import { ImagesIcon } from "@phosphor-icons/react"
 
-import { Badge } from "@/components/ui/badge"
 import { LocalTime } from "@/components/local-time"
 import { MediaThumb } from "@/components/publish/media-thumb"
+import { NetworkIcon } from "@/components/publish/network-icon"
 import { PostStatusBadge, targetStatusLabel } from "@/components/publish/status"
 import { usePostStatus } from "@/components/publish/use-post-status"
-import type { PostView } from "@/lib/posts"
+import type { PostView, TargetView } from "@/lib/posts"
+import { networkName } from "@/lib/publish/registry"
 
 export function PostList({ posts, workerOn }: { posts: PostView[]; workerOn: boolean }) {
   return (
@@ -55,15 +56,32 @@ function PostListRow({ post: initial, workerOn }: { post: PostView; workerOn: bo
                 <span className="sr-only">files</span>
               </span>
             ) : null}
-            {post.targets.map((target) => (
-              <Badge key={target.id} variant="outline">
-                {target.accountName}
-                {settled ? `: ${targetStatusLabel(target.status)}` : ""}
-              </Badge>
-            ))}
+            {post.targets.length > 0 ? (
+              <span className="flex items-center gap-1.5">
+                {post.targets.map((target) => (
+                  <TargetMark key={target.id} target={target} settled={settled} />
+                ))}
+              </span>
+            ) : null}
           </div>
         </div>
       </Link>
     </li>
+  )
+}
+
+/* Where a post goes, as the network's mark alone; greyed once the account
+   has been disconnected. Its words are for a screen reader and the
+   pointer: the network, and how it went there once the post has been sent. */
+function TargetMark({ target, settled }: { target: TargetView; settled: boolean }) {
+  const label =
+    networkName(target.network) +
+    (target.accountConnected ? "" : " (disconnected)") +
+    (settled ? `: ${targetStatusLabel(target.status)}` : "")
+  return (
+    <span title={label} className="flex">
+      <NetworkIcon network={target.network} muted={!target.accountConnected} />
+      <span className="sr-only">{label}</span>
+    </span>
   )
 }
