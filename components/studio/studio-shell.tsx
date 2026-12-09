@@ -7,6 +7,7 @@ import { ListIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import { Logo, LogoMark } from "@/components/home/logo"
+import { Appearance } from "@/components/studio/appearance"
 import { MenuNav } from "@/components/studio/menu-nav"
 import { site } from "@/lib/site"
 
@@ -81,7 +82,10 @@ export function StudioShell({ account, children }: Props) {
         <div className="px-8 pt-4 pb-10">
           <MenuNav onNavigate={() => close(false)} />
         </div>
-        <div className="mt-auto p-8">{account}</div>
+        <div className="mt-auto flex flex-col gap-8 p-8">
+          <Appearance />
+          {account}
+        </div>
       </nav>
 
       {/* The sheet. Slower out than back: opening is the deliberate act. */}

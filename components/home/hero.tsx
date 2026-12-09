@@ -6,6 +6,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { HeroStage } from "@/components/home/hero-stage"
+import { Appearance } from "@/components/studio/appearance"
 import { Logo, LogoMark } from "@/components/home/logo"
 import {
   CaptionCard,
@@ -48,19 +49,19 @@ function HeroCard() {
             ))}
           </ul>
         </nav>
+        <Appearance compact className="ml-auto sm:ml-0" />
         <Button
           // A plain link, so the browser loads the studio as a page and the
           // proxy decides, on a real request, whether to show sign-in first.
           render={<a href={site.studioHref} />}
           nativeButton={false}
-          className="ml-auto sm:ml-0"
         >
           Open the studio
         </Button>
       </header>
 
       <div className="flex flex-col items-center px-5 pt-[clamp(2rem,8svh,5.5rem)] text-center sm:px-8">
-        <h1 className="max-w-4xl text-[clamp(2.25rem,7vw,4.5rem)] leading-[1.05] font-semibold tracking-tight text-balance">
+        <h1 className="max-w-4xl text-[clamp(2.25rem,7vw,4.5rem)] leading-[1.05] font-heading font-semibold tracking-tight text-balance">
           {site.tagline}
         </h1>
         <p className="mt-5 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">

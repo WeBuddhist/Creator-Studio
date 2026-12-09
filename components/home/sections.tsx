@@ -74,7 +74,7 @@ export function Features() {
         <div className="max-w-2xl">
           <h2
             id="features-heading"
-            className="text-3xl leading-[1.15] font-semibold tracking-tight text-balance sm:text-4xl"
+            className="text-3xl leading-[1.15] font-heading font-semibold tracking-tight text-balance sm:text-4xl"
           >
             Everything between the text and the post
           </h2>

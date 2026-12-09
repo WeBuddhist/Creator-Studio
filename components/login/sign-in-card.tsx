@@ -119,7 +119,7 @@ export function SignInCard({
     <div className="w-full">
       <h1
         id="login-title"
-        className="text-3xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-4xl"
+        className="text-3xl leading-[1.1] font-heading font-semibold tracking-tight text-balance sm:text-4xl"
       >
         Sign in to {site.name}
       </h1>

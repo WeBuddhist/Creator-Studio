@@ -9,8 +9,8 @@ import { legal } from "@/lib/site"
 
 const text =
   "text-base leading-relaxed text-pretty " +
-  "[&_h2]:mt-12 [&_h2]:scroll-mt-6 [&_h2]:text-xl [&_h2]:leading-snug [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-balance " +
-  "[&_h3]:mt-8 [&_h3]:text-base [&_h3]:font-semibold " +
+  "[&_h2]:mt-12 [&_h2]:scroll-mt-6 [&_h2]:text-xl [&_h2]:leading-snug [&_h2]:font-heading [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-balance " +
+  "[&_h3]:mt-8 [&_h3]:font-heading [&_h3]:text-base [&_h3]:font-semibold " +
   "[&_p]:mt-4 [&_ul]:mt-4 [&_ol]:mt-4 " +
   "[&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_li]:mt-2 [&_li]:pl-1 " +
   "[&_strong]:font-semibold " +
@@ -21,7 +21,7 @@ export function LegalPage({ title, lead, children }: { title: string; lead: Reac
   return (
     <article className="mx-auto w-full max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
       <header>
-        <h1 className="text-3xl leading-[1.1] font-semibold tracking-tight text-balance sm:text-4xl">{title}</h1>
+        <h1 className="text-3xl leading-[1.1] font-heading font-semibold tracking-tight text-balance sm:text-4xl">{title}</h1>
         <p className="mt-3 text-sm text-muted-foreground">Last updated {legal.updated}</p>
         <p className="mt-6 text-lg leading-relaxed text-pretty text-muted-foreground">{lead}</p>
       </header>

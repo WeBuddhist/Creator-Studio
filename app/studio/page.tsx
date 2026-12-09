@@ -109,7 +109,7 @@ export default function StudioPage() {
 async function Greeting() {
   const user = await requireUser(site.studioHref)
   const first = user.name?.trim().split(/\s+/)[0]
-  return <h1 className="text-2xl font-semibold tracking-tight">{first ? `Welcome, ${first}` : "Welcome"}</h1>
+  return <h1 className="text-2xl font-heading font-semibold tracking-tight">{first ? `Welcome, ${first}` : "Welcome"}</h1>
 }
 
 /* The banner for Publish. With no account connected, it asks for one and

@@ -39,7 +39,7 @@ async function Post({ params }: Pick<PageProps<"/studio/publish/[postId]">, "par
   if (post.status !== "draft") {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Post</h1>
+        <h1 className="text-2xl font-heading font-semibold tracking-tight">Post</h1>
         <PostProgress post={post} workerOn={isWorkerOn()} />
       </div>
     )
@@ -48,7 +48,7 @@ async function Post({ params }: Pick<PageProps<"/studio/publish/[postId]">, "par
   const accounts = await listAccounts(db(), user.id)
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight">Draft</h1>
+      <h1 className="text-2xl font-heading font-semibold tracking-tight">Draft</h1>
       <Composer post={post} accounts={accounts} storageReady={isStorageConfigured()} />
     </>
   )

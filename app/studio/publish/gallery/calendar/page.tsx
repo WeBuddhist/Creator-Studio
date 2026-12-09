@@ -61,7 +61,7 @@ async function Month({ searchParams }: Pick<PageProps<"/studio/publish/gallery/c
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold tracking-tight">{monthName.format(new Date(Date.UTC(year, month - 1, 1)))}</h2>
+        <h2 className="text-lg font-heading font-semibold tracking-tight">{monthName.format(new Date(Date.UTC(year, month - 1, 1)))}</h2>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon-sm" aria-label="Previous month" render={<Link href={link(-1)} />} nativeButton={false}>
             <CaretLeftIcon />

@@ -33,7 +33,7 @@ export default function AccountsPage({ searchParams }: PageProps<"/studio/publis
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8 sm:px-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Accounts</h1>
+        <h1 className="text-2xl font-heading font-semibold tracking-tight">Accounts</h1>
         <p className="text-sm text-muted-foreground">The social accounts the studio can publish to for you. Their sign-ins are stored encrypted.</p>
       </div>
       <Suspense fallback={<AccountsSkeleton />}>

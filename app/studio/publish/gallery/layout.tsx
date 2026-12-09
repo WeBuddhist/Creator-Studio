@@ -9,7 +9,7 @@ export default function GalleryLayout({ children }: LayoutProps<"/studio/publish
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-8 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Gallery</h1>
+        <h1 className="text-2xl font-heading font-semibold tracking-tight">Gallery</h1>
         <div className="flex flex-wrap items-center gap-3">
           <GalleryViews />
           <NewPostButton />
