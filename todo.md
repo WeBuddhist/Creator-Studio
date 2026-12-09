@@ -68,7 +68,7 @@ Still to do (you):
 - [ ] Sign out (foot of the menu), and confirm the studio asks you to sign in again.
 - [ ] Try **Continue with Apple**. If Apple shows an error, the Firebase project's Apple provider is set up for the iOS app only: tell Claude (the button comes off until someone with the Apple developer account adds a Services ID).
 - [ ] Delete the downloaded JSON key file from Downloads (and empty the Bin).
-- [ ] The four `AUTH0_` lines in `.env.local` are no longer read; delete them when you like.
+- [x] The four `AUTH0_` lines in `.env.local` are deleted, and so is the Auth0 skill in `.agents/skills`.
 - [ ] Later, when nobody needs it: drop the `auth0_sub` column, and remove the studio's application from the Auth0 tenant.
 
 ## Next: the remaining networks
