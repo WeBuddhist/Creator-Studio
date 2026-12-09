@@ -95,6 +95,32 @@ network from `PUBLISH_TESTER_NETWORKS`.
 The addresses are the ones people sign in to the studio with. On the
 platform's side the same people must also be testers of the developer app.
 
+## Deleting someone's data
+
+The studio's `/data-deletion` page promises
+that a request sent to the contact address is carried out within seven
+days. That is also the limit YouTube's rules set.
+
+1. Check the request came from the address the person signs in with. If it came from another, ask them to write from that one.
+2. See what would go: `npm run user:delete -- their@address`
+3. Delete it: `npm run user:delete -- their@address --confirm`
+4. Write back to say it is done. The command prints what to tell them.
+
+It removes their files from the bucket, then their posts, connected
+accounts and `users` row. It reads `.env.local`, so on a laptop it acts on
+production: read step 2's answer before step 3. It refuses while one of
+their posts is being sent; wait a few minutes. If the bucket cannot be
+reached it deletes nothing from the database; run it again.
+
+It does not touch posts already published on a network, or the person's
+WeBuddhist sign-in in Firebase, which the apps share.
+
+Disconnecting an account in the studio (**Publish, Accounts**) is the
+smaller version of this, and people do it themselves: the studio forgets
+the account's sign-in, what the network said about it, and the links to
+what was published there. For YouTube it also tells Google to revoke the
+grant.
+
 ## Running a migration
 
 Change `lib/db/schema.ts`, then `npm run db:generate -- --name <what-changed>`,
