@@ -6,7 +6,7 @@ import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr"
 import { Button } from "@/components/ui/button"
 import { FooterGlobe } from "@/components/home/footer-globe"
 import { Logo } from "@/components/home/logo"
-import { site } from "@/lib/site"
+import { legal, site } from "@/lib/site"
 import buddha from "@/public/footer/buddha.svg"
 import filmmaker from "@/public/footer/filmmaker.svg"
 import monk from "@/public/footer/monk.svg"
@@ -40,8 +40,11 @@ const walkers: {
   { src: buddha, at: 12.4, size: 1.3, sink: 0.075, delay: 0 },
 ]
 
-const links = [
+/* The legal pages are here by name because Google's review looks for the
+   privacy policy on the home page. */
+const links: { href: string; label: string; external?: boolean }[] = [
   { href: "#features", label: "Features" },
+  ...legal.pages,
   { href: "https://buddhistcreators.com", label: "Buddhist Creators", external: true },
 ]
 

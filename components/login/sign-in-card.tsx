@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { AppleLogoIcon, WarningCircleIcon } from "@phosphor-icons/react"
 import { signInWithPopup, signOut } from "firebase/auth"
 
@@ -68,6 +69,9 @@ function explain(code: string): string | null {
       return "Sign-in was not completed. Choose an account to try again."
   }
 }
+
+const legalLink =
+  "font-medium text-foreground underline decoration-border underline-offset-4 outline-offset-4 outline-primary transition-colors duration-150 hover:decoration-foreground focus-visible:outline-2"
 
 export function SignInCard({
   returnTo,
@@ -149,7 +153,15 @@ export function SignInCard({
       </div>
 
       <p className="mt-6 text-[0.8125rem] leading-normal text-pretty text-muted-foreground">
-        No account yet? Your first sign-in creates one.
+        No account yet? Your first sign-in creates one. By continuing you agree to the{" "}
+        <Link href="/terms" className={legalLink}>
+          Terms of Service
+        </Link>{" "}
+        and the{" "}
+        <Link href="/privacy" className={legalLink}>
+          Privacy Policy
+        </Link>
+        .
       </p>
     </div>
   )
