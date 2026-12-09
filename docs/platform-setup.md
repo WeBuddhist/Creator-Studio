@@ -30,7 +30,7 @@ Bluesky only takes video from an account whose email address is confirmed
 
 Before opening it to everyone:
 
-- **Publish the OAuth app and pass Google's verification** (both scopes are "sensitive"). It needs the studio's privacy policy and a short video of the consent screen and the upload.
+- **Publish the OAuth app and pass Google's verification** (both scopes are "sensitive"). It needs the studio's privacy policy (`/privacy`) and terms (`/terms`), and a short video of the consent screen and the upload.
 - **Pass the YouTube API compliance audit.** Until it does, every video the studio uploads is locked to private, and the project is limited to about six uploads a day. The audit form asks how the app uses the API; the quota increase is requested on the same form.
 
 ## LinkedIn
@@ -64,7 +64,7 @@ Before opening it to everyone, Meta asks for:
 
 - **Business verification** of the organisation. This is the slowest step and needs nothing from the studio, so start it first.
 - **App review** for each permission above, with advanced access. Each request needs a screen recording of the studio using that permission end to end (connect the account, write a post, publish it, show it on the network), and at least one real API call made with the permission in the 30 days before.
-- The studio's privacy policy address, and a data deletion address or instructions.
+- The studio's privacy policy address (`/privacy`), and a data deletion address or instructions (`/data-deletion`).
 
 If Meta asks for a further permission for Facebook video (`publish_video`
 has been required at times), set `FACEBOOK_EXTRA_SCOPES=publish_video`
