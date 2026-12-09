@@ -4,6 +4,7 @@ import { useState } from "react"
 import { WarningCircleIcon } from "@phosphor-icons/react"
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { NetworkIcon } from "@/components/publish/network-icon"
 import { NetworkPanel } from "@/components/publish/network-panel"
 import type { MediaView } from "@/lib/media-rules"
 import type { Issue, NetworkRules } from "@/lib/publish/types"
@@ -34,9 +35,9 @@ type Props = {
   onOption: (network: string, name: string, value: string) => void
 }
 
-/* Beside the draft: one tab per network it is going to, each with its
-   preview, its own wording and settings, and what it will not accept. A
-   tab whose network refuses the draft is marked. */
+/* Beside the draft: one tab per network it is going to, under its own
+   mark, each with its preview, its own wording and settings, and what it
+   will not accept. A tab whose network refuses the draft is marked. */
 export function NetworkTabs({ networks, chosen, body, media, hasAccounts, onOverride, onOption }: Props) {
   const [tab, setTab] = useState<string | null>(null)
   // The tab last picked, while its network is still chosen; otherwise the first.
@@ -54,10 +55,11 @@ export function NetworkTabs({ networks, chosen, body, media, hasAccounts, onOver
           <TabsList className="w-full">
             {networks.map(({ id, rules, blocked }) => (
               <TabsTrigger key={id} value={id}>
+                <NetworkIcon network={id} />
                 {rules.name}
                 {blocked ? (
                   <>
-                    <WarningCircleIcon aria-hidden weight="fill" className="text-destructive" />
+                    <WarningCircleIcon aria-hidden weight="fill" className="size-3.5 text-destructive" />
                     <span className="sr-only">has a problem</span>
                   </>
                 ) : null}

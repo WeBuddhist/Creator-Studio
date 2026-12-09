@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { NetworkIcon } from "@/components/publish/network-icon"
 import { networkName } from "@/lib/publish/registry"
 import type { AccountView } from "@/lib/social-accounts"
 
@@ -58,7 +59,8 @@ export function AccountPicker({ accounts, selected, onToggle }: Props) {
                 />
                 <FieldLabel htmlFor={id} className="font-normal">
                   <span className="font-medium">{account.displayName}</span>
-                  <span className="text-muted-foreground">
+                  <span className="flex items-center gap-1.5 text-muted-foreground">
+                    <NetworkIcon network={account.network} muted={!usable} />
                     {networkName(account.network)}
                     {account.handle ? ` · @${account.handle}` : ""}
                     {usable ? "" : " · needs reconnecting"}

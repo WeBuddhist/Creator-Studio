@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { AccountPicker } from "@/components/publish/account-picker"
 import { DeletePostButton } from "@/components/publish/delete-post-button"
 import { MediaTray } from "@/components/publish/media-tray"
+import { NetworkIcon } from "@/components/publish/network-icon"
 import { NetworkTabs, type NetworkDraft } from "@/components/publish/network-tabs"
 import { ScheduleDialog } from "@/components/publish/schedule-dialog"
 import { useMediaUploads } from "@/components/publish/use-media-uploads"
@@ -195,7 +196,7 @@ export function Composer({ post, accounts, storageReady }: Props) {
   return (
     <form
       ref={stopOnLeave}
-      className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]"
+      className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]"
       onSubmit={(event) => {
         event.preventDefault()
         if (canSend) publish.mutate()
@@ -309,14 +310,21 @@ function BodyCounts({ body, networks, hasAccounts }: { body: string; networks: N
     )
   }
   return networks.map(({ id, rules, own }) => {
-    // A network with its own text is counted in its own panel.
-    if (own?.trim()) return <span key={id}>{rules.name}: own text</span>
     const count = rules.countText(body)
     const over = count - rules.maxChars
+    // A network with its own text is counted in its own panel.
+    const ownText = Boolean(own?.trim())
     return (
-      <span key={id} className={cn(over > 0 && "font-medium text-destructive")}>
-        {rules.name} {count.toLocaleString("en")} / {rules.maxChars.toLocaleString("en")}
-        {over > 0 ? ` (${over.toLocaleString("en")} over)` : ""}
+      <span key={id} className={cn("inline-flex items-center gap-1", !ownText && over > 0 && "font-medium text-destructive")}>
+        <NetworkIcon network={id} className="size-3.5" />
+        {ownText ? (
+          `${rules.name}: own text`
+        ) : (
+          <>
+            {rules.name} {count.toLocaleString("en")} / {rules.maxChars.toLocaleString("en")}
+            {over > 0 ? ` (${over.toLocaleString("en")} over)` : ""}
+          </>
+        )}
       </span>
     )
   })

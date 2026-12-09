@@ -36,7 +36,7 @@ async function NewPost() {
    shape when the composer arrives. */
 function ComposerSkeleton() {
   return (
-    <div role="status" className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <div role="status" className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <span className="sr-only">Loading the composer</span>
       <div className="flex flex-col gap-6">
         <Skeleton className="h-48 w-full" />
