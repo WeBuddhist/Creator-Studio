@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import Image from "next/image"
 import type { Icon } from "@phosphor-icons/react"
 import {
   ArticleIcon,
@@ -24,6 +25,8 @@ import {
 
 import { BrandMark } from "@/components/publish/network-brand"
 import { cn } from "@/lib/utils"
+import monastery from "@/public/home/monastery.webp"
+import monasteryDawn from "@/public/home/monastery-dawn.svg"
 
 /**
  * Static pictures of the studio's tools, drawn in markup so they stay sharp at
@@ -303,37 +306,8 @@ export function SkillsCard({ className }: CardProps) {
   )
 }
 
-/** An abstract frame of footage: sky, sun and two ridgelines. */
-function SceneArt({
-  className,
-  flip = false,
-  low = false,
-}: {
-  className?: string
-  flip?: boolean
-  low?: boolean
-}) {
-  return (
-    <div
-      className={cn(
-        "relative overflow-hidden bg-linear-to-b from-primary/30 to-primary/5",
-        className
-      )}
-    >
-      <div className={cn("absolute inset-0", flip && "-scale-x-100")}>
-        <div
-          className={cn(
-            "absolute left-[62%] aspect-square w-[16%] rounded-full bg-background/85",
-            low ? "top-[34%]" : "top-[16%]"
-          )}
-        />
-        <div className="absolute inset-x-0 bottom-0 h-[58%] bg-primary/35 [clip-path:polygon(0_62%,22%_20%,38%_50%,57%_6%,79%_54%,100%_32%,100%_100%,0_100%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-[36%] bg-primary/75 [clip-path:polygon(0_42%,18%_72%,41%_18%,63%_68%,83%_30%,100%_62%,100%_100%,0_100%)]" />
-      </div>
-    </div>
-  )
-}
-
+/* The frame is a Trazo-style drawing of the scene the caption describes,
+   built from the spec in the trazo-illustration-style skill. */
 export function VideoCard({ className }: CardProps) {
   return (
     <MockCard
@@ -344,7 +318,13 @@ export function VideoCard({ className }: CardProps) {
     >
       <div className="flex flex-col gap-3 p-3">
         <div className="relative">
-          <SceneArt className="aspect-video" />
+          <Image
+            src={monasteryDawn}
+            alt=""
+            sizes="320px"
+            draggable={false}
+            className="aspect-video w-full object-cover"
+          />
           <span className="absolute inset-0 m-auto flex size-9 items-center justify-center bg-background/90">
             <PlayIcon weight="fill" className="size-3.5" />
           </span>
@@ -369,39 +349,23 @@ export function VideoCard({ className }: CardProps) {
   )
 }
 
-const scenes = [
-  { name: "Hook", time: "0:08" },
-  { name: "Verse", time: "0:14", flip: true },
-  { name: "Reflection", time: "0:26", low: true },
-  { name: "Close", time: "0:12", flip: true, low: true },
-]
-
+/* The storyboard's frame: the monastery the Video card describes, as the
+   one finished picture among the drawn cards. */
 export function StoryboardCard({ className }: CardProps) {
   return (
     <MockCard
       icon={FilmStripIcon}
       label="Storyboard"
-      meta="4 scenes · 1:00"
+      meta="Scene 3 of 5 · Reflection"
       className={className}
     >
-      <div className="grid grid-cols-4 gap-2 p-3">
-        {scenes.map((scene, index) => (
-          <div key={scene.name} className="flex min-w-0 flex-col gap-1.5">
-            <SceneArt
-              className={cn(
-                "aspect-[9/16]",
-                index === 2 && "outline-2 outline-offset-1 outline-primary"
-              )}
-              flip={scene.flip}
-              low={scene.low}
-            />
-            <span className="truncate font-medium">{scene.name}</span>
-            <span className="text-muted-foreground tabular-nums">
-              {scene.time}
-            </span>
-          </div>
-        ))}
-      </div>
+      <Image
+        src={monastery}
+        alt=""
+        sizes="320px"
+        draggable={false}
+        className="w-full"
+      />
     </MockCard>
   )
 }
