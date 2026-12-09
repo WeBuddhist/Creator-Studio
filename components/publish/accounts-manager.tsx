@@ -149,7 +149,8 @@ function AccountRow({ account, network }: { account: AccountView; network: Conne
               <AlertDialogHeader>
                 <AlertDialogTitle>Disconnect {account.displayName}?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  The studio forgets this account&apos;s sign-in. Posts scheduled for it will not go out to it. Posts already published stay where they are.
+                  The studio forgets this account: its sign-in, its name and the links to what it published there. Posts scheduled for it will
+                  not go out. Posts already published stay on {networkName(account.network)}.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

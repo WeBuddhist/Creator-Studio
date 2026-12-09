@@ -7,9 +7,10 @@ import type { ActionResult } from "@/app/studio/publish/actions"
 import { assertUser } from "@/lib/auth"
 import { isCryptoConfigured } from "@/lib/crypto"
 import { db } from "@/lib/db"
+import { disconnectAccount } from "@/lib/posts"
 import { getAdapter, isNetworkAvailable } from "@/lib/publish/adapters"
 import { ConnectError } from "@/lib/publish/types"
-import { disconnectAccount, saveConnectedAccount } from "@/lib/social-accounts"
+import { saveConnectedAccount } from "@/lib/social-accounts"
 
 /* Connecting an account with credentials the network issued (Bluesky's
    app password), and disconnecting any account. Networks that send the

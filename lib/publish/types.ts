@@ -245,6 +245,11 @@ export type NetworkAdapter = {
       minutes by default; days for a network whose token cannot be renewed
       once it has expired, so an idle account is kept alive by housekeeping. */
   refreshAheadMs?: number
+  /** Tells the network that the studio's access to an account is over, when
+      the creator disconnects it. Absent where the network has no such call
+      or its rules do not ask for one. The studio has already forgotten the
+      tokens by then, so a failure here is logged and nothing more. */
+  revoke?(tokens: { accessToken: string | null; refreshToken: string | null }): Promise<void>
   publish(job: PublishJob): Promise<PublishResult>
   /** Asks how a `processing` post is going. Must be safe to call twice. */
   checkStatus(job: PublishJob, handle: unknown): Promise<PublishResult>

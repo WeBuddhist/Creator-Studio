@@ -147,3 +147,25 @@ describe("what YouTube accepts", () => {
     expect(errors({ media: [{ kind: "image", mime: "image/png", bytes: 1, width: 1, height: 1, durationMs: null }] })).toContain("no_images")
   })
 })
+
+describe("disconnecting a YouTube channel", () => {
+  it("revokes the grant at Google, by the refresh token when there is one", async () => {
+    const seen = stubFetch([["POST https://oauth2.googleapis.com/revoke", new Response(null, { status: 200 })]])
+    await youtubeAdapter.revoke?.({ accessToken: "a", refreshToken: "r" })
+    await youtubeAdapter.revoke?.({ accessToken: "a", refreshToken: null })
+    expect(seen.map((request) => String(request.body))).toEqual(["token=r", "token=a"])
+    expect(seen[0].headers.get("content-type")).toBe("application/x-www-form-urlencoded")
+  })
+
+  it("is content when Google had already forgotten the token, and asks nothing when there is none", async () => {
+    const seen = stubFetch([["oauth2.googleapis.com/revoke", json({ error: "invalid_token" }, { status: 400 })]])
+    await expect(youtubeAdapter.revoke?.({ accessToken: null, refreshToken: "r" })).resolves.toBeUndefined()
+    await youtubeAdapter.revoke?.({ accessToken: null, refreshToken: null })
+    expect(seen).toHaveLength(1)
+  })
+
+  it("says so when Google does not confirm", async () => {
+    stubFetch([["oauth2.googleapis.com/revoke", new Response(null, { status: 503 })]])
+    await expect(youtubeAdapter.revoke?.({ accessToken: "a", refreshToken: "r" })).rejects.toThrow(/did not confirm/)
+  })
+})

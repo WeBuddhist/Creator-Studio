@@ -25,6 +25,7 @@ import {
 
 const AUTHORIZE = "https://accounts.google.com/o/oauth2/v2/auth"
 const TOKEN = "https://oauth2.googleapis.com/token"
+const REVOKE = "https://oauth2.googleapis.com/revoke"
 const API = "https://www.googleapis.com/youtube/v3"
 const UPLOAD = "https://www.googleapis.com/upload/youtube/v3/videos"
 const SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"]
@@ -125,6 +126,22 @@ async function exchange(finish: { code: string; codeVerifier: string; redirectUr
     meta: {},
     tokens,
   }))
+}
+
+/* Ends the studio's access at Google when a creator disconnects a channel.
+   YouTube's developer policies ask for this "right away" (III.D.2.3).
+   Revoking either token ends the whole grant, so the refresh token is sent
+   when there is one. A 400 means Google had already forgotten the token,
+   which is the result wanted. */
+async function revoke({ accessToken, refreshToken }: { accessToken: string | null; refreshToken: string | null }) {
+  const token = refreshToken ?? accessToken
+  if (!token) return
+  const response = await send(
+    REVOKE,
+    { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token }) },
+    15_000,
+  )
+  if (!response.ok && response.status !== 400) throw new RetryableError(`Google did not confirm that access was revoked (HTTP ${response.status}).`)
 }
 
 function need(token: string | null): string {
@@ -241,6 +258,7 @@ export const youtubeAdapter: NetworkAdapter = {
     exchange,
   },
   refresh: ({ refreshToken }) => tokenRequest({ grant_type: "refresh_token", refresh_token: refreshToken }),
+  revoke,
   publish,
   checkStatus,
 }
