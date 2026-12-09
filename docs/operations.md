@@ -117,10 +117,12 @@ WeBuddhist sign-in in Firebase, which the apps share.
 
 Disconnecting an account in the studio (**Publish, Accounts**) is
 something people do themselves. For YouTube it is a smaller version of
-this: the studio deletes the channel, what YouTube said about it and the
-posts published or scheduled only to it (drafts stay), and tells Google to
-revoke the grant. For every other network it only forgets the sign-in; the
-account's name and its posts stay.
+this: the studio forgets what YouTube said about the channel (its name
+and the rest) and the links to the videos it uploaded there, and tells
+Google to revoke the grant. Posts already sent stay, shown as
+disconnected. A draft or scheduled post loses the channel, and is deleted
+if it was going only there. For every other network it only forgets the
+sign-in; the account's name, its posts and their links stay.
 
 ## Running a migration
 

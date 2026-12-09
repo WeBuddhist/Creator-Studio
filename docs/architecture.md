@@ -118,15 +118,28 @@ forgets its tokens. On most networks that is all: the row stays, marked
 `disconnected`, its posts keep their links, and connecting the same
 account again renews the same row.
 
-A network whose rules set `deletesOnDisconnect` (YouTube alone) goes
-further. The row is deleted, with everything the network said about the
-account, and so is its part of every post. A post that was published or
-scheduled to no other account is deleted too, with the files only it used;
-a draft stays, without the account. Connecting the channel again starts a
-new row. The adapter's `revoke` step then tells Google the grant is over.
-YouTube's developer policies require its data to go; deleting the posts as
-well is the studio's choice, so that no post is left pointing at a channel
-that is not there.
+A network whose rules set `forgetsOnDisconnect` (YouTube alone) goes
+further, because YouTube's developer policies require what it told the
+studio to go. The row stays but is left nameless: its id at the network,
+name, handle, picture, link and permissions are wiped. What happens to a
+post that names it depends on whether the post has been sent:
+
+- A draft or a scheduled post loses the account. If it was going nowhere
+  else it is deleted, with the files only it used; if it also goes to
+  other accounts it stays and goes out to them.
+- Any other post stays, text, files and outcome, and loses only what
+  YouTube said about it: the video's id and link, and the handle of an
+  upload still in progress. It shows the account as disconnected
+  (`accountConnected` in a post's targets; a greyed mark in the post
+  list).
+
+Connecting the channel again starts a new row, so those posts stay
+disconnected. The adapter's `revoke` step then tells Google the grant is
+over.
+
+On the other networks, a post still scheduled for a disconnected account
+stays as it is and fails when its time comes, saying the account is no
+longer connected.
 
 Networks with their own sign-in page go through `/api/connect/<network>/start`
 and `/callback` (`lib/publish/oauth.ts`): a random state and a proof key

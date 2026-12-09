@@ -72,9 +72,11 @@ export default function DataDeletionPage() {
       </p>
       <p>
         <strong>A YouTube channel:</strong> the studio also tells Google to revoke its access, and at once deletes
-        everything YouTube told it about the channel (its id, name, handle and picture) and the posts in the studio
-        that were published or scheduled only to that channel, with their files and the links to the videos. Drafts
-        stay, and so do posts that also went to another account.
+        everything YouTube told it about the channel (its id, name, handle and picture) and about the videos it
+        uploaded there (their ids and links). Posts already sent stay in the studio, with their text and files, shown
+        as disconnected; you can delete each of them as described above. A draft or scheduled post that was going
+        only to that channel is deleted, with its files; one that also goes to another account stays, without the
+        channel.
       </p>
       <p>
         <strong>Any other network:</strong> the account’s name and the links to what you published there stay with

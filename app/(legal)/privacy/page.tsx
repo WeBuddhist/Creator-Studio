@@ -125,8 +125,9 @@ export default function PrivacyPage() {
       <ul>
         <li>
           In the studio, open Publish, then Accounts, and choose Disconnect on the channel. The studio tells Google to
-          revoke its access, and at once deletes the access keys, the channel information and its own record of the
-          videos it uploaded to the channel, links included.
+          revoke its access, and at once deletes the access keys, the channel information, and the ids and links of
+          the videos it uploaded to the channel. Posts already sent stay in the studio, shown as disconnected, until
+          you delete them; drafts and scheduled posts that were going only to the channel are deleted.
         </li>
         <li>
           In your Google account, open the security settings page at{" "}
@@ -181,9 +182,10 @@ export default function PrivacyPage() {
         <li>A file you uploaded and then left off every post is removed automatically after a day.</li>
         <li>
           Disconnecting a social account deletes its access keys at once. For a YouTube channel it also deletes, at
-          once, everything YouTube told us about the channel and the posts in the studio that were published or
-          scheduled only to it. For other networks, the account’s name and the links to what you published there
-          stay with the history of your posts until you ask us to delete them.
+          once, everything YouTube told us about the channel and the ids and links of the videos published there;
+          posts already sent stay in the studio until you delete them, and drafts and scheduled posts going only to
+          the channel are deleted. For other networks, the account’s name and
+          the links to what you published there stay with the history of your posts until you ask us to delete them.
         </li>
         <li>Backups may hold a copy for a short time after deletion, until they are overwritten.</li>
       </ul>
