@@ -7,13 +7,15 @@ import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 
 const links = [
-  { href: "/studio/publish", label: "Posts" },
-  { href: "/studio/publish/calendar", label: "Calendar" },
+  { href: "/studio/publish", label: "Post" },
+  { href: "/studio/publish/gallery", label: "Gallery" },
   { href: "/studio/publish/accounts", label: "Accounts" },
 ]
 
-/* The publisher's three places. Which is current comes from the URL, read
-   behind its own boundary for the same reason as the studio menu
+/* The publisher's three places: where a post is written, the gallery of
+   what has been written (as a list or on a calendar), and the accounts it
+   can go to. Which is current comes from the URL, read behind its own
+   boundary for the same reason as the studio menu
    (components/studio/menu-nav.tsx); the fallback is the links unmarked. */
 export function PublishNav() {
   return (
@@ -28,7 +30,7 @@ function CurrentNavLinks() {
 }
 
 function NavLinks({ pathname }: { pathname: string | null }) {
-  // A post's own page belongs to "Posts".
+  // The last that fits, so the gallery's pages are not taken for "Post"; a post's own page is.
   const current = links.findLast((link) => pathname === link.href || pathname?.startsWith(`${link.href}/`))?.href
   return (
     <nav aria-label="Publish" className="flex gap-1 border-b">

@@ -1,27 +1,15 @@
-"use client"
-
-import { useFormStatus } from "react-dom"
-import { PlusIcon } from "@phosphor-icons/react"
+import Link from "next/link"
+import { PlusIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
-import { createDraftAction } from "@/app/studio/publish/actions"
 
-/* A form, not a link: opening the composer makes a draft, and a page load
-   must never write. */
+/* To the blank composer. A plain link: opening it writes nothing, and a
+   draft is only made once there is something in it to keep
+   (components/publish/composer.tsx). */
 export function NewPostButton() {
   return (
-    <form action={createDraftAction}>
-      <SubmitButton />
-    </form>
-  )
-}
-
-function SubmitButton() {
-  const { pending } = useFormStatus()
-  return (
-    <Button type="submit" disabled={pending}>
-      {pending ? <Spinner data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
+    <Button render={<Link href="/studio/publish" />} nativeButton={false}>
+      <PlusIcon data-icon="inline-start" />
       New post
     </Button>
   )

@@ -140,8 +140,8 @@ export function PostProgress({ post: initial, workerOn: initialWorkerOn }: Props
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" render={<Link href="/studio/publish" />} nativeButton={false}>
-          Back to posts
+        <Button variant="outline" render={<Link href="/studio/publish/gallery" />} nativeButton={false}>
+          Back to gallery
         </Button>
         <div className="ml-auto">
           <DeletePostButton

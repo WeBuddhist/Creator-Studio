@@ -174,12 +174,12 @@ function Agenda({ days, byDay, today }: { days: Date[]; byDay: Map<string, PostV
         const key = dayKey(day)
         return (
           <li key={key} className="flex flex-col gap-2 border-b p-4 last:border-b-0">
-            <h2 className="flex items-baseline gap-2 text-sm font-medium">
+            <h3 className="flex items-baseline gap-2 text-sm font-medium">
               <time dateTime={key} aria-current={key === today ? "date" : undefined}>
                 {fullDay.format(day)}
               </time>
               {key === today ? <span className="text-xs font-normal text-muted-foreground">Today</span> : null}
-            </h2>
+            </h3>
             <ul className="flex flex-col gap-1.5">
               {(byDay.get(key) ?? []).map((post) => (
                 <li key={post.id}>

@@ -19,7 +19,7 @@ import type { AccountView } from "@/lib/social-accounts"
    click anything. The actions are server code, so they are stood in for. */
 
 vi.mock("@/app/studio/publish/actions", () => ({
-  createDraftAction: vi.fn(),
+  startDraftAction: vi.fn(),
   saveDraftAction: vi.fn(),
   publishNowAction: vi.fn(),
   schedulePostAction: vi.fn(),
@@ -100,6 +100,21 @@ describe("the publisher's screens render", () => {
     expect(html).toContain("Publish now")
     expect(html).toContain("Schedule")
     expect(html).toContain("Add images or video")
+  })
+
+  it("composer: blank on the front page, with no draft yet to delete or go back from", () => {
+    const html = render(<Composer storageReady post={null} accounts={accounts} />)
+    expect(html).toContain("What do you want to share?")
+    expect(html).toContain("Publish now")
+    expect(html).toContain("Choose at least one account.")
+    expect(html).not.toContain("Delete")
+    expect(html).not.toContain("Back to gallery")
+  })
+
+  it("composer: a draft opened from the gallery can be deleted, and leads back there", () => {
+    const html = render(<Composer storageReady post={post({})} accounts={accounts} />)
+    expect(html).toContain("Delete")
+    expect(html).toContain('href="/studio/publish/gallery"')
   })
 
   it("composer: a network's own caption, its settings, and what it will not take", () => {

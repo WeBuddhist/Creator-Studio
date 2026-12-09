@@ -10,12 +10,12 @@ export default function PostNotFound() {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">This post is not here</h1>
         <p className="text-sm text-pretty text-muted-foreground">
-          It may have been deleted, or the link may not be complete. Posts that still exist are in the list.
+          It may have been deleted, or the link may not be complete. Posts that still exist are in the gallery.
         </p>
       </div>
       <div>
-        <Button render={<Link href="/studio/publish" />} nativeButton={false}>
-          Back to posts
+        <Button render={<Link href="/studio/publish/gallery" />} nativeButton={false}>
+          Go to the gallery
         </Button>
       </div>
     </main>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useMutation } from "@tanstack/react-query"
 import { CalendarBlankIcon, CheckIcon, PaperPlaneTiltIcon, WarningCircleIcon } from "@phosphor-icons/react"
@@ -20,6 +20,7 @@ import {
   publishNowAction,
   saveDraftAction,
   schedulePostAction,
+  startDraftAction,
   type ActionResult,
   type DraftPayload,
   type WhenPayload,
@@ -31,15 +32,17 @@ import type { AccountView } from "@/lib/social-accounts"
 import { cn } from "@/lib/utils"
 
 type Props = {
-  post: PostView
+  /** The draft being written, or null in the blank composer, where there is none yet. */
+  post: PostView | null
   accounts: AccountView[]
   /** False where the deployment has no bucket yet. */
   storageReady: boolean
 }
 
 async function unwrap(result: Promise<ActionResult>) {
-  const outcome = await result
-  if (!outcome.ok) throw new Error(outcome.message)
+  // An action that sends the creator on to another page never answers.
+  const outcome: ActionResult | undefined = await result
+  if (outcome && !outcome.ok) throw new Error(outcome.message)
 }
 
 /** A network's settings before the creator has touched them. */
@@ -54,19 +57,44 @@ const STATUS_ID = "composer-status"
    accounts it goes to (account-picker.tsx), and beside them one panel per
    network for what differs there (network-tabs.tsx). The draft saves
    itself as it changes. The same rules that mark a problem here run again
-   on the server when the post is published or scheduled (lib/posts.ts). */
+   on the server when the post is published or scheduled (lib/posts.ts).
+
+   It opens on a draft, or blank (`post` is null) on the publisher's front
+   page. Blank, there is no draft to save into until there is something to
+   keep: the first save makes one, or publishing does, whichever is first. */
 export function Composer({ post, accounts, storageReady }: Props) {
-  const [body, setBody] = useState(post.body)
-  const [selected, setSelected] = useState(() => new Set(post.targets.map((target) => target.accountId)))
+  const [body, setBody] = useState(post?.body ?? "")
+  const [selected, setSelected] = useState(() => new Set(post?.targets.map((target) => target.accountId)))
   // Both keyed by network; seeded from what the draft's targets were saved with.
   const [overrides, setOverrides] = useState<Record<string, string>>(() =>
-    Object.fromEntries(post.targets.flatMap((target) => (target.bodyOverride === null ? [] : [[target.network, target.bodyOverride]]))),
+    Object.fromEntries((post?.targets ?? []).flatMap((target) => (target.bodyOverride === null ? [] : [[target.network, target.bodyOverride]]))),
   )
   const [options, setOptions] = useState<Record<string, Record<string, unknown>>>(() =>
-    Object.fromEntries(post.targets.map((target) => [target.network, target.options])),
+    Object.fromEntries((post?.targets ?? []).map((target) => [target.network, target.options])),
   )
   const [error, setError] = useState<string | null>(null)
-  const { items, ready, uploading, add, remove, describe, stopOnLeave } = useMediaUploads(post.media)
+  const { items, ready, uploading, add, remove, describe, stopOnLeave } = useMediaUploads(post?.media ?? [])
+
+  // The draft's id, once it has one; what can only be done to a saved draft waits for it.
+  const [draftId, setDraftId] = useState(post?.id ?? null)
+  // The one request for a new draft, shared, so a save and a click on
+  // "Publish now" at the same moment make one draft and not two.
+  const starting = useRef<Promise<string> | null>(null)
+  function draftIdOrNew(): Promise<string> {
+    if (post) return Promise.resolve(post.id)
+    starting.current ??= startDraftAction().then(
+      (id) => {
+        setDraftId(id)
+        return id
+      },
+      (failure: unknown) => {
+        // Nothing was made: the next save or click asks again.
+        starting.current = null
+        throw failure
+      },
+    )
+    return starting.current
+  }
 
   const chosen = accounts.filter((account) => selected.has(account.id) && account.status === "active")
 
@@ -98,31 +126,36 @@ export function Composer({ post, accounts, storageReady }: Props) {
   }
   const snapshot = JSON.stringify(payload)
 
-  const save = useMutation({ mutationFn: (input: DraftPayload) => unwrap(saveDraftAction(post.id, input)) })
+  const save = useMutation({ mutationFn: async (input: DraftPayload) => unwrap(saveDraftAction(await draftIdOrNew(), input)) })
   const publish = useMutation({
-    mutationFn: () => unwrap(publishNowAction(post.id, payload)),
+    mutationFn: async () => unwrap(publishNowAction(await draftIdOrNew(), payload, !post)),
     onMutate: () => setError(null),
     onError: (failure) => setError(failure.message),
   })
   const schedule = useMutation({
-    mutationFn: (when: WhenPayload) => unwrap(schedulePostAction(post.id, payload, when)),
+    mutationFn: async (when: WhenPayload) => unwrap(schedulePostAction(await draftIdOrNew(), payload, when, !post)),
     onMutate: () => setError(null),
     onError: (failure) => setError(failure.message),
   })
   const sending = publish.isPending || schedule.isPending
+
+  // In the blank composer, ticking accounts is not yet something to keep: a
+  // draft is begun by text, a file, or a network's own wording or settings.
+  const begun =
+    draftId !== null || body.trim() !== "" || ready.length > 0 || Object.keys(overrides).length > 0 || Object.keys(options).length > 0
 
   // Save the draft a moment after it stops changing. What was last saved is
   // remembered, so opening a draft and changing nothing saves nothing.
   const [saved, setSaved] = useState(snapshot)
   const { mutate: saveNow } = save
   useEffect(() => {
-    if (snapshot === saved || sending) return
+    if (snapshot === saved || sending || !begun) return
     const timer = setTimeout(() => {
       setSaved(snapshot)
       saveNow(JSON.parse(snapshot) as DraftPayload)
     }, AUTOSAVE_MS)
     return () => clearTimeout(timer)
-  }, [snapshot, saved, sending, saveNow])
+  }, [snapshot, saved, sending, begun, saveNow])
 
   function toggleAccount(id: string, on: boolean) {
     setSelected((current) => {
@@ -217,17 +250,23 @@ export function Composer({ post, accounts, storageReady }: Props) {
               pending={schedule.isPending}
               onConfirm={(when) => schedule.mutate(when)}
             />
-            <Button variant="ghost" render={<Link href="/studio/publish" />} nativeButton={false}>
-              Back to posts
-            </Button>
-            <div className="ml-auto">
-              <DeletePostButton
-                postId={post.id}
-                description="The draft and what you have written in it will be gone."
-                disabled={sending}
-                onError={setError}
-              />
-            </div>
+            {/* A draft was opened from the gallery, so it offers the way back; the blank composer is the front page. */}
+            {post ? (
+              <Button variant="ghost" render={<Link href="/studio/publish/gallery" />} nativeButton={false}>
+                Back to gallery
+              </Button>
+            ) : null}
+            {/* Nothing to delete until the draft exists. It sits alone on the trailing edge, so nothing moves when it appears. */}
+            {draftId ? (
+              <div className="ms-auto">
+                <DeletePostButton
+                  postId={draftId}
+                  description="The draft and what you have written in it will be gone."
+                  disabled={sending}
+                  onError={setError}
+                />
+              </div>
+            ) : null}
           </div>
           <p id={STATUS_ID} className="flex min-h-4 items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
             {whyNot ??
@@ -237,7 +276,8 @@ export function Composer({ post, accounts, storageReady }: Props) {
                 <span className="text-destructive">The draft could not be saved: {save.error.message}</span>
               ) : save.isSuccess && snapshot === saved ? (
                 <>
-                  <CheckIcon aria-hidden className="size-3.5" /> Draft saved
+                  {/* In the blank composer, say where it went: it is not on this page's address. */}
+                  <CheckIcon aria-hidden className="size-3.5" /> {post ? "Draft saved" : "Saved as a draft in your gallery"}
                 </>
               ) : null)}
           </p>

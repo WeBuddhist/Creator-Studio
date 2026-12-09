@@ -69,12 +69,21 @@ function nudgeWorker() {
   if (isWorkerOn()) after(tick)
 }
 
-/** A new, empty draft, and on to its composer. A form action, so the "New
-    post" button works before any script has loaded. */
-export async function createDraftAction() {
+/** A new, empty draft, for the blank composer to save into. It asks for one
+    only once there is something to keep, so opening the composer and
+    leaving it empty leaves nothing behind. */
+export async function startDraftAction(): Promise<string> {
   const user = await assertUser()
-  const postId = await createDraft(db(), user.id)
-  redirect(`/studio/publish/${postId}`)
+  return createDraft(db(), user.id)
+}
+
+/* After a post is sent or scheduled, its page shows how that went in place
+   of the composer. A draft opened at its own address is already there and
+   only needs reading again. One begun in the blank composer is still at
+   the composer's address, so it is taken to its own. */
+function showProgress(postId: string, begunHere: boolean) {
+  if (begunHere) redirect(`/studio/publish/${postId}`)
+  refresh()
 }
 
 export async function saveDraftAction(postId: string, input: DraftPayload): Promise<ActionResult> {
@@ -82,18 +91,18 @@ export async function saveDraftAction(postId: string, input: DraftPayload): Prom
   return attempt(() => saveDraft(db(), user.id, id.parse(postId), draft.parse(input)))
 }
 
-export async function publishNowAction(postId: string, input: DraftPayload): Promise<ActionResult> {
+/** `begunHere` is true when the post was begun in the blank composer (see showProgress). */
+export async function publishNowAction(postId: string, input: DraftPayload, begunHere = false): Promise<ActionResult> {
   const user = await assertUser()
   const result = await attempt(() => publishNow(db(), user.id, id.parse(postId), draft.parse(input)))
   if (result.ok) {
     nudgeWorker()
-    // The page now shows the post's progress in place of the composer.
-    refresh()
+    showProgress(postId, begunHere === true)
   }
   return result
 }
 
-export async function schedulePostAction(postId: string, input: DraftPayload, time: WhenPayload): Promise<ActionResult> {
+export async function schedulePostAction(postId: string, input: DraftPayload, time: WhenPayload, begunHere = false): Promise<ActionResult> {
   const user = await assertUser()
   const result = await attempt(async () => {
     const parsed = when.parse(time)
@@ -101,7 +110,7 @@ export async function schedulePostAction(postId: string, input: DraftPayload, ti
     // Remembered, so times can be shown in the creator's zone before the browser says.
     if (parsed.timezone && parsed.timezone !== user.timezone) await setTimezone(db(), user.id, parsed.timezone)
   })
-  if (result.ok) refresh()
+  if (result.ok) showProgress(postId, begunHere === true)
   return result
 }
 
@@ -140,6 +149,7 @@ export async function markTargetPublishedAction(targetId: string): Promise<Actio
 export async function deletePostAction(postId: string): Promise<ActionResult> {
   const user = await assertUser()
   const result = await attempt(() => deletePost(db(), user.id, id.parse(postId)))
-  if (result.ok) redirect("/studio/publish")
+  // Back to the gallery, where the post no longer is.
+  if (result.ok) redirect("/studio/publish/gallery")
   return result
 }

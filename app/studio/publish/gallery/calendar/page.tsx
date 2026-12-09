@@ -6,13 +6,13 @@ import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/dist/ssr"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CalendarGrid } from "@/components/publish/calendar-grid"
-import { NewPostButton } from "@/components/publish/new-post-button"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { listPostsBetween } from "@/lib/posts"
 
 export const metadata: Metadata = { title: "Calendar" }
 
+const CALENDAR = "/studio/publish/gallery/calendar"
 const DAY_MS = 24 * 60 * 60_000
 const monthName = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" })
 const monthParam = (year: number, month: number) => {
@@ -20,30 +20,29 @@ const monthParam = (year: number, month: number) => {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`
 }
 
-/* A month of what is scheduled and what went out. The month comes from
+/* The gallery as a calendar: a month of what is scheduled and what went
+   out, inside the gallery's frame (../layout.tsx). The month comes from
    the address (?month=2026-12), so it can be linked to and the back button
    works; without one it is the current month. */
-export default function CalendarPage({ searchParams }: PageProps<"/studio/publish/calendar">) {
+export default function CalendarPage({ searchParams }: PageProps<"/studio/publish/gallery/calendar">) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-8 sm:px-8">
-      <Suspense
-        fallback={
-          <div role="status" className="flex flex-col gap-6">
-            <span className="sr-only">Loading the calendar</span>
-            <Skeleton className="h-8 w-48" />
-            <Skeleton className="h-144 w-full max-md:h-40" />
-          </div>
-        }
-      >
-        <Month searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <Suspense
+      fallback={
+        <div role="status" className="flex flex-col gap-6">
+          <span className="sr-only">Loading the calendar</span>
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-144 w-full max-md:h-40" />
+        </div>
+      }
+    >
+      <Month searchParams={searchParams} />
+    </Suspense>
   )
 }
 
-async function Month({ searchParams }: Pick<PageProps<"/studio/publish/calendar">, "searchParams">) {
+async function Month({ searchParams }: Pick<PageProps<"/studio/publish/gallery/calendar">, "searchParams">) {
   const { month: asked } = await searchParams
-  const user = await requireUser("/studio/publish/calendar")
+  const user = await requireUser(CALENDAR)
 
   // Reading "now" is allowed here: the request has already been read above.
   const now = new Date()
@@ -57,23 +56,22 @@ async function Month({ searchParams }: Pick<PageProps<"/studio/publish/calendar"
   const from = new Date(Date.UTC(year, month - 1, 1) - 8 * DAY_MS)
   const to = new Date(Date.UTC(year, month, 1) + 15 * DAY_MS)
   const posts = await listPostsBetween(db(), user.id, from, to)
-  const link = (offset: number) => `/studio/publish/calendar?month=${monthParam(year, month + offset)}`
+  const link = (offset: number) => `${CALENDAR}?month=${monthParam(year, month + offset)}`
 
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{monthName.format(new Date(Date.UTC(year, month - 1, 1)))}</h1>
+        <h2 className="text-lg font-semibold tracking-tight">{monthName.format(new Date(Date.UTC(year, month - 1, 1)))}</h2>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="icon-sm" aria-label="Previous month" render={<Link href={link(-1)} />} nativeButton={false}>
             <CaretLeftIcon />
           </Button>
-          <Button variant="outline" size="sm" render={<Link href="/studio/publish/calendar" />} nativeButton={false}>
+          <Button variant="outline" size="sm" render={<Link href={CALENDAR} />} nativeButton={false}>
             This month
           </Button>
           <Button variant="outline" size="icon-sm" aria-label="Next month" render={<Link href={link(1)} />} nativeButton={false}>
             <CaretRightIcon />
           </Button>
-          <NewPostButton />
         </div>
       </div>
       <CalendarGrid month={monthParam(year, month)} posts={posts} />

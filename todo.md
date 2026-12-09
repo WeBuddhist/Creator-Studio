@@ -34,7 +34,7 @@ accounts.
 Tick these if you have already run them.
 
 - [ ] Bluesky: a post with a link and a #hashtag. Both should be clickable on Bluesky.
-- [ ] Schedule a post for two minutes ahead. It should go out, and show in Calendar.
+- [ ] Schedule a post for two minutes ahead. It should go out, and show in the Gallery's calendar view.
 - [ ] LinkedIn: a post with several images.
 - [ ] LinkedIn: the Page admin has opened the **Verify** link (app's Settings tab, Verify, Generate URL). Send it to them privately.
 - [ ] LinkedIn: add a second person from the organisation as an admin on the app's **Team members** tab, so the app does not depend on one account.
