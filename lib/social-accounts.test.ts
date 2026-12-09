@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm"
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { db } from "@/lib/db"
-import { postTargetEvents, postTargets, socialAccounts, users } from "@/lib/db/schema"
+import { socialAccounts, users } from "@/lib/db/schema"
 import { createDraft, disconnectAccount, getPost, publishNow } from "@/lib/posts"
 import { blueskyAdapter } from "@/lib/publish/networks/bluesky/adapter"
 import { instagramAdapter } from "@/lib/publish/networks/instagram/adapter"
@@ -97,31 +97,46 @@ describe("a connected account", () => {
     expect((await listAccounts(db(), userId)).find((account) => account.id === id)?.status).toBe("needs_reauth")
   })
 
-  it("is deleted when disconnected, and only its owner can do that", async () => {
+  it("forgets its tokens when disconnected, keeps its name, and only its owner can do that", async () => {
     const id = await saveConnectedAccount(db(), userId, "bluesky", connected())
     const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
     await disconnectAccount(db(), other.id, id)
     expect((await row(id)).status).toBe("active")
 
     await disconnectAccount(db(), userId, id)
-    expect(await row(id)).toBeUndefined()
+    expect(await row(id)).toMatchObject({
+      status: "disconnected",
+      accessTokenEnc: null,
+      refreshTokenEnc: null,
+      externalId: "did:plc:tenzin",
+      displayName: "Tenzin",
+      handle: "tenzin.bsky.social",
+    })
     expect(await listAccounts(db(), userId)).toEqual([])
   })
 
-  it("starts afresh when the same account is connected again after that", async () => {
+  it("comes back as the same row when the same account is connected again after that", async () => {
     const first = await saveConnectedAccount(db(), userId, "bluesky", connected())
     await disconnectAccount(db(), userId, first)
     const second = await saveConnectedAccount(db(), userId, "bluesky", connected())
-    expect(second).not.toBe(first)
-    expect((await row(second)).status).toBe("active")
+    expect(second).toBe(first)
+    expect((await row(first)).status).toBe("active")
   })
 
-  it("tells Google the access is over when a YouTube channel is disconnected", async () => {
+  it("is deleted when it is a YouTube channel, and Google is told the access is over", async () => {
     const id = await saveConnectedAccount(db(), userId, "youtube", { ...connected(), externalId: "UC123", meta: {} })
+    const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
     const seen = stubFetch([["POST https://oauth2.googleapis.com/revoke", new Response(null, { status: 200 })]])
+    await disconnectAccount(db(), other.id, id)
+    expect((await row(id)).status).toBe("active")
+    expect(seen).toHaveLength(0)
+
     await disconnectAccount(db(), userId, id)
     expect(String(seen[0].body)).toBe("token=refresh-1")
     expect(await row(id)).toBeUndefined()
+    // Connecting the channel again starts afresh.
+    const again = await saveConnectedAccount(db(), userId, "youtube", { ...connected(), externalId: "UC123", meta: {} })
+    expect(again).not.toBe(id)
   })
 
   it("is deleted all the same when Google cannot be told", async () => {
@@ -201,18 +216,21 @@ describe("the worker and a real network's sign-in", () => {
     expect(post).toMatchObject({ status: "published", targets: [{ status: "published", externalUrl: "https://bsky.app/profile/tenzin.bsky.social/post/3k1" }] })
   })
 
-  it("takes a post it published with it when it is disconnected", async () => {
+  it("keeps a post, and the link to where it went, when its account is disconnected", async () => {
     const id = await saveConnectedAccount(db(), userId, "bluesky", connected({ accessTokenExpiresAt: null }))
     stubFetch([["createRecord", json({ uri: "at://did:plc:tenzin/app.bsky.feed.post/3k1" })]])
     const postId = await createDraft(db(), userId)
     await publishNow(db(), userId, postId, draft(id))
     await runDueWork(db())
-    expect((await getPost(db(), userId, postId))?.status).toBe("published")
+    const before = await getPost(db(), userId, postId)
 
     await disconnectAccount(db(), userId, id)
-    expect(await getPost(db(), userId, postId)).toBeNull()
-    expect(await db().select().from(postTargets)).toEqual([])
-    expect(await db().select().from(postTargetEvents)).toEqual([])
+    const after = await getPost(db(), userId, postId)
+    expect(after).toMatchObject({
+      status: "published",
+      targets: [{ status: "published", accountName: "Tenzin", externalUrl: "https://bsky.app/profile/tenzin.bsky.social/post/3k1" }],
+    })
+    expect(after?.targets).toEqual(before?.targets)
   })
 
   it("fails the post and marks the account when the network turns the token down", async () => {

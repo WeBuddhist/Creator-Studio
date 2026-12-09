@@ -9,7 +9,7 @@ import { listAccounts } from "@/lib/social-accounts"
 import { resetStorage } from "@/lib/storage"
 import { findOrCreateUser } from "@/lib/users"
 import { startFakeS3 } from "@/tests/fake-s3"
-import { ensureSandboxAccounts } from "@/tests/sandbox-network"
+import { ensureSandboxAccounts, sandboxRules } from "@/tests/sandbox-network"
 
 /* Uploads from the first request to a ready file, against a stand-in for
    S3. The test plays the browser: it PUTs the bytes to the signed address
@@ -153,7 +153,13 @@ describe("keeping the bucket tidy", () => {
     const draft = await createDraft(db(), userId)
     await saveDraft(db(), userId, draft, media([shared], []))
 
-    await disconnectAccount(db(), userId, account.id)
+    // As on YouTube, where disconnecting deletes; the pretend network stands in for it.
+    sandboxRules.deletesOnDisconnect = true
+    try {
+      await disconnectAccount(db(), userId, account.id)
+    } finally {
+      delete sandboxRules.deletesOnDisconnect
+    }
     expect(await db().select({ id: mediaAssets.id }).from(mediaAssets)).toEqual([{ id: shared }])
     expect([...s3.objects.keys()]).toEqual([expect.stringContaining(shared)])
   })

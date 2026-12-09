@@ -406,12 +406,14 @@ export async function deletePost(db: Db, userId: string, postId: string) {
   await discardUnused(db, userId, files.map((file) => file.id))
 }
 
-/* Disconnects an account, whole. The studio forgets the account
-   (forgetAccount) and what was sent to it: its part of every post goes,
-   and a post that was published or scheduled to no other account goes
-   with it, files and all. A draft stays, without the account, because it
-   is unsent work that can go somewhere else. Then the network is told the
-   studio's access is over, where it has a call for that.
+/* Disconnects an account. On most networks that only forgets its sign-in
+   (forgetAccount), and its posts stay as they are. On a network whose
+   rules ask for more (YouTube; NetworkRules.deletesOnDisconnect) the
+   account is deleted, and here what was sent to it: its part of every post
+   goes, and a post that was published or scheduled to no other account
+   goes with it, files and all. A draft stays, without the account, because
+   it is unsent work that can go somewhere else. Then the network is told
+   the studio's access is over, where it has a call for that.
 
    Nothing changes on the network: what was published there stays there.
    The worker copes with a target that vanishes under it (runTarget writes

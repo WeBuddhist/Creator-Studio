@@ -73,6 +73,11 @@ export type NetworkRules = {
     maxVideoSeconds: number | null
   }
   options: OptionField[]
+  /** Whether disconnecting an account deletes it, with the posts sent only
+      to it: for a network whose rules say that what it told the studio
+      must go when access is withdrawn (YouTube). Elsewhere disconnecting
+      only forgets the sign-in, and the account's posts stay as they are. */
+  deletesOnDisconnect?: boolean
   /** The length the network will count: some count links or emoji their own way. */
   countText(text: string): number
   validate(draft: DraftForNetwork): Issue[]

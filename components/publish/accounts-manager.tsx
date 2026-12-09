@@ -26,7 +26,7 @@ import { toast } from "@/components/ui/toast"
 import { connectedMessage } from "@/components/publish/connected-toast"
 import { NetworkIcon } from "@/components/publish/network-icon"
 import { connectWithCredentialsAction, disconnectAccountAction } from "@/app/studio/publish/accounts/actions"
-import { networkName } from "@/lib/publish/registry"
+import { getRules, networkName } from "@/lib/publish/registry"
 import type { ConnectInfo } from "@/lib/publish/types"
 import type { AccountView } from "@/lib/social-accounts"
 
@@ -149,8 +149,9 @@ function AccountRow({ account, network }: { account: AccountView; network: Conne
               <AlertDialogHeader>
                 <AlertDialogTitle>Disconnect {account.displayName}?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  The studio forgets this account and deletes the posts that were published or scheduled only to it. Drafts stay, and so does
-                  everything already on {networkName(account.network)}. This cannot be undone.
+                  {getRules(account.network)?.deletesOnDisconnect
+                    ? `The studio forgets this account and deletes the posts that were published or scheduled only to it. Drafts stay, and so does everything already on ${networkName(account.network)}. This cannot be undone.`
+                    : "The studio forgets this account's sign-in. Posts scheduled for it will not go out to it. Posts already published stay where they are."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

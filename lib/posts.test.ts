@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { db } from "@/lib/db"
 import { mediaAssets, postTargets, socialAccounts, users } from "@/lib/db/schema"
@@ -20,7 +20,7 @@ import {
 import { runDueWork } from "@/lib/publish/worker"
 import { listAccounts } from "@/lib/social-accounts"
 import { findOrCreateUser } from "@/lib/users"
-import { ensureSandboxAccounts } from "@/tests/sandbox-network"
+import { ensureSandboxAccounts, sandboxRules } from "@/tests/sandbox-network"
 
 let userId: string
 let accountIds: string[]
@@ -187,7 +187,15 @@ describe("settling a post whose outcome nobody knows", () => {
   })
 })
 
-describe("disconnecting an account", () => {
+describe("disconnecting an account on a network that has the studio delete what it holds", () => {
+  // YouTube is the one such network; the pretend one stands in for it here.
+  beforeEach(() => {
+    sandboxRules.deletesOnDisconnect = true
+  })
+  afterEach(() => {
+    delete sandboxRules.deletesOnDisconnect
+  })
+
   it("takes the posts published or scheduled only to it, and leaves a draft and what also went elsewhere", async () => {
     const [gone, kept] = accountIds
     const make = async (how: "publish" | "schedule" | "draft", accounts: string[]) => {
@@ -237,5 +245,23 @@ describe("disconnecting an account", () => {
     await disconnectAccount(db(), other.id, accountIds[0], now)
     expect((await getPost(db(), userId, postId))?.targets).toHaveLength(1)
     expect(await listAccounts(db(), userId)).toHaveLength(2)
+  })
+})
+
+describe("disconnecting an account on any other network", () => {
+  it("forgets the sign-in and leaves every post as it was", async () => {
+    const [gone] = accountIds
+    const published = await createDraft(db(), userId)
+    await publishNow(db(), userId, published, draft({ accountIds: [gone] }), now)
+    await runDueWork(db(), () => now)
+    const scheduled = await createDraft(db(), userId)
+    await schedulePost(db(), userId, scheduled, draft({ accountIds: [gone] }), when(30), now)
+    const before = [await getPost(db(), userId, published), await getPost(db(), userId, scheduled)]
+
+    await disconnectAccount(db(), userId, gone, now)
+    expect([await getPost(db(), userId, published), await getPost(db(), userId, scheduled)]).toEqual(before)
+    expect(before[0]).toMatchObject({ status: "published", targets: [{ accountName: "Sandbox One" }] })
+    expect((await listAccounts(db(), userId)).map((account) => account.id)).toEqual([accountIds[1]])
+    expect(await db().select({ status: socialAccounts.status }).from(socialAccounts).where(eq(socialAccounts.id, gone))).toEqual([{ status: "disconnected" }])
   })
 })

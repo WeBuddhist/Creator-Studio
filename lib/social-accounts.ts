@@ -6,6 +6,7 @@ import { open, seal } from "@/lib/crypto"
 import type { Db, Executor, Tx } from "@/lib/db"
 import { socialAccounts } from "@/lib/db/schema"
 import { getAdapter } from "@/lib/publish/adapters"
+import { getRules } from "@/lib/publish/registry"
 import { ReauthError, type ConnectedAccount, type TokenSet } from "@/lib/publish/types"
 
 /* A creator's connected accounts. Every read and write here is scoped to
@@ -91,24 +92,26 @@ export async function saveConnectedAccount(db: Db, userId: string, network: stri
   })
 }
 
-/* Forgets a connected account: its row goes, and with it the tokens and
-   everything the network told the studio about it. `first` runs once the
-   row is locked and before it is deleted, for the caller to remove what
-   points at it: the posts sent to it (disconnectAccount in lib/posts.ts,
-   the only caller).
+/* Disconnects an account, as far as this table goes. Its tokens always go.
+   What else goes depends on the network (NetworkRules.deletesOnDisconnect):
 
-   What comes back tells the network that the studio's access is over; call
-   it once the transaction has committed. Null when this is not the
-   creator's account.
+   - YouTube: the row is deleted, and with it everything the network told
+     the studio about the account. `dropPosts` runs first, once the row is
+     locked, for the caller to remove what points at it (disconnectAccount
+     in lib/posts.ts, the only caller). YouTube's developer policies
+     require this when a creator withdraws access (III.D.2.3).
+   - Every other network: the row stays as it was, name and all, marked
+     `disconnected`, because the creator's old posts point at it;
+     connecting the same account again renews it (saveConnectedAccount).
 
-   This is what YouTube's developer policies require when a creator revokes
-   access in the studio (III.D.2.3): revoke the token and delete what was
-   stored. Every network gets the same treatment. */
+   What comes back tells the network that the studio's access is over,
+   where it has a call for that; call it once the transaction has
+   committed. Null when this is not the creator's account. */
 export async function forgetAccount(
   tx: Tx,
   userId: string,
   accountId: string,
-  first: () => Promise<void>,
+  dropPosts: () => Promise<void>,
 ): Promise<(() => Promise<void>) | null> {
   const [account] = await tx
     .select()
@@ -126,8 +129,23 @@ export async function forgetAccount(
   }
   const tokens = { accessToken: opened(account.accessTokenEnc), refreshToken: opened(account.refreshTokenEnc) }
 
-  await first()
-  await tx.delete(socialAccounts).where(eq(socialAccounts.id, account.id))
+  if (getRules(account.network)?.deletesOnDisconnect) {
+    await dropPosts()
+    await tx.delete(socialAccounts).where(eq(socialAccounts.id, account.id))
+  } else {
+    await tx
+      .update(socialAccounts)
+      .set({
+        status: "disconnected",
+        statusReason: null,
+        accessTokenEnc: null,
+        refreshTokenEnc: null,
+        accessTokenExpiresAt: null,
+        refreshTokenExpiresAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(socialAccounts.id, account.id))
+  }
 
   return async () => {
     try {

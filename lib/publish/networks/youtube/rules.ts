@@ -34,6 +34,8 @@ const base: Omit<NetworkRules, "validate"> = {
       ],
     },
   ],
+  // YouTube API Services Developer Policies, III.D.2.3 (Revocation).
+  deletesOnDisconnect: true,
   // YouTube counts the description in characters as JavaScript does.
   countText: (text) => text.length,
 }
