@@ -10,10 +10,11 @@ export const metadata: Metadata = {
 }
 
 /* What you can remove yourself must match what the studio does: deletePost
-   (lib/posts.ts), disconnectAccount (lib/social-accounts.ts). There is no
-   "delete my account" button yet, so that part is a request by email; when
-   one is built, say so here. This is also the address given to Meta as the
-   app's data deletion instructions. */
+   and disconnectAccount (lib/posts.ts). There is no "delete my account"
+   button yet, so that part is a request by email, carried out with
+   `npm run user:delete` (docs/operations.md); when a button is built, say
+   so here. This is also the address given to Meta as the app's data
+   deletion instructions. */
 export default function DataDeletionPage() {
   return (
     <LegalPage
@@ -66,15 +67,20 @@ export default function DataDeletionPage() {
 
       <h3>A connected social account</h3>
       <p>
-        Open Publish, then Accounts, and choose Disconnect. The studio deletes that account’s access keys at once and
-        can no longer publish to it. The account’s name stays with the history of posts you sent to it; to remove that
-        too, ask us as described above.
+        Open Publish, then Accounts, and choose Disconnect. At once the studio deletes that account’s access keys,
+        everything the network told it about the account (its id, name, handle and picture) and the links to what was
+        published there, and it can no longer publish to it. For YouTube it also tells Google to revoke its access.
+        Your posts stay in the studio, with the record that they went out.
+      </p>
+      <p>
+        Deleting what the studio holds does not affect anything stored by YouTube or any other network: your channel,
+        your account and what you published there stay as they are.
       </p>
 
       <h2 id="remove-access">Remove the studio’s access at the network</h2>
       <p>
-        Disconnecting in the studio deletes our copy of the keys. To withdraw the permission at its source as well, do
-        it in the network’s own settings:
+        Disconnecting in the studio deletes our copy of the keys. You can also withdraw the permission at its source,
+        in the network’s own settings:
       </p>
       <ul>
         <li>

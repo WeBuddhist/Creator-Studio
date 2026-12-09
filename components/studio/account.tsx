@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireUser } from "@/lib/auth"
 import { LOGOUT_PATH } from "@/lib/sign-in"
-import { site } from "@/lib/site"
+import { legal, site } from "@/lib/site"
 
 /* Who is signed in, and the way out, at the foot of the menu. It reads the
    session, so the layout renders it inside a <Suspense> boundary with the
@@ -17,6 +17,9 @@ function initials(name: string | null, email: string) {
 
 const link =
   "flex items-center gap-2 text-sm outline-offset-4 outline-primary-foreground transition-opacity duration-150 hover:opacity-60 focus-visible:outline-2"
+
+const small =
+  "opacity-70 outline-offset-4 outline-primary-foreground transition-opacity duration-150 hover:opacity-100 focus-visible:outline-2"
 
 export async function Account() {
   const user = await requireUser(site.studioHref)
@@ -37,6 +40,15 @@ export async function Account() {
           <ArrowSquareOutIcon className="size-4" />
           Buddhist Creators
         </a>
+        {/* YouTube's rules ask that the privacy policy be within reach at
+            all times, not only on the way in. */}
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          {legal.pages.map((page) => (
+            <a key={page.href} href={page.href} className={small}>
+              {page.label}
+            </a>
+          ))}
+        </p>
         {/* A form, not a link: signing out changes something, so it is a
             POST, which a prefetch or a stray visit can never trigger. */}
         <form action={LOGOUT_PATH} method="post">
