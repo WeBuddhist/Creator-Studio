@@ -4,10 +4,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { db } from "@/lib/db"
 import { mediaAssets, postMedia, users } from "@/lib/db/schema"
 import { cleanUpMedia, completeUpload, createUpload, deleteAsset, partUrls } from "@/lib/media"
-import { createDraft, deletePost, saveDraft } from "@/lib/posts"
+import { createDraft, deletePost, disconnectAccount, publishNow, saveDraft } from "@/lib/posts"
+import { listAccounts } from "@/lib/social-accounts"
 import { resetStorage } from "@/lib/storage"
 import { findOrCreateUser } from "@/lib/users"
 import { startFakeS3 } from "@/tests/fake-s3"
+import { ensureSandboxAccounts } from "@/tests/sandbox-network"
 
 /* Uploads from the first request to a ready file, against a stand-in for
    S3. The test plays the browser: it PUTs the bytes to the signed address
@@ -138,6 +140,22 @@ describe("keeping the bucket tidy", () => {
     await deletePost(db(), userId, other)
     expect(await db().select().from(mediaAssets)).toEqual([])
     expect(s3.objects.size).toBe(0)
+  })
+
+  it("takes the files of the posts that go with a disconnected account, except one another post still uses", async () => {
+    await ensureSandboxAccounts(db(), userId)
+    const [account] = await listAccounts(db(), userId)
+    const own = await ready()
+    const shared = await ready("shared.png")
+    const media = (ids: string[], accountIds: string[]) => ({ body: "Hello", accountIds, media: ids.map((id) => ({ id, altText: null })), overrides: {}, options: {} })
+    const sent = await createDraft(db(), userId)
+    await publishNow(db(), userId, sent, media([own, shared], [account.id]))
+    const draft = await createDraft(db(), userId)
+    await saveDraft(db(), userId, draft, media([shared], []))
+
+    await disconnectAccount(db(), userId, account.id)
+    expect(await db().select({ id: mediaAssets.id }).from(mediaAssets)).toEqual([{ id: shared }])
+    expect([...s3.objects.keys()]).toEqual([expect.stringContaining(shared)])
   })
 
   it("clears out abandoned uploads and files left on no post for a day, and nothing else", async () => {

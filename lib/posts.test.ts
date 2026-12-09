@@ -5,6 +5,7 @@ import { db } from "@/lib/db"
 import { mediaAssets, postTargets, socialAccounts, users } from "@/lib/db/schema"
 import {
   createDraft,
+  disconnectAccount,
   getPost,
   listPosts,
   listPostsBetween,
@@ -183,5 +184,58 @@ describe("settling a post whose outcome nobody knows", () => {
     await markTargetPublished(db(), userId, target.id, now)
     expect(await getPost(db(), userId, postId)).toMatchObject({ status: "published", targets: [{ status: "published", errorMessage: null }] })
     await expect(markTargetPublished(db(), userId, target.id, now)).rejects.toThrow(/not waiting/)
+  })
+})
+
+describe("disconnecting an account", () => {
+  it("takes the posts published or scheduled only to it, and leaves a draft and what also went elsewhere", async () => {
+    const [gone, kept] = accountIds
+    const make = async (how: "publish" | "schedule" | "draft", accounts: string[]) => {
+      const postId = await createDraft(db(), userId)
+      if (how === "publish") await publishNow(db(), userId, postId, draft({ accountIds: accounts }), now)
+      if (how === "schedule") await schedulePost(db(), userId, postId, draft({ accountIds: accounts }), when(30), now)
+      if (how === "draft") await saveDraft(db(), userId, postId, draft({ accountIds: accounts }))
+      return postId
+    }
+    const published = await make("publish", [gone])
+    const scheduled = await make("schedule", [gone])
+    const unsent = await make("draft", [gone])
+    const publishedToBoth = await make("publish", [gone, kept])
+    const scheduledToBoth = await make("schedule", [gone, kept])
+    const elsewhere = await make("publish", [kept])
+    await runDueWork(db(), () => now)
+
+    await disconnectAccount(db(), userId, gone, now)
+    expect(await getPost(db(), userId, published)).toBeNull()
+    expect(await getPost(db(), userId, scheduled)).toBeNull()
+    expect(await getPost(db(), userId, unsent)).toMatchObject({ status: "draft", body: "Hello", targets: [] })
+    expect(await getPost(db(), userId, publishedToBoth)).toMatchObject({ status: "published", targets: [{ accountName: "Sandbox Two", status: "published" }] })
+    expect(await getPost(db(), userId, scheduledToBoth)).toMatchObject({ status: "scheduled", targets: [{ accountName: "Sandbox Two", status: "pending" }] })
+    expect(await getPost(db(), userId, elsewhere)).toMatchObject({ status: "published", targets: [{ status: "published" }] })
+
+    expect(await db().select().from(postTargets).where(eq(postTargets.socialAccountId, gone))).toEqual([])
+    expect((await listAccounts(db(), userId)).map((account) => account.id)).toEqual([kept])
+    // The post still scheduled goes out to the account that is left.
+    expect(await runDueWork(db(), () => later(30))).toMatchObject({ released: 1, ran: 1 })
+    expect((await getPost(db(), userId, scheduledToBoth))?.status).toBe("published")
+  })
+
+  it("judges a post again by the accounts that are left", async () => {
+    const postId = await createDraft(db(), userId)
+    await publishNow(db(), userId, postId, draft({ body: "Half [partial]" }), now)
+    await runDueWork(db(), () => now)
+    expect((await getPost(db(), userId, postId))?.status).toBe("partial")
+
+    await disconnectAccount(db(), userId, accountIds[1], now)
+    expect(await getPost(db(), userId, postId)).toMatchObject({ status: "published", targets: [{ status: "published" }] })
+  })
+
+  it("touches nothing of another creator's", async () => {
+    const postId = await createDraft(db(), userId)
+    await publishNow(db(), userId, postId, draft({ accountIds: [accountIds[0]] }), now)
+    const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
+    await disconnectAccount(db(), other.id, accountIds[0], now)
+    expect((await getPost(db(), userId, postId))?.targets).toHaveLength(1)
+    expect(await listAccounts(db(), userId)).toHaveLength(2)
   })
 })

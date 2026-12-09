@@ -6,7 +6,6 @@ import { open, seal } from "@/lib/crypto"
 import type { Db, Executor, Tx } from "@/lib/db"
 import { socialAccounts } from "@/lib/db/schema"
 import { getAdapter } from "@/lib/publish/adapters"
-import { networkName } from "@/lib/publish/registry"
 import { ReauthError, type ConnectedAccount, type TokenSet } from "@/lib/publish/types"
 
 /* A creator's connected accounts. Every read and write here is scoped to
@@ -92,25 +91,29 @@ export async function saveConnectedAccount(db: Db, userId: string, network: stri
   })
 }
 
-/* Forgets a connected account, as far as this table goes: its tokens and
-   everything the network told the studio about it (its id there, name,
-   handle, picture, link, permissions). The row itself stays, nameless,
-   because the creator's old posts point at it.
+/* Forgets a connected account: its row goes, and with it the tokens and
+   everything the network told the studio about it. `first` runs once the
+   row is locked and before it is deleted, for the caller to remove what
+   points at it: the posts sent to it (disconnectAccount in lib/posts.ts,
+   the only caller).
 
-   Call it inside a transaction, through disconnectAccount in lib/posts.ts,
-   which also forgets the links to what was published there. What comes back
-   tells the network that the studio's access is over; call it once the
-   transaction has committed. Null when there was nothing to forget: not
-   this creator's account, or already disconnected.
+   What comes back tells the network that the studio's access is over; call
+   it once the transaction has committed. Null when this is not the
+   creator's account.
 
    This is what YouTube's developer policies require when a creator revokes
    access in the studio (III.D.2.3): revoke the token and delete what was
    stored. Every network gets the same treatment. */
-export async function forgetAccount(tx: Tx, userId: string, accountId: string): Promise<(() => Promise<void>) | null> {
+export async function forgetAccount(
+  tx: Tx,
+  userId: string,
+  accountId: string,
+  first: () => Promise<void>,
+): Promise<(() => Promise<void>) | null> {
   const [account] = await tx
     .select()
     .from(socialAccounts)
-    .where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.userId, userId), ne(socialAccounts.status, "disconnected")))
+    .where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.userId, userId)))
     .for("update")
   if (!account) return null
 
@@ -123,28 +126,8 @@ export async function forgetAccount(tx: Tx, userId: string, accountId: string): 
   }
   const tokens = { accessToken: opened(account.accessTokenEnc), refreshToken: opened(account.refreshTokenEnc) }
 
-  await tx
-    .update(socialAccounts)
-    .set({
-      status: "disconnected",
-      statusReason: null,
-      // The network's id is gone too, so connecting the same account again
-      // starts a new row. This one keeps a value only because the column
-      // must have one, unique among the creator's accounts.
-      externalId: `disconnected:${account.id}`,
-      displayName: `Disconnected ${networkName(account.network)} account`,
-      handle: null,
-      avatarUrl: null,
-      profileUrl: null,
-      scopes: null,
-      meta: {},
-      accessTokenEnc: null,
-      refreshTokenEnc: null,
-      accessTokenExpiresAt: null,
-      refreshTokenExpiresAt: null,
-      updatedAt: new Date(),
-    })
-    .where(eq(socialAccounts.id, account.id))
+  await first()
+  await tx.delete(socialAccounts).where(eq(socialAccounts.id, account.id))
 
   return async () => {
     try {

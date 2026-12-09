@@ -1,12 +1,11 @@
 import "server-only"
-import { and, asc, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, lt, ne, notExists, or, sql } from "drizzle-orm"
 
 import type { Db, Tx } from "@/lib/db"
 import {
   mediaAssets,
   postMedia,
   posts,
-  postTargetEvents,
   postTargets,
   socialAccounts,
   type MediaAssetRow,
@@ -407,28 +406,44 @@ export async function deletePost(db: Db, userId: string, postId: string) {
   await discardUnused(db, userId, files.map((file) => file.id))
 }
 
-/* Disconnects an account, whole. The studio forgets its sign-in and what
-   the network said about it (forgetAccount), and here what the network
-   said about the posts sent to it: the id and link of each published post,
-   and the handle of an upload still in progress. The posts themselves, and
-   the record that they went out, stay: those are the creator's own. Then
-   the network is told the studio's access is over, where it has a call for
-   that. A post waiting to go to the account fails when its turn comes, as
-   it did before. */
-export async function disconnectAccount(db: Db, userId: string, accountId: string) {
-  const revoke = await db.transaction(async (tx) => {
-    const revoke = await forgetAccount(tx, userId, accountId)
-    if (!revoke) return null
-    const sentThere = tx.select({ id: postTargets.id }).from(postTargets).where(eq(postTargets.socialAccountId, accountId))
-    await tx
-      .update(postTargetEvents)
-      .set({ detail: sql`${postTargetEvents.detail} - 'externalPostId'` })
-      .where(inArray(postTargetEvents.postTargetId, sentThere))
-    await tx
-      .update(postTargets)
-      .set({ externalPostId: null, externalUrl: null, remoteHandle: null })
-      .where(eq(postTargets.socialAccountId, accountId))
-    return revoke
-  })
+/* Disconnects an account, whole. The studio forgets the account
+   (forgetAccount) and what was sent to it: its part of every post goes,
+   and a post that was published or scheduled to no other account goes
+   with it, files and all. A draft stays, without the account, because it
+   is unsent work that can go somewhere else. Then the network is told the
+   studio's access is over, where it has a call for that.
+
+   Nothing changes on the network: what was published there stays there.
+   The worker copes with a target that vanishes under it (runTarget writes
+   a result only to a target it still finds). */
+export async function disconnectAccount(db: Db, userId: string, accountId: string, now = new Date()) {
+  let files: string[] = []
+  const revoke = await db.transaction((tx) =>
+    forgetAccount(tx, userId, accountId, async () => {
+      const sent = await tx.delete(postTargets).where(eq(postTargets.socialAccountId, accountId)).returning({ postId: postTargets.postId })
+      const touched = [...new Set(sent.map((target) => target.postId))]
+      if (touched.length === 0) return
+      const emptied = await tx
+        .select({ id: posts.id })
+        .from(posts)
+        .where(
+          and(
+            inArray(posts.id, touched),
+            ne(posts.status, "draft"),
+            notExists(tx.select({ one: sql`1` }).from(postTargets).where(eq(postTargets.postId, posts.id))),
+          ),
+        )
+        .for("update")
+      const gone = emptied.map((post) => post.id)
+      if (gone.length > 0) {
+        files = (await tx.select({ id: postMedia.mediaAssetId }).from(postMedia).where(inArray(postMedia.postId, gone))).map((file) => file.id)
+        await tx.delete(posts).where(inArray(posts.id, gone))
+      }
+      // A post that also went elsewhere is judged again by what is left.
+      for (const id of touched) if (!gone.includes(id)) await settlePost(tx, id, now)
+    }),
+  )
+  // As in deletePost: only the files no other post uses leave the bucket.
+  await discardUnused(db, userId, [...new Set(files)])
   await revoke?.()
 }

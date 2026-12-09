@@ -56,9 +56,9 @@ export const users = pgTable(
 
 /* A social account a creator has connected. `active` can be posted to;
    `needs_reauth` has a token the network no longer accepts and waits for
-   the creator to connect it again; `disconnected` was removed by the
-   creator: its tokens are wiped and the row stays, because old posts
-   point at it. */
+   the creator to connect it again. Disconnecting deletes the row
+   (forgetAccount); `disconnected` is no longer set, and marks rows from
+   before that, which are hidden and hold no tokens. */
 export const socialAccountStatus = pgEnum("social_account_status", ["active", "needs_reauth", "disconnected"])
 
 export const socialAccounts = pgTable(
