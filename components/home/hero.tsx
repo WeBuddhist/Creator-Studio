@@ -1,13 +1,12 @@
 import Link from "next/link"
 import {
   ArrowDownIcon,
-  CaretRightIcon,
 } from "@phosphor-icons/react/dist/ssr"
 
 import { Button } from "@/components/ui/button"
 import { HeroStage } from "@/components/home/hero-stage"
 import { Appearance } from "@/components/studio/appearance"
-import { Logo, LogoMark } from "@/components/home/logo"
+import { Logo } from "@/components/home/logo"
 import {
   CaptionCard,
   HooksCard,
@@ -93,14 +92,7 @@ function HeroCard() {
         className="relative mt-10 min-h-0 w-full flex-1 overflow-hidden px-5 [mask-image:linear-gradient(to_bottom,black_45%,transparent)] sm:px-8"
       >
         <div className="mx-auto h-full max-w-5xl overflow-hidden border border-b-0 bg-stage">
-          <div className="flex h-10 items-center gap-2 border-b bg-stage-card px-3 text-xs text-muted-foreground">
-            <LogoMark className="size-6" />
-            <span className="shrink-0 font-medium text-foreground">
-              Saga Dawa series
-            </span>
-            <CaretRightIcon className="size-3 shrink-0" />
-            <span className="truncate">Where happiness comes from</span>
-          </div>
+          <div className="h-10 border-b bg-stage-card" />
           <div className="flex items-start justify-center gap-5 p-5">
             <LibraryCard className="w-72 shrink-0" />
             <ScriptCard className="w-72 shrink-0" />

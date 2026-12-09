@@ -1,9 +1,8 @@
-import type { ReactNode } from "react"
+import type { ComponentType, ReactNode } from "react"
 import Image from "next/image"
 import type { Icon } from "@phosphor-icons/react"
 import {
   ArticleIcon,
-  BooksIcon,
   CalendarBlankIcon,
   CheckIcon,
   ClockIcon,
@@ -23,6 +22,7 @@ import {
   YoutubeLogoIcon,
 } from "@phosphor-icons/react/dist/ssr"
 
+import { LogoMark } from "@/components/home/logo"
 import { BrandMark } from "@/components/publish/network-brand"
 import { cn } from "@/lib/utils"
 import monastery from "@/public/home/monastery.webp"
@@ -43,7 +43,7 @@ function MockCard({
   className,
   children,
 }: {
-  icon: Icon
+  icon: ComponentType<{ className?: string }>
   label: string
   meta?: string
   className?: string
@@ -88,10 +88,15 @@ const passages = [
   },
 ]
 
+/** The library is WeBuddhist's own, so its card wears the brand mark in colour. */
+function LibraryMark({ className }: { className?: string }) {
+  return <LogoMark className={cn(className, "size-4 text-primary")} />
+}
+
 export function LibraryCard({ className }: CardProps) {
   return (
     <MockCard
-      icon={BooksIcon}
+      icon={LibraryMark}
       label="Library"
       meta="3 passages"
       className={className}
