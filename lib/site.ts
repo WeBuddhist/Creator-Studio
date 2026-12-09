@@ -1,8 +1,34 @@
 export const site = {
   name: "WeBuddhist Create",
+  /** The address people and reviewers reach it at. Written into the legal
+      pages, which must name it whatever machine renders them. */
+  url: "https://create.webuddhist.com",
   tagline: "From source text to every screen",
   description:
     "A creator studio for Buddhist teachings. Search the WeBuddhist library, write the script, generate the video and publish it everywhere, on one canvas.",
   /** Where the primary call to action leads. The studio itself is not built yet. */
   studioHref: "/studio",
+} as const
+
+/* Who answers for the studio, and the pages that say so. Google and Meta
+   read these pages when they review the studio's apps, and compare the
+   names and addresses here with what their consoles were told: change
+   them in both places together. */
+export const legal = {
+  /** The organisation that runs the studio, as WeBuddhist's own terms name it. */
+  operator: "Dharmaduta Services LLP",
+  address: "Trehan Cottage, H. 112, Ward 3, Khara Danda Road, Dharamshala, Distt. Kangra, Himachal Pradesh 176215, India",
+  /** Whose law the terms are read under. */
+  law: "India",
+  /** Where privacy questions and deletion requests go. Someone must read it. */
+  email: "contact@dharmaduta.in",
+  /** Shown on each page. Change it when the page's meaning changes. */
+  updated: "9 December 2026",
+  /** How long a deletion request may take. YouTube's rules allow seven days. */
+  deletionDays: 7,
+  pages: [
+    { href: "/privacy", label: "Privacy Policy" },
+    { href: "/terms", label: "Terms of Service" },
+    { href: "/data-deletion", label: "Data deletion" },
+  ],
 } as const

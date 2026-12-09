@@ -1,0 +1,110 @@
+import type { Metadata } from "next"
+import Link from "next/link"
+
+import { Contact, ContactEmail, LegalPage, Out } from "@/components/legal/legal-page"
+import { legal, site } from "@/lib/site"
+
+export const metadata: Metadata = {
+  title: `Data deletion · ${site.name}`,
+  description: `How to delete what ${site.name} holds about you, and how to remove its access to your social accounts.`,
+}
+
+/* What you can remove yourself must match what the studio does: deletePost
+   (lib/posts.ts), disconnectAccount (lib/social-accounts.ts). There is no
+   "delete my account" button yet, so that part is a request by email; when
+   one is built, say so here. This is also the address given to Meta as the
+   app's data deletion instructions. */
+export default function DataDeletionPage() {
+  return (
+    <LegalPage
+      title="Data deletion"
+      lead={
+        <>
+          How to delete what {site.name} holds about you, and how to remove its access to your social accounts. Some of
+          it you can do yourself in a moment; the rest we do for you on request.
+        </>
+      }
+    >
+      <h2 id="delete-everything">Delete everything we hold about you</h2>
+      <ol>
+        <li>
+          Write to <ContactEmail subject="Delete my data" /> with the subject “Delete my data”.
+        </li>
+        <li>Send it from the email address you sign in to the studio with, or tell us that address.</li>
+        <li>
+          We delete your information within {legal.deletionDays} days and write back when it is done.
+        </li>
+      </ol>
+      <p>What is deleted:</p>
+      <ul>
+        <li>your studio account: name, email address, profile picture and time zone;</li>
+        <li>every connected social account, with its access keys, name, id and picture;</li>
+        <li>every post, draft and schedule, and the history of each;</li>
+        <li>every image and video you uploaded.</li>
+      </ul>
+      <p>What is not:</p>
+      <ul>
+        <li>
+          <strong>Posts already published on a network.</strong> They belong to your account there. Delete them on the
+          network itself.
+        </li>
+        <li>
+          <strong>Your WeBuddhist sign-in.</strong> It is shared with the WeBuddhist apps and is covered by{" "}
+          <Out href="https://webuddhist.com/privacy-policy">WeBuddhist’s policy</Out>. Deleting your studio data does
+          not close it.
+        </li>
+        <li>Copies in backups, which are overwritten within a short time.</li>
+      </ul>
+
+      <h2 id="yourself">What you can remove yourself</h2>
+
+      <h3>A post and its files</h3>
+      <p>
+        Open the post in Publish and choose Delete. The post, its history and the files only it used are removed at
+        once. A post that is being published at that moment can be deleted as soon as it has finished.
+      </p>
+
+      <h3>A connected social account</h3>
+      <p>
+        Open Publish, then Accounts, and choose Disconnect. The studio deletes that account’s access keys at once and
+        can no longer publish to it. The account’s name stays with the history of posts you sent to it; to remove that
+        too, ask us as described above.
+      </p>
+
+      <h2 id="remove-access">Remove the studio’s access at the network</h2>
+      <p>
+        Disconnecting in the studio deletes our copy of the keys. To withdraw the permission at its source as well, do
+        it in the network’s own settings:
+      </p>
+      <ul>
+        <li>
+          <strong>YouTube (Google):</strong> open{" "}
+          <Out href="https://security.google.com/settings/security/permissions">
+            security.google.com/settings/security/permissions
+          </Out>
+          , choose {site.name}, then remove its access.
+        </li>
+        <li>
+          <strong>LinkedIn:</strong> Settings &amp; Privacy, then Data privacy, then Permitted services. Remove{" "}
+          {site.name}.
+        </li>
+        <li>
+          <strong>Bluesky:</strong> Settings, then Privacy and security, then App passwords. Delete the app password you
+          made for the studio.
+        </li>
+        <li>
+          <strong>Facebook, Instagram and Threads:</strong> in each one’s settings, find the list of connected apps and
+          websites and remove {site.name}.
+        </li>
+      </ul>
+
+      <h2 id="questions">Questions</h2>
+      <p>
+        The <Link href="/privacy">Privacy Policy</Link> says what the studio keeps and why. For anything else, write to
+        us.
+      </p>
+
+      <Contact />
+    </LegalPage>
+  )
+}
