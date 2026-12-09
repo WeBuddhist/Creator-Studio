@@ -16,7 +16,7 @@ import {
 
 /* The studio's own database. It follows the main site's conventions (uuid
    keys, timestamptz, `<table>_<columns>_idx`) but shares no tables with it:
-   the two meet only at Auth0, through `users.auth0_sub`. */
+   the two know the same person by their sign-in, never by a shared row. */
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -25,15 +25,20 @@ const timestamps = {
 
 /* Everyone who has opened the studio. Everything a creator owns here
    (connected accounts, media, posts) hangs off this row and not off the
-   Auth0 `sub`, because one person can arrive with two subs: Google one day,
-   Apple the next. lib/users.ts keeps them on one row by email. */
+   sign-in's own id, which has changed once already (Auth0, then Firebase)
+   and which one person can have two of. lib/users.ts keeps them on one row
+   by email. */
 export const users = pgTable(
   "users",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** Auth0's `sub`, e.g. "google-oauth2|1234". The most recent one used. */
-    auth0Sub: text("auth0_sub").notNull(),
-    /** Lower-cased. Only verified emails get this far (lib/auth0.ts). */
+    /** Firebase Authentication's id for the account. Null only on a row
+        made in the Auth0 days whose owner has not signed in since. */
+    firebaseUid: text("firebase_uid"),
+    /** The id Auth0 gave, kept for rows made before the move to Firebase.
+        Nothing reads it; new rows have none. */
+    auth0Sub: text("auth0_sub"),
+    /** Lower-cased. Only verified emails get this far (lib/session.ts). */
     email: text("email").notNull(),
     name: text("name"),
     picture: text("picture"),
@@ -43,6 +48,7 @@ export const users = pgTable(
     ...timestamps,
   },
   (table) => [
+    uniqueIndex("users_firebase_uid_idx").on(table.firebaseUid),
     uniqueIndex("users_auth0_sub_idx").on(table.auth0Sub),
     uniqueIndex("users_email_idx").on(table.email),
   ],
