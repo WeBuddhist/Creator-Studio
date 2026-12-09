@@ -126,7 +126,7 @@ on the post's page. Each network is one file to fix.
 
 - [x] **Privacy policy**, **terms of service** and **data deletion instructions** are written and linked from the home page footer and the sign-in page: `/privacy`, `/terms`, `/data-deletion`. They name Dharmaduta Services LLP and `contact@dharmaduta.in` (both set in `lib/site.ts`). A test (`app/(legal)/legal.test.tsx`) keeps the sentences and links Google requires.
 - [ ] Have whoever answers for the organisation read the three pages. They were written to match what the studio does, not by a lawyer.
-- [ ] Make sure someone reads `contact@dharmaduta.in`. The deletion page promises a request is done within 7 days (YouTube's limit). There is no "delete my account" button or script yet: have Claude build one before the first request arrives.
+- [ ] Make sure someone reads `contact@dharmaduta.in`. The deletion page promises a request is done within 7 days (YouTube's limit). The steps are in [docs/operations.md](docs/operations.md), "Deleting someone's data": `npm run user:delete -- their@address`.
 - [ ] Meta: submit app review for each permission, with a screen recording per permission (connect, write, publish, show the post). Needs Business Verification done and a real API call with each permission in the last 30 days.
 - [ ] As each review passes, remove that network from `PUBLISH_TESTER_NETWORKS` on Render.
 
@@ -136,7 +136,7 @@ Google checks the live site, so `localhost` cannot be submitted.
 
 - [ ] Search Console (`search.google.com/search-console`), signed in as the account that owns the Cloud project: add `webuddhist.com` as a **Domain** property and verify it with the DNS record. If someone already verified it, have them add this account as an owner.
 - [ ] Google Auth Platform, **Branding**: logo (square, 120 px), home page `https://create.webuddhist.com`, privacy policy `https://create.webuddhist.com/privacy`, terms `https://create.webuddhist.com/terms`, authorised domain `webuddhist.com`.
-- [ ] **Clients**: a second web client `WeBuddhist Create production` with redirect URI `https://create.webuddhist.com/api/connect/youtube/callback`. Its ID and secret go on Render as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- [x] **Clients**: nothing to do. There is one environment and one client, and its redirect URI for `https://create.webuddhist.com` is already registered.
 - [ ] **Audience**: **Publish app**. From then the seven-day expiry stops; until verification passes, Google shows the "not verified" warning and allows 100 accounts in total.
 - [ ] Record the demo video on the live site, in English: sign in, Connect YouTube, the whole Google consent screen with the address bar visible (it must show the client ID), then publish a video and show it in YouTube Studio. Upload it to YouTube as unlisted.
 - [ ] **Data Access**: write why each scope is needed and paste the video link. Then **Verification Centre**, submit. Google replies by email, often with questions; answer quickly.
