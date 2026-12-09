@@ -59,6 +59,7 @@ const target = (over: Partial<PostView["targets"][number]>): PostView["targets"]
   accountId: "a",
   accountName: "Tenzin",
   accountHandle: "tenzin.bsky.social",
+  accountConnected: true,
   status: "published",
   bodyOverride: null,
   options: {},

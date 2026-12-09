@@ -149,8 +149,8 @@ function AccountRow({ account, network }: { account: AccountView; network: Conne
               <AlertDialogHeader>
                 <AlertDialogTitle>Disconnect {account.displayName}?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {getRules(account.network)?.deletesOnDisconnect
-                    ? `The studio forgets this account and deletes the posts that were published or scheduled only to it. Drafts stay, and so does everything already on ${networkName(account.network)}. This cannot be undone.`
+                  {getRules(account.network)?.forgetsOnDisconnect
+                    ? `The studio forgets this account: its sign-in, its name and the links to what it published there. Published posts stay in the studio, shown as disconnected. Drafts and scheduled posts going only to this account are deleted; those also going elsewhere stay, without it. Everything already on ${networkName(account.network)} stays.`
                     : "The studio forgets this account's sign-in. Posts scheduled for it will not go out to it. Posts already published stay where they are."}
                 </AlertDialogDescription>
               </AlertDialogHeader>

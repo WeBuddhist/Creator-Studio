@@ -123,8 +123,8 @@ describe("a connected account", () => {
     expect((await row(first)).status).toBe("active")
   })
 
-  it("is deleted when it is a YouTube channel, and Google is told the access is over", async () => {
-    const id = await saveConnectedAccount(db(), userId, "youtube", { ...connected(), externalId: "UC123", meta: {} })
+  it("is forgotten, name and all, when it is a YouTube channel, and Google is told the access is over", async () => {
+    const id = await saveConnectedAccount(db(), userId, "youtube", { ...connected(), externalId: "UC123", meta: { uploads: "UU123" } })
     const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
     const seen = stubFetch([["POST https://oauth2.googleapis.com/revoke", new Response(null, { status: 200 })]])
     await disconnectAccount(db(), other.id, id)
@@ -133,18 +133,37 @@ describe("a connected account", () => {
 
     await disconnectAccount(db(), userId, id)
     expect(String(seen[0].body)).toBe("token=refresh-1")
-    expect(await row(id)).toBeUndefined()
+    const left = await row(id)
+    expect(left).toMatchObject({
+      status: "disconnected",
+      displayName: "Disconnected YouTube account",
+      accessTokenEnc: null,
+      refreshTokenEnc: null,
+      handle: null,
+      avatarUrl: null,
+      profileUrl: null,
+      scopes: null,
+      meta: {},
+    })
+    // Nothing YouTube said about the channel is left in the row.
+    expect(JSON.stringify(left)).not.toMatch(/tenzin|UC123|UU123/i)
+    expect(await listAccounts(db(), userId)).toEqual([])
+
+    // Disconnecting it twice asks nothing more of Google.
+    await disconnectAccount(db(), userId, id)
+    expect(seen).toHaveLength(1)
     // Connecting the channel again starts afresh.
     const again = await saveConnectedAccount(db(), userId, "youtube", { ...connected(), externalId: "UC123", meta: {} })
     expect(again).not.toBe(id)
+    expect((await row(id)).status).toBe("disconnected")
   })
 
-  it("is deleted all the same when Google cannot be told", async () => {
+  it("is forgotten all the same when Google cannot be told", async () => {
     const id = await saveConnectedAccount(db(), userId, "youtube", { ...connected(), externalId: "UC123", meta: {} })
     stubFetch([["oauth2.googleapis.com/revoke", new Response(null, { status: 503 })]])
     const logged = vi.spyOn(console, "error").mockImplementation(() => {})
     await disconnectAccount(db(), userId, id)
-    expect(await row(id)).toBeUndefined()
+    expect(await row(id)).toMatchObject({ status: "disconnected", refreshTokenEnc: null, displayName: "Disconnected YouTube account" })
     expect(logged).toHaveBeenCalled()
   })
 })
@@ -230,7 +249,7 @@ describe("the worker and a real network's sign-in", () => {
       status: "published",
       targets: [{ status: "published", accountName: "Tenzin", externalUrl: "https://bsky.app/profile/tenzin.bsky.social/post/3k1" }],
     })
-    expect(after?.targets).toEqual(before?.targets)
+    expect(after?.targets).toEqual(before?.targets.map((target) => ({ ...target, accountConnected: false })))
   })
 
   it("fails the post and marks the account when the network turns the token down", async () => {

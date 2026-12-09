@@ -92,31 +92,35 @@ export async function saveConnectedAccount(db: Db, userId: string, network: stri
   })
 }
 
-/* Disconnects an account, as far as this table goes. Its tokens always go.
-   What else goes depends on the network (NetworkRules.deletesOnDisconnect):
+/* Disconnects an account, as far as this table goes. Its tokens always go,
+   and the row always stays, marked `disconnected`, because the creator's
+   old posts point at it. What else goes depends on the network
+   (NetworkRules.forgetsOnDisconnect):
 
-   - YouTube: the row is deleted, and with it everything the network told
-     the studio about the account. `dropPosts` runs first, once the row is
-     locked, for the caller to remove what points at it (disconnectAccount
-     in lib/posts.ts, the only caller). YouTube's developer policies
-     require this when a creator withdraws access (III.D.2.3).
-   - Every other network: the row stays as it was, name and all, marked
-     `disconnected`, because the creator's old posts point at it;
+   - YouTube: everything the network told the studio about the account
+     (its id there, name, handle, picture, link, permissions), so the row
+     is left nameless and connecting the same channel again starts a new
+     one. `unlinkPosts` then runs, for the caller to deal with the posts
+     that name the account (disconnectAccount in lib/posts.ts, the only
+     caller). YouTube's developer policies require
+     this when a creator withdraws access (III.D.2.3).
+   - Every other network: nothing more. The row keeps its name, and
      connecting the same account again renews it (saveConnectedAccount).
 
    What comes back tells the network that the studio's access is over,
    where it has a call for that; call it once the transaction has
-   committed. Null when this is not the creator's account. */
+   committed. Null when there was nothing to do: not this creator's
+   account, or already disconnected. */
 export async function forgetAccount(
   tx: Tx,
   userId: string,
   accountId: string,
-  dropPosts: () => Promise<void>,
+  unlinkPosts: () => Promise<void>,
 ): Promise<(() => Promise<void>) | null> {
   const [account] = await tx
     .select()
     .from(socialAccounts)
-    .where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.userId, userId)))
+    .where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.userId, userId), ne(socialAccounts.status, "disconnected")))
     .for("update")
   if (!account) return null
 
@@ -128,24 +132,34 @@ export async function forgetAccount(
     }
   }
   const tokens = { accessToken: opened(account.accessTokenEnc), refreshToken: opened(account.refreshTokenEnc) }
+  const rules = getRules(account.network)
+  const forgets = rules?.forgetsOnDisconnect === true
 
-  if (getRules(account.network)?.deletesOnDisconnect) {
-    await dropPosts()
-    await tx.delete(socialAccounts).where(eq(socialAccounts.id, account.id))
-  } else {
-    await tx
-      .update(socialAccounts)
-      .set({
-        status: "disconnected",
-        statusReason: null,
-        accessTokenEnc: null,
-        refreshTokenEnc: null,
-        accessTokenExpiresAt: null,
-        refreshTokenExpiresAt: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(socialAccounts.id, account.id))
-  }
+  await tx
+    .update(socialAccounts)
+    .set({
+      status: "disconnected",
+      statusReason: null,
+      accessTokenEnc: null,
+      refreshTokenEnc: null,
+      accessTokenExpiresAt: null,
+      refreshTokenExpiresAt: null,
+      updatedAt: new Date(),
+      ...(forgets
+        ? {
+            // This column must hold something, unique among the creator's accounts.
+            externalId: `disconnected:${account.id}`,
+            displayName: `Disconnected ${rules.name} account`,
+            handle: null,
+            avatarUrl: null,
+            profileUrl: null,
+            scopes: null,
+            meta: {},
+          }
+        : {}),
+    })
+    .where(eq(socialAccounts.id, account.id))
+  if (forgets) await unlinkPosts()
 
   return async () => {
     try {

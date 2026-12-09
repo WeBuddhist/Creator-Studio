@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { db } from "@/lib/db"
 import { mediaAssets, postMedia, users } from "@/lib/db/schema"
 import { cleanUpMedia, completeUpload, createUpload, deleteAsset, partUrls } from "@/lib/media"
-import { createDraft, deletePost, disconnectAccount, publishNow, saveDraft } from "@/lib/posts"
+import { createDraft, deletePost, disconnectAccount, saveDraft } from "@/lib/posts"
 import { listAccounts } from "@/lib/social-accounts"
 import { resetStorage } from "@/lib/storage"
 import { findOrCreateUser } from "@/lib/users"
@@ -142,23 +142,23 @@ describe("keeping the bucket tidy", () => {
     expect(s3.objects.size).toBe(0)
   })
 
-  it("takes the files of the posts that go with a disconnected account, except one another post still uses", async () => {
+  it("takes the files of an unsent post that goes with a disconnected account, except one another post still uses", async () => {
     await ensureSandboxAccounts(db(), userId)
     const [account] = await listAccounts(db(), userId)
     const own = await ready()
     const shared = await ready("shared.png")
     const media = (ids: string[], accountIds: string[]) => ({ body: "Hello", accountIds, media: ids.map((id) => ({ id, altText: null })), overrides: {}, options: {} })
-    const sent = await createDraft(db(), userId)
-    await publishNow(db(), userId, sent, media([own, shared], [account.id]))
-    const draft = await createDraft(db(), userId)
-    await saveDraft(db(), userId, draft, media([shared], []))
+    const onlyThere = await createDraft(db(), userId)
+    await saveDraft(db(), userId, onlyThere, media([own, shared], [account.id]))
+    const nowhere = await createDraft(db(), userId)
+    await saveDraft(db(), userId, nowhere, media([shared], []))
 
-    // As on YouTube, where disconnecting deletes; the pretend network stands in for it.
-    sandboxRules.deletesOnDisconnect = true
+    // As on YouTube; the pretend network stands in for it.
+    sandboxRules.forgetsOnDisconnect = true
     try {
       await disconnectAccount(db(), userId, account.id)
     } finally {
-      delete sandboxRules.deletesOnDisconnect
+      delete sandboxRules.forgetsOnDisconnect
     }
     expect(await db().select({ id: mediaAssets.id }).from(mediaAssets)).toEqual([{ id: shared }])
     expect([...s3.objects.keys()]).toEqual([expect.stringContaining(shared)])

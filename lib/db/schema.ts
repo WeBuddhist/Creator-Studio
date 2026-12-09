@@ -58,8 +58,8 @@ export const users = pgTable(
    `needs_reauth` has a token the network no longer accepts and waits for
    the creator to connect it again; `disconnected` was removed by the
    creator: its tokens are wiped and the row stays, because old posts
-   point at it. A YouTube channel is not kept like that: disconnecting
-   deletes its row and its posts (forgetAccount). */
+   point at it. A YouTube channel's row is left nameless as well: what
+   YouTube said about it goes too (forgetAccount). */
 export const socialAccountStatus = pgEnum("social_account_status", ["active", "needs_reauth", "disconnected"])
 
 export const socialAccounts = pgTable(

@@ -1,11 +1,12 @@
 import "server-only"
-import { and, asc, desc, eq, gte, inArray, lt, ne, notExists, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, lt, notExists, or, sql } from "drizzle-orm"
 
 import type { Db, Tx } from "@/lib/db"
 import {
   mediaAssets,
   postMedia,
   posts,
+  postTargetEvents,
   postTargets,
   socialAccounts,
   type MediaAssetRow,
@@ -30,6 +31,8 @@ export type TargetView = {
   accountId: string
   accountName: string
   accountHandle: string | null
+  /** False once the creator has disconnected the account. */
+  accountConnected: boolean
   status: PostTargetStatus
   /** This network's own text, when it differs from the post's. */
   bodyOverride: string | null
@@ -87,7 +90,12 @@ async function loadViews(db: Db, rows: (typeof posts.$inferSelect)[]): Promise<P
   const ids = rows.map((row) => row.id)
   const [targets, media] = await Promise.all([
     db
-      .select({ target: postTargets, accountName: socialAccounts.displayName, accountHandle: socialAccounts.handle })
+      .select({
+        target: postTargets,
+        accountName: socialAccounts.displayName,
+        accountHandle: socialAccounts.handle,
+        accountStatus: socialAccounts.status,
+      })
       .from(postTargets)
       .innerJoin(socialAccounts, eq(socialAccounts.id, postTargets.socialAccountId))
       .where(inArray(postTargets.postId, ids))
@@ -112,12 +120,13 @@ async function loadViews(db: Db, rows: (typeof posts.$inferSelect)[]): Promise<P
         publishedAt: row.publishedAt?.toISOString() ?? null,
         updatedAt: new Date(lastChange).toISOString(),
         media: await Promise.all(media.filter((item) => item.postId === row.id).map((item) => toView(item.asset, item.altText))),
-        targets: own.map(({ target, accountName, accountHandle }) => ({
+        targets: own.map(({ target, accountName, accountHandle, accountStatus }) => ({
           id: target.id,
           network: target.network,
           accountId: target.socialAccountId,
           accountName,
           accountHandle,
+          accountConnected: accountStatus !== "disconnected",
           status: target.status,
           bodyOverride: target.bodyOverride,
           options: target.options,
@@ -408,41 +417,61 @@ export async function deletePost(db: Db, userId: string, postId: string) {
 
 /* Disconnects an account. On most networks that only forgets its sign-in
    (forgetAccount), and its posts stay as they are. On a network whose
-   rules ask for more (YouTube; NetworkRules.deletesOnDisconnect) the
-   account is deleted, and here what was sent to it: its part of every post
-   goes, and a post that was published or scheduled to no other account
-   goes with it, files and all. A draft stays, without the account, because
-   it is unsent work that can go somewhere else. Then the network is told
-   the studio's access is over, where it has a call for that.
+   rules ask for more (YouTube; NetworkRules.forgetsOnDisconnect) the
+   studio also forgets what the network said about the account, and here
+   deals with the posts that name it:
 
-   Nothing changes on the network: what was published there stays there.
-   The worker copes with a target that vanishes under it (runTarget writes
-   a result only to a target it still finds). */
-export async function disconnectAccount(db: Db, userId: string, accountId: string, now = new Date()) {
+   - A post not yet sent (a draft, or scheduled) loses the account. If
+     that leaves it going nowhere it is deleted, files and all; if it also
+     goes to other accounts it stays, for them.
+   - Any other post stays, with the record of how it went, and shows the
+     account as disconnected. It loses only what the network said about
+     it: the id and link of what was published, and the handle of an
+     upload still in progress.
+
+   Then the network is told the studio's access is over, where it has a
+   call for that. Nothing changes on the network: what was published
+   there stays there. */
+export async function disconnectAccount(db: Db, userId: string, accountId: string) {
   let files: string[] = []
   const revoke = await db.transaction((tx) =>
     forgetAccount(tx, userId, accountId, async () => {
-      const sent = await tx.delete(postTargets).where(eq(postTargets.socialAccountId, accountId)).returning({ postId: postTargets.postId })
-      const touched = [...new Set(sent.map((target) => target.postId))]
-      if (touched.length === 0) return
-      const emptied = await tx
+      const here = eq(postTargets.socialAccountId, accountId)
+      // Locked, so the worker cannot start a scheduled one meanwhile.
+      const unsent = await tx
         .select({ id: posts.id })
         .from(posts)
         .where(
           and(
-            inArray(posts.id, touched),
-            ne(posts.status, "draft"),
-            notExists(tx.select({ one: sql`1` }).from(postTargets).where(eq(postTargets.postId, posts.id))),
+            inArray(posts.status, ["draft", "scheduled"]),
+            inArray(posts.id, tx.select({ id: postTargets.postId }).from(postTargets).where(here)),
           ),
         )
         .for("update")
-      const gone = emptied.map((post) => post.id)
-      if (gone.length > 0) {
-        files = (await tx.select({ id: postMedia.mediaAssetId }).from(postMedia).where(inArray(postMedia.postId, gone))).map((file) => file.id)
-        await tx.delete(posts).where(inArray(posts.id, gone))
+      const unsentIds = unsent.map((post) => post.id)
+      if (unsentIds.length > 0) {
+        await tx.delete(postTargets).where(and(here, inArray(postTargets.postId, unsentIds)))
+        const emptied = await tx
+          .select({ id: posts.id })
+          .from(posts)
+          .where(
+            and(
+              inArray(posts.id, unsentIds),
+              notExists(tx.select({ one: sql`1` }).from(postTargets).where(eq(postTargets.postId, posts.id))),
+            ),
+          )
+        const gone = emptied.map((post) => post.id)
+        if (gone.length > 0) {
+          files = (await tx.select({ id: postMedia.mediaAssetId }).from(postMedia).where(inArray(postMedia.postId, gone))).map((file) => file.id)
+          await tx.delete(posts).where(inArray(posts.id, gone))
+        }
       }
-      // A post that also went elsewhere is judged again by what is left.
-      for (const id of touched) if (!gone.includes(id)) await settlePost(tx, id, now)
+
+      await tx
+        .update(postTargetEvents)
+        .set({ detail: sql`${postTargetEvents.detail} - 'externalPostId'` })
+        .where(inArray(postTargetEvents.postTargetId, tx.select({ id: postTargets.id }).from(postTargets).where(here)))
+      await tx.update(postTargets).set({ externalPostId: null, externalUrl: null, remoteHandle: null }).where(here)
     }),
   )
   // As in deletePost: only the files no other post uses leave the bucket.

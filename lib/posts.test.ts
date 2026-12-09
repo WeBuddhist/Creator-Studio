@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { db } from "@/lib/db"
-import { mediaAssets, postTargets, socialAccounts, users } from "@/lib/db/schema"
+import { mediaAssets, postTargetEvents, postTargets, socialAccounts, users } from "@/lib/db/schema"
 import {
   createDraft,
   disconnectAccount,
@@ -187,16 +187,16 @@ describe("settling a post whose outcome nobody knows", () => {
   })
 })
 
-describe("disconnecting an account on a network that has the studio delete what it holds", () => {
+describe("disconnecting an account on a network that has the studio forget what it was told", () => {
   // YouTube is the one such network; the pretend one stands in for it here.
   beforeEach(() => {
-    sandboxRules.deletesOnDisconnect = true
+    sandboxRules.forgetsOnDisconnect = true
   })
   afterEach(() => {
-    delete sandboxRules.deletesOnDisconnect
+    delete sandboxRules.forgetsOnDisconnect
   })
 
-  it("takes the posts published or scheduled only to it, and leaves a draft and what also went elsewhere", async () => {
+  it("keeps what was sent, shown as disconnected, and takes the account off what was not, deleting a post left going nowhere", async () => {
     const [gone, kept] = accountIds
     const make = async (how: "publish" | "schedule" | "draft", accounts: string[]) => {
       const postId = await createDraft(db(), userId)
@@ -210,40 +210,57 @@ describe("disconnecting an account on a network that has the studio delete what 
     const unsent = await make("draft", [gone])
     const publishedToBoth = await make("publish", [gone, kept])
     const scheduledToBoth = await make("schedule", [gone, kept])
-    const elsewhere = await make("publish", [kept])
+    const unsentToBoth = await make("draft", [gone, kept])
+    const elsewhere = await make("schedule", [kept])
     await runDueWork(db(), () => now)
+    expect((await db().select().from(postTargets).where(eq(postTargets.postId, published)))[0].externalPostId).toMatch(/^sandbox-/)
 
-    await disconnectAccount(db(), userId, gone, now)
-    expect(await getPost(db(), userId, published)).toBeNull()
+    await disconnectAccount(db(), userId, gone)
+    // Sent: kept, and the account shows as disconnected.
+    const there = { accountName: "Disconnected Sandbox account", accountHandle: null, accountConnected: false, externalUrl: null }
+    const stays = { accountName: "Sandbox Two", accountConnected: true }
+    expect(await getPost(db(), userId, published)).toMatchObject({ status: "published", body: "Hello", targets: [{ ...there, status: "published" }] })
+    expect(await getPost(db(), userId, publishedToBoth)).toMatchObject({
+      status: "published",
+      targets: [{ ...there, status: "published" }, { ...stays, status: "published" }],
+    })
+    // Not sent, and going only there: deleted.
     expect(await getPost(db(), userId, scheduled)).toBeNull()
-    expect(await getPost(db(), userId, unsent)).toMatchObject({ status: "draft", body: "Hello", targets: [] })
-    expect(await getPost(db(), userId, publishedToBoth)).toMatchObject({ status: "published", targets: [{ accountName: "Sandbox Two", status: "published" }] })
-    expect(await getPost(db(), userId, scheduledToBoth)).toMatchObject({ status: "scheduled", targets: [{ accountName: "Sandbox Two", status: "pending" }] })
-    expect(await getPost(db(), userId, elsewhere)).toMatchObject({ status: "published", targets: [{ status: "published" }] })
+    expect(await getPost(db(), userId, unsent)).toBeNull()
+    // Not sent, and also going elsewhere: kept, without the account.
+    expect((await getPost(db(), userId, scheduledToBoth))?.targets).toMatchObject([{ ...stays, status: "pending" }])
+    expect((await getPost(db(), userId, unsentToBoth))?.targets).toMatchObject([{ ...stays, status: "pending" }])
+    expect(await getPost(db(), userId, scheduledToBoth)).toMatchObject({ status: "scheduled", body: "Hello" })
+    expect(await getPost(db(), userId, unsentToBoth)).toMatchObject({ status: "draft", body: "Hello" })
+    expect((await getPost(db(), userId, elsewhere))?.targets).toHaveLength(1)
 
-    expect(await db().select().from(postTargets).where(eq(postTargets.socialAccountId, gone))).toEqual([])
+    // Nothing the network said about the account or its posts is left.
+    const [account] = await db().select().from(socialAccounts).where(eq(socialAccounts.id, gone))
+    expect(account).toMatchObject({ status: "disconnected", handle: null, avatarUrl: null, profileUrl: null, meta: {} })
+    expect(account.externalId).not.toMatch(/^sandbox-/)
+    const sent = await db().select().from(postTargets).where(eq(postTargets.socialAccountId, gone))
+    expect(sent.map((target) => target.postId).sort()).toEqual([published, publishedToBoth].sort())
+    for (const target of sent) expect(target).toMatchObject({ externalPostId: null, externalUrl: null, remoteHandle: null })
+    const history = await db().select().from(postTargetEvents).where(inArray(postTargetEvents.postTargetId, sent.map((target) => target.id)))
+    expect(history.length).toBeGreaterThan(0)
+    expect(JSON.stringify(history)).not.toMatch(/externalPostId/)
+    // The other account's link to the same post is untouched.
+    const [other] = await db().select().from(postTargets).where(and(eq(postTargets.postId, publishedToBoth), eq(postTargets.socialAccountId, kept)))
+    expect(other.externalPostId).toMatch(/^sandbox-/)
+
     expect((await listAccounts(db(), userId)).map((account) => account.id)).toEqual([kept])
-    // The post still scheduled goes out to the account that is left.
-    expect(await runDueWork(db(), () => later(30))).toMatchObject({ released: 1, ran: 1 })
+    // The posts still scheduled go out to the account that is left.
+    expect(await runDueWork(db(), () => later(30))).toMatchObject({ released: 2, ran: 2 })
     expect((await getPost(db(), userId, scheduledToBoth))?.status).toBe("published")
-  })
-
-  it("judges a post again by the accounts that are left", async () => {
-    const postId = await createDraft(db(), userId)
-    await publishNow(db(), userId, postId, draft({ body: "Half [partial]" }), now)
-    await runDueWork(db(), () => now)
-    expect((await getPost(db(), userId, postId))?.status).toBe("partial")
-
-    await disconnectAccount(db(), userId, accountIds[1], now)
-    expect(await getPost(db(), userId, postId)).toMatchObject({ status: "published", targets: [{ status: "published" }] })
   })
 
   it("touches nothing of another creator's", async () => {
     const postId = await createDraft(db(), userId)
     await publishNow(db(), userId, postId, draft({ accountIds: [accountIds[0]] }), now)
+    await runDueWork(db(), () => now)
     const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
-    await disconnectAccount(db(), other.id, accountIds[0], now)
-    expect((await getPost(db(), userId, postId))?.targets).toHaveLength(1)
+    await disconnectAccount(db(), other.id, accountIds[0])
+    expect((await getPost(db(), userId, postId))?.targets).toMatchObject([{ accountName: "Sandbox One", accountConnected: true }])
     expect(await listAccounts(db(), userId)).toHaveLength(2)
   })
 })
@@ -258,8 +275,9 @@ describe("disconnecting an account on any other network", () => {
     await schedulePost(db(), userId, scheduled, draft({ accountIds: [gone] }), when(30), now)
     const before = [await getPost(db(), userId, published), await getPost(db(), userId, scheduled)]
 
-    await disconnectAccount(db(), userId, gone, now)
-    expect([await getPost(db(), userId, published), await getPost(db(), userId, scheduled)]).toEqual(before)
+    await disconnectAccount(db(), userId, gone)
+    const gray = (post: Awaited<ReturnType<typeof getPost>>) => ({ ...post, targets: post?.targets.map((target) => ({ ...target, accountConnected: false })) })
+    expect([await getPost(db(), userId, published), await getPost(db(), userId, scheduled)]).toEqual(before.map(gray))
     expect(before[0]).toMatchObject({ status: "published", targets: [{ accountName: "Sandbox One" }] })
     expect((await listAccounts(db(), userId)).map((account) => account.id)).toEqual([accountIds[1]])
     expect(await db().select({ status: socialAccounts.status }).from(socialAccounts).where(eq(socialAccounts.id, gone))).toEqual([{ status: "disconnected" }])
