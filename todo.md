@@ -124,7 +124,9 @@ on the post's page. Each network is one file to fix.
 
 ### Reviews (people outside the team cannot use these networks until they pass)
 
-- [ ] Write and publish a **privacy policy**, **terms of service** and **data deletion instructions** for the studio, linked from its public home page. Both Google and Meta ask for them. For YouTube the policy must say the studio uses YouTube API Services, link to Google's privacy policy, and say how to remove the studio's access in the Google account; the terms must say users agree to YouTube's Terms of Service.
+- [x] **Privacy policy**, **terms of service** and **data deletion instructions** are written and linked from the home page footer and the sign-in page: `/privacy`, `/terms`, `/data-deletion`. They name Dharmaduta Services LLP and `contact@dharmaduta.in` (both set in `lib/site.ts`). A test (`app/(legal)/legal.test.tsx`) keeps the sentences and links Google requires.
+- [ ] Have whoever answers for the organisation read the three pages. They were written to match what the studio does, not by a lawyer.
+- [ ] Make sure someone reads `contact@dharmaduta.in`. The deletion page promises a request is done within 7 days (YouTube's limit). There is no "delete my account" button or script yet: have Claude build one before the first request arrives.
 - [ ] Meta: submit app review for each permission, with a screen recording per permission (connect, write, publish, show the post). Needs Business Verification done and a real API call with each permission in the last 30 days.
 - [ ] As each review passes, remove that network from `PUBLISH_TESTER_NETWORKS` on Render.
 
@@ -133,7 +135,7 @@ on the post's page. Each network is one file to fix.
 Google checks the live site, so `localhost` cannot be submitted.
 
 - [ ] Search Console (`search.google.com/search-console`), signed in as the account that owns the Cloud project: add `webuddhist.com` as a **Domain** property and verify it with the DNS record. If someone already verified it, have them add this account as an owner.
-- [ ] Google Auth Platform, **Branding**: logo (square, 120 px), home page `https://create.webuddhist.com`, privacy policy and terms links, authorised domain `webuddhist.com`.
+- [ ] Google Auth Platform, **Branding**: logo (square, 120 px), home page `https://create.webuddhist.com`, privacy policy `https://create.webuddhist.com/privacy`, terms `https://create.webuddhist.com/terms`, authorised domain `webuddhist.com`.
 - [ ] **Clients**: a second web client `WeBuddhist Create production` with redirect URI `https://create.webuddhist.com/api/connect/youtube/callback`. Its ID and secret go on Render as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 - [ ] **Audience**: **Publish app**. From then the seven-day expiry stops; until verification passes, Google shows the "not verified" warning and allows 100 accounts in total.
 - [ ] Record the demo video on the live site, in English: sign in, Connect YouTube, the whole Google consent screen with the address bar visible (it must show the client ID), then publish a video and show it in YouTube Studio. Upload it to YouTube as unlisted.
