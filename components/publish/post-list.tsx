@@ -31,7 +31,10 @@ export function PostList({ posts, workerOn }: { posts: PostView[]; workerOn: boo
    row each of those two drops to a line of its own, still on that edge. */
 function PostListRow({ post: initial, workerOn }: { post: PostView; workerOn: boolean }) {
   const { post } = usePostStatus(initial, workerOn)
-  const text = post.body.trim()
+  // A post with a title (a YouTube video) is known by it; its text is the description under it.
+  const titled = post.targets.find((target) => titleOf(target) !== "")
+  const title = titled ? titleOf(titled) : ""
+  const text = post.body.trim() || titled?.bodyOverride?.trim() || ""
   const settled = post.status !== "draft" && post.status !== "scheduled"
   return (
     <li className="border-b last:border-b-0">
@@ -43,9 +46,16 @@ function PostListRow({ post: initial, workerOn }: { post: PostView; workerOn: bo
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           {/* The text keeps a readable width: where the status would squeeze it, the status takes the next line. */}
           <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-            <p className={cn("min-w-0 flex-1 basis-32 text-sm", text ? "line-clamp-2" : "text-muted-foreground")}>
-              {text || (post.media.length > 0 ? "No text" : "Empty draft")}
-            </p>
+            {title ? (
+              <div className="flex min-w-0 flex-1 basis-32 flex-col gap-0.5">
+                <p className="line-clamp-2 text-sm font-medium">{title}</p>
+                {text ? <p className="line-clamp-1 text-sm text-muted-foreground">{text}</p> : null}
+              </div>
+            ) : (
+              <p className={cn("min-w-0 flex-1 basis-32 text-sm", text ? "line-clamp-2" : "text-muted-foreground")}>
+                {text || (post.media.length > 0 ? "No text" : "Empty draft")}
+              </p>
+            )}
             <span className="ms-auto flex">
               <PostStatusBadge status={post.status} />
             </span>
@@ -80,6 +90,11 @@ function PostListRow({ post: initial, workerOn }: { post: PostView; workerOn: bo
       </Link>
     </li>
   )
+}
+
+/** The title a post was given for a network that has one (NetworkRules.options), or nothing. */
+function titleOf(target: TargetView) {
+  return typeof target.options.title === "string" ? target.options.title.trim() : ""
 }
 
 /* Where a post goes: a cell with the network's mark and name, not the

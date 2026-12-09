@@ -191,13 +191,18 @@ describe("the publisher's screens render", () => {
             targets: [target({}), target({ id: "t2", network: "youtube", accountName: "Disconnected YouTube account", accountConnected: false })],
           }),
           post({ id: "p3", body: "", media: [video], status: "scheduled", scheduledAt: "2026-12-09T03:30:00.000Z" }),
+          post({ id: "p4", body: "Recorded at the centre", media: [video], status: "published", targets: [target({ id: "t3", network: "youtube", options: { title: "A talk on patience" } })] }),
+          post({ id: "p5", body: "", media: [video], status: "published", targets: [target({ id: "t4", network: "youtube", options: { title: "Only a title" } })] }),
         ]}
       />,
     )
     expect(html).toContain("A verse for today")
     expect(html).toContain("Empty draft")
-    expect(html).toContain("No text")
+    expect(html.match(/No text/g)).toHaveLength(1)
     expect(html).toContain("Goes out")
+    // A video is known by its title, with its description under it; a title alone is not "No text".
+    expect(html.indexOf("A talk on patience")).toBeLessThan(html.indexOf("Recorded at the centre"))
+    expect(html).toContain("Only a title")
     // Where it went is a cell with the network's mark and name, not the account's; greyed once the account is disconnected.
     expect(html).toContain('title="Bluesky: Published"')
     expect(html).toContain('title="YouTube (disconnected): Published"')
