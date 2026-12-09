@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { FooterGlobe } from "@/components/home/footer-globe"
 import { Logo } from "@/components/home/logo"
+import { walkers, type Walker } from "@/components/home/procession"
 import { legal, site } from "@/lib/site"
 import buddha from "@/public/footer/buddha.svg"
 import filmmaker from "@/public/footer/filmmaker.svg"
@@ -13,31 +14,15 @@ import podcaster from "@/public/footer/podcaster.svg"
 import ringLight from "@/public/footer/ring-light.svg"
 import snowLion from "@/public/footer/snow-lion.svg"
 
-/**
- * The procession, front to back: the Buddha, then the people who carry the
- * teachings on, each with the tool they make things with, and the studio's
- * snow lion bringing up the rear.
- *
- * `at` is where each one stands on the globe, in degrees from its top, and
- * `size` is its height as a share of the standard figure. `sink` is the empty
- * margin under the drawing in its file, as a share of the picture's height, so
- * that feet and paws meet the ground. `delay` staggers the steps so the line
- * does not march in unison.
- */
-const walkers: {
-  src: StaticImageData
-  at: number
-  size: number
-  sink: number
-  delay: number
-}[] = [
-  { src: snowLion, at: -13.2, size: 0.86, sink: 0.14, delay: -0.3 },
-  { src: podcaster, at: -8.4, size: 1, sink: 0.08, delay: -0.75 },
-  { src: ringLight, at: -3.6, size: 1.04, sink: 0.08, delay: -0.15 },
-  { src: filmmaker, at: 1.3, size: 1, sink: 0.08, delay: -0.6 },
-  { src: monk, at: 6.2, size: 1.04, sink: 0.08, delay: -0.4 },
-  { src: buddha, at: 12.4, size: 1.3, sink: 0.075, delay: 0 },
-]
+/* The walkers' drawings, by name (components/home/procession.ts). */
+const art: Record<Walker["name"], StaticImageData> = {
+  "snow-lion": snowLion,
+  podcaster,
+  "ring-light": ringLight,
+  filmmaker,
+  monk,
+  buddha,
+}
 
 /* The legal pages are here by name because Google's review looks for the
    privacy policy on the home page. */
@@ -83,14 +68,14 @@ export function Footer() {
         <div className="absolute top-[calc(var(--limb)+var(--r))] left-1/2 size-0">
           {walkers.map((walker) => (
             <div
-              key={walker.src.src}
+              key={walker.name}
               className="absolute top-0 left-0 size-0"
               style={{
                 transform: `rotate(${walker.at}deg) translateY(calc(var(--r) * -1))`,
               }}
             >
               <Image
-                src={walker.src}
+                src={art[walker.name]}
                 alt=""
                 draggable={false}
                 className="absolute bottom-(--sink) left-0 size-(--size) max-w-none origin-[50%_90%] -translate-x-1/2 motion-safe:animate-walk"
