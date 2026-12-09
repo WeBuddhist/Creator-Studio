@@ -198,11 +198,13 @@ describe("the publisher's screens render", () => {
     expect(html).toContain("Empty draft")
     expect(html).toContain("No text")
     expect(html).toContain("Goes out")
-    // Where it went is the network's mark, not the account's name; greyed once the account is disconnected.
-    expect(html).toContain("Bluesky: Published")
-    expect(html).toContain("YouTube (disconnected): Published")
+    // Where it went is a cell with the network's mark and name, not the account's; greyed once the account is disconnected.
+    expect(html).toContain('title="Bluesky: Published"')
+    expect(html).toContain('title="YouTube (disconnected): Published"')
+    expect(html).toMatch(/<\/svg>YouTube<span class="sr-only"> \(disconnected\): Published<\/span>/)
     expect(html).not.toContain("Tenzin")
     expect(html.match(/text-muted-foreground opacity-60/g)).toHaveLength(1)
+    expect(html.match(/border-dashed/g)).toHaveLength(1)
   })
 
   it("accounts: what is connected, what needs reconnecting, and how to connect each network", () => {

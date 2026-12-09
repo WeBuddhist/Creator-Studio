@@ -113,9 +113,10 @@ function PostListSkeleton() {
     <div role="status" className="flex flex-col border">
       <span className="sr-only">Loading your posts</span>
       {[0, 1, 2].map((row) => (
-        <div key={row} className="flex flex-col gap-3 border-b p-4 last:border-b-0">
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-3 w-40" />
+        // The height of a row of the list (PostListRow), so nothing moves when the posts arrive.
+        <div key={row} className="flex flex-col gap-2 border-b p-4 last:border-b-0">
+          <Skeleton className="h-5 w-3/4" />
+          <Skeleton className="h-5 w-40" />
         </div>
       ))}
     </div>
