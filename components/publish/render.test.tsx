@@ -227,25 +227,34 @@ describe("the publisher's screens render", () => {
     expect(html.match(/border-dashed/g)).toHaveLength(1)
   })
 
-  it("accounts: what is connected, what needs reconnecting, and how to connect each network", () => {
-    const html = render(
-      <AccountsManager
-        accounts={accounts}
-        comingSoon={["Instagram"]}
-        networks={[
-          { id: "bluesky", name: "Bluesky", connect: blueskyRules.connect as never },
-          { id: "youtube", name: "YouTube", connect: youtubeRules.connect as never },
-        ]}
-      />,
-    )
+  it("accounts: a card per network, holding its account or the way to connect one", () => {
+    const networks = [
+      { id: "bluesky", name: "Bluesky", connect: blueskyRules.connect as never },
+      { id: "youtube", name: "YouTube", connect: youtubeRules.connect as never },
+    ]
+    const html = render(<AccountsManager accounts={accounts} comingSoon={["Instagram"]} networks={networks} />)
     expect(html).toContain("Dharma Talks")
     expect(html).toContain("Needs reconnecting")
     expect(html).toContain("The sign-in ran out.")
-    expect(html).toContain("App password")
-    expect(html).toContain('href="/api/connect/youtube/start"')
     expect(html).toContain("Not open here yet: Instagram")
-    // Every connected account can be disconnected.
+    // Every connected account can be disconnected, the one whose network is not open here included.
     expect(html.match(/Disconnect</g)).toHaveLength(3)
+    // The account sits in its network's card, under what the card says about the network.
+    expect(html.indexOf(youtubeRules.connect.intro)).toBeLessThan(html.indexOf("Dharma Talks"))
+    // A connected network does not offer to connect again.
+    expect(html).not.toContain('href="/api/connect/youtube/start"')
+    expect(html).not.toContain("App password")
+
+    // With nothing connected, each card holds the way in.
+    const empty = render(<AccountsManager accounts={[]} comingSoon={[]} networks={networks} />)
+    expect(empty).toContain('href="/api/connect/youtube/start"')
+    expect(empty).toContain("App password")
+    expect(empty).not.toContain("Disconnect<")
+
+    // An app password that stopped working is replaced through the form, beside the account it mends.
+    const lapsed = render(<AccountsManager accounts={[account({ status: "needs_reauth", statusReason: "The app password was revoked." })]} comingSoon={[]} networks={networks} />)
+    expect(lapsed).toContain("Connect it again below with a new app password.")
+    expect(lapsed).toContain("App password")
   })
 
   it("calendar: the month's frame, Monday first", () => {

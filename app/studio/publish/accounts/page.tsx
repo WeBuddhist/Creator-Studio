@@ -74,24 +74,24 @@ async function Accounts({ searchParams }: Pick<PageProps<"/studio/publish/accoun
   )
 }
 
-/* The page's two parts, in outline: what is connected, then what can be. */
+/* The page in outline: a card per network, each with its name, a line
+   about it, and the account or the way in under that. */
 function AccountsSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-10">
+    <div role="status" className="flex flex-col gap-3">
       <span className="sr-only">Loading your accounts</span>
-      {[2, 3].map((rows) => (
-        <div key={rows} className="flex flex-col gap-3">
-          <Skeleton className="h-4 w-32" />
-          <div className="flex flex-col border">
-            {Array.from({ length: rows }, (_, row) => (
-              <div key={row} className="flex items-center gap-3 border-b p-4 last:border-b-0">
-                <Skeleton className="size-9 shrink-0 rounded-full" />
-                <div className="flex flex-1 flex-col gap-2">
-                  <Skeleton className="h-3 w-40" />
-                  <Skeleton className="h-3 w-24" />
-                </div>
-              </div>
-            ))}
+      {Array.from({ length: 4 }, (_, card) => (
+        <div key={card} className="flex flex-col gap-4 border p-4">
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-3 w-full max-w-md" />
+          </div>
+          <div className="flex items-center gap-3 bg-muted/50 p-3">
+            <Skeleton className="size-9 shrink-0 rounded-full" />
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-3 w-40" />
+              <Skeleton className="h-3 w-24" />
+            </div>
           </div>
         </div>
       ))}

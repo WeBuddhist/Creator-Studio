@@ -44,60 +44,61 @@ type Props = {
     link: the route is not a page and must not be prefetched. */
 const startHref = (network: string) => `/api/connect/${network}/start`
 
+/* One card per network. A network with an account shows the account where
+   its way in would be, so a card never offers to connect what is already
+   connected. The way in comes back beside an account only where that
+   account can be mended no other way (a new app password). */
 export function AccountsManager({ accounts, networks, comingSoon }: Props) {
-  return (
-    <div className="flex flex-col gap-10">
-      <section aria-labelledby="connected-heading" className="flex flex-col gap-3">
-        <h2 id="connected-heading" className="text-sm font-medium">
-          Connected
-        </h2>
-        {accounts.length === 0 ? (
-          <p className="border border-dashed p-4 text-sm text-muted-foreground">No accounts yet. Connect one below to start publishing.</p>
-        ) : (
-          <ul className="flex flex-col border">
-            {accounts.map((account) => (
-              <AccountRow key={account.id} account={account} network={networks.find((network) => network.id === account.network)} />
-            ))}
-          </ul>
-        )}
-      </section>
+  // An account whose network is no longer open here still gets a card, so it can be disconnected.
+  const closed = [...new Set(accounts.map((account) => account.network))].filter((id) => !networks.some((network) => network.id === id))
+  const cards: { id: string; name: string; connect: ConnectInfo | null }[] = [
+    ...networks,
+    ...closed.map((id) => ({ id, name: networkName(id), connect: null })),
+  ]
 
-      <section aria-labelledby="connect-heading" className="flex flex-col gap-3">
-        <h2 id="connect-heading" className="text-sm font-medium">
-          Connect an account
-        </h2>
-        <ul className="flex flex-col gap-3">
-          {networks.map((network) => (
-            <li key={network.id} className="flex flex-col gap-4 border p-4">
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-3">
+        {cards.map(({ id, name, connect }) => {
+          const own = accounts.filter((account) => account.network === id)
+          const mendable = connect?.kind === "credentials" && own.some((account) => account.status === "needs_reauth")
+          return (
+            <li key={id} className="flex flex-col gap-4 border p-4">
               <div className="flex flex-col gap-1">
-                <h3 className="flex items-center gap-2 text-sm font-medium">
-                  <NetworkIcon network={network.id} />
-                  {network.name}
-                </h3>
-                <p className="text-sm text-pretty text-muted-foreground">{network.connect.intro}</p>
+                <h2 className="flex items-center gap-2 text-sm font-medium">
+                  <NetworkIcon network={id} />
+                  {name}
+                </h2>
+                {connect ? <p className="text-sm text-pretty text-muted-foreground">{connect.intro}</p> : null}
               </div>
-              {network.connect.kind === "credentials" ? (
-                <CredentialsForm network={network.id} connect={network.connect} />
+              {own.length > 0 ? (
+                <ul aria-label={`Connected on ${name}`} className="flex flex-col gap-2">
+                  {own.map((account) => (
+                    <AccountRow key={account.id} account={account} connect={connect} />
+                  ))}
+                </ul>
+              ) : null}
+              {!connect || (own.length > 0 && !mendable) ? null : connect.kind === "credentials" ? (
+                <CredentialsForm network={id} connect={connect} />
               ) : (
                 <div>
-                  <Button render={<a href={startHref(network.id)} />} nativeButton={false}>
+                  <Button render={<a href={startHref(id)} />} nativeButton={false}>
                     <PlugsIcon data-icon="inline-start" />
-                    Connect {network.name}
+                    Connect {name}
                   </Button>
                 </div>
               )}
             </li>
-          ))}
-        </ul>
-        {comingSoon.length > 0 ? (
-          <p className="text-xs text-muted-foreground">Not open here yet: {comingSoon.join(", ")}.</p>
-        ) : null}
-      </section>
+          )
+        })}
+      </ul>
+      {comingSoon.length > 0 ? <p className="text-xs text-muted-foreground">Not open here yet: {comingSoon.join(", ")}.</p> : null}
     </div>
   )
 }
 
-function AccountRow({ account, network }: { account: AccountView; network: ConnectableNetwork | undefined }) {
+/** A connected account, inside its network's card: the card has already said which network. */
+function AccountRow({ account, connect }: { account: AccountView; connect: ConnectInfo | null }) {
   const [error, setError] = useState<string | null>(null)
   const disconnect = useMutation({
     mutationFn: async () => {
@@ -109,24 +110,18 @@ function AccountRow({ account, network }: { account: AccountView; network: Conne
   const broken = account.status === "needs_reauth"
 
   return (
-    <li className="flex flex-col gap-2 border-b p-4 last:border-b-0">
+    <li className="flex flex-col gap-2 bg-muted/50 p-3">
       <div className="flex flex-wrap items-center gap-3">
         <Avatar className="size-9">
           {account.avatarUrl ? <AvatarImage src={account.avatarUrl} alt="" /> : null}
           <AvatarFallback>{account.displayName.slice(0, 1).toUpperCase()}</AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="flex items-center gap-2 text-sm font-medium">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
             <span className="truncate">{account.displayName}</span>
             {broken ? <Badge variant="destructive">Needs reconnecting</Badge> : null}
           </span>
-          <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <NetworkIcon network={account.network} className="size-3.5" />
-            <span className="truncate">
-              {networkName(account.network)}
-              {account.handle ? ` · @${account.handle}` : ""}
-            </span>
-          </span>
+          {account.handle ? <span className="truncate text-xs text-muted-foreground">@{account.handle}</span> : null}
         </div>
         <div className="flex items-center gap-2">
           {account.profileUrl ? (
@@ -135,7 +130,7 @@ function AccountRow({ account, network }: { account: AccountView; network: Conne
               <ArrowSquareOutIcon data-icon="inline-end" />
             </Button>
           ) : null}
-          {broken && network?.connect.kind === "oauth" ? (
+          {broken && connect?.kind === "oauth" ? (
             <Button size="sm" render={<a href={startHref(account.network)} />} nativeButton={false}>
               Reconnect
             </Button>
@@ -167,7 +162,7 @@ function AccountRow({ account, network }: { account: AccountView; network: Conne
       {broken ? (
         <p className="text-xs text-destructive">
           {account.statusReason ?? "The network no longer accepts this sign-in."}
-          {network?.connect.kind === "credentials" ? " Connect it again below with a new app password." : ""}
+          {connect?.kind === "credentials" ? " Connect it again below with a new app password." : ""}
         </p>
       ) : null}
       {error ? (
