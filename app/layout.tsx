@@ -17,8 +17,23 @@ const notoSerifTibetan = Noto_Serif_Tibetan({
 });
 
 export const metadata: Metadata = {
+  // Relative addresses below, and the shared link's picture, are made
+  // absolute with this.
+  metadataBase: new URL(site.url),
   title: `${site.name} · ${site.tagline}`,
   description: site.description,
+  applicationName: site.name,
+  keywords: ["Buddhist", "Dharma", "creator studio", "teachings", "video", "publishing", "WeBuddhist"],
+  // The card a shared link shows. Each page's own title and description
+  // fill in the rest, and app/opengraph-image.tsx is the picture.
+  openGraph: { type: "website", siteName: site.name, locale: "en_US" },
+  twitter: { card: "summary_large_image" },
+  // The studio and sign-in say noindex for themselves.
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

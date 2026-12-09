@@ -5,6 +5,7 @@ import { Contact, ContactEmail, LegalPage, Out } from "@/components/legal/legal-
 import { legal, site } from "@/lib/site"
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/data-deletion" },
   title: `Data deletion · ${site.name}`,
   description: `How to delete what ${site.name} holds about you, and how to remove its access to your social accounts.`,
 }

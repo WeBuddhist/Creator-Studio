@@ -5,6 +5,7 @@ import { Contact, LegalPage, Out } from "@/components/legal/legal-page"
 import { legal, site } from "@/lib/site"
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/terms" },
   title: `Terms of Service · ${site.name}`,
   description: `The terms you agree to when you use ${site.name}.`,
 }

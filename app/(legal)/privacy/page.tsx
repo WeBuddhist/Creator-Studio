@@ -5,6 +5,7 @@ import { Contact, ContactEmail, LegalPage, Out } from "@/components/legal/legal-
 import { legal, site } from "@/lib/site"
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacy" },
   title: `Privacy Policy · ${site.name}`,
   description: `What ${site.name} keeps about you, why, and how to have it removed.`,
 }
