@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, desc, eq, gte, inArray, lt, notExists, or, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, gte, inArray, lt, notExists, or, sql } from "drizzle-orm"
 
 import type { Db, Tx } from "@/lib/db"
 import {
@@ -140,14 +140,16 @@ async function loadViews(db: Db, rows: (typeof posts.$inferSelect)[]): Promise<P
   )
 }
 
-export async function listPosts(db: Db, userId: string, filter: PostFilter = "all"): Promise<PostView[]> {
+/** A creator's posts, or one kind of them: the gallery's page. `limit` is
+    for a shorter list, as on the studio's home. */
+export async function listPosts(db: Db, userId: string, filter: PostFilter = "all", limit = 100): Promise<PostView[]> {
   const rows = await db
     .select()
     .from(posts)
     .where(and(eq(posts.userId, userId), filter === "all" ? undefined : inArray(posts.status, filterStatuses[filter])))
     // What is coming up first for scheduled posts; otherwise the latest change first.
     .orderBy(filter === "scheduled" ? asc(posts.scheduledAt) : desc(posts.updatedAt))
-    .limit(100)
+    .limit(limit)
   return loadViews(db, rows)
 }
 
@@ -168,6 +170,32 @@ export async function listPostsBetween(db: Db, userId: string, from: Date, to: D
     .orderBy(asc(sql`coalesce(${posts.scheduledAt}, ${posts.publishedAt}, ${posts.updatedAt})`))
     .limit(500)
   return loadViews(db, rows)
+}
+
+export type ScheduleSummary = {
+  /** How many posts are waiting for their time. */
+  count: number
+  /** The first of them to go out. */
+  next: { id: string; scheduledAt: string; timezone: string | null } | null
+}
+
+/** What is on the schedule, in brief, for the studio's home. */
+export async function scheduleSummary(db: Db, userId: string): Promise<ScheduleSummary> {
+  const scheduled = and(eq(posts.userId, userId), eq(posts.status, "scheduled"))
+  const [[{ total }], [first]] = await Promise.all([
+    db.select({ total: count() }).from(posts).where(scheduled),
+    db
+      .select({ id: posts.id, scheduledAt: posts.scheduledAt, timezone: posts.timezone })
+      .from(posts)
+      .where(scheduled)
+      .orderBy(asc(posts.scheduledAt))
+      .limit(1),
+  ])
+  return {
+    count: total,
+    // A scheduled post always has its time (the table checks it); the type does not know.
+    next: first?.scheduledAt ? { id: first.id, scheduledAt: first.scheduledAt.toISOString(), timezone: first.timezone } : null,
+  }
 }
 
 export async function getPost(db: Db, userId: string, postId: string): Promise<PostView | null> {

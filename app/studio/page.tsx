@@ -3,12 +3,20 @@ import Link from "next/link"
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { Skeleton } from "@/components/ui/skeleton"
+import { DESK_ROWS, PublishDesk, PublishDeskSkeleton } from "@/components/studio/publish-desk"
+import { ConnectBanner, PublishingBanner, PublishStatusSkeleton } from "@/components/studio/publish-status"
 import { studioTools } from "@/components/studio/tools"
 import { requireUser } from "@/lib/auth"
+import { db } from "@/lib/db"
+import { listPosts, scheduleSummary } from "@/lib/posts"
+import { availableNetworks } from "@/lib/publish/adapters"
+import { allRules } from "@/lib/publish/registry"
 import { site } from "@/lib/site"
+import { listAccounts } from "@/lib/social-accounts"
 import { cn } from "@/lib/utils"
 
-/* The studio's home: the five tools, and which of them can be opened. */
+/* The studio's home: where Publish stands, the five tools and which of
+   them can be opened, then the desk: the posts in hand. */
 export default function StudioPage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-5 py-10 sm:px-8">
@@ -21,6 +29,11 @@ export default function StudioPage() {
           Five tools take a teaching from the source text to every screen. Publish is the first to open.
         </p>
       </div>
+
+      {/* Whose accounts, and what is scheduled, come with the request too. */}
+      <Suspense fallback={<PublishStatusSkeleton />}>
+        <PublishStatus />
+      </Suspense>
 
       <ul className="grid grid-cols-1 gap-px border bg-border sm:grid-cols-2 lg:grid-cols-3">
         {studioTools.map((tool) => {
@@ -59,6 +72,10 @@ export default function StudioPage() {
         {/* Five tools leave one cell over in a grid of two or three columns; fill it, so the grid's own colour does not show as a block. */}
         <li aria-hidden className="bg-background max-sm:hidden" />
       </ul>
+
+      <Suspense fallback={<PublishDeskSkeleton />}>
+        <Desk />
+      </Suspense>
     </main>
   )
 }
@@ -67,4 +84,32 @@ async function Greeting() {
   const user = await requireUser(site.studioHref)
   const first = user.name?.trim().split(/\s+/)[0]
   return <h1 className="text-2xl font-semibold tracking-tight">{first ? `Welcome, ${first}` : "Welcome"}</h1>
+}
+
+/* The banner for Publish. With no account connected, it asks for one and
+   shows the networks this person can connect; the accounts page would
+   list the same ones. If none is open here, every network is shown: the
+   page explains itself. */
+async function PublishStatus() {
+  const user = await requireUser(site.studioHref)
+  const accounts = await listAccounts(db(), user.id)
+  if (accounts.length === 0) {
+    const open = availableNetworks(user.email)
+    return <ConnectBanner networks={open.length > 0 ? open : allRules.map((rules) => rules.id)} />
+  }
+  return <PublishingBanner accounts={accounts} schedule={await scheduleSummary(db(), user.id)} />
+}
+
+/* The desk: a few of what is scheduled, in draft, and in need of attention.
+   Before anything is connected or written there is nothing to put on it,
+   and the banner above is already asking for an account. */
+async function Desk() {
+  const user = await requireUser(site.studioHref)
+  const [scheduled, drafts, attention] = await Promise.all([
+    listPosts(db(), user.id, "scheduled", DESK_ROWS),
+    listPosts(db(), user.id, "drafts", DESK_ROWS),
+    listPosts(db(), user.id, "failed", DESK_ROWS),
+  ])
+  if (scheduled.length + drafts.length + attention.length === 0 && (await listAccounts(db(), user.id)).length === 0) return null
+  return <PublishDesk scheduled={scheduled} drafts={drafts} attention={attention} />
 }

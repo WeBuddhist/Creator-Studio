@@ -14,6 +14,7 @@ import {
   reschedulePost,
   saveDraft,
   schedulePost,
+  scheduleSummary,
   unschedulePost,
   type DraftInput,
 } from "@/lib/posts"
@@ -40,6 +41,21 @@ afterAll(async () => {
 })
 
 describe("scheduling", () => {
+  it("is summed up for the studio's home: how many, and the first to go out", async () => {
+    expect(await scheduleSummary(db(), userId)).toEqual({ count: 0, next: null })
+    const second = await createDraft(db(), userId)
+    await schedulePost(db(), userId, second, draft(), when(60), now)
+    const sooner = await createDraft(db(), userId)
+    await schedulePost(db(), userId, sooner, draft(), when(30), now)
+    await createDraft(db(), userId)
+    expect(await scheduleSummary(db(), userId)).toEqual({
+      count: 2,
+      next: { id: sooner, scheduledAt: when(30).at.toISOString(), timezone: "Asia/Kolkata" },
+    })
+    // The home's desk asks for a few of each kind; the soonest first.
+    expect((await listPosts(db(), userId, "scheduled", 1)).map((post) => post.id)).toEqual([sooner])
+  })
+
   it("holds a post until its time, then the worker sends it", async () => {
     const postId = await createDraft(db(), userId)
     await schedulePost(db(), userId, postId, draft(), when(30), now)
