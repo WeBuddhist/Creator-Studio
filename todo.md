@@ -114,7 +114,7 @@ on the post's page. Each network is one file to fix.
 - [ ] Render: New, Web Service, this repository, in the same region as the studio's database. Enter the commands and settings from [docs/operations.md](docs/operations.md).
 - [ ] Generate a **new** `TOKEN_ENCRYPTION_KEY` for production and keep a copy outside Render:
   `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`
-- [ ] Point the studio's domain (studio.buddhistcreators.com) at the service and set `APP_BASE_URL` to it.
+- [ ] Point the studio's domain (create.webuddhist.com) at the service and set `APP_BASE_URL` to it.
 - [ ] Set `PUBLISH_WORKER=off` in `.env.local` once Render is sending posts. Only one place may send for a database.
 - [ ] Firebase: add the studio's domain under **Authentication, Settings, Authorised domains**, and put the Firebase settings on Render.
 - [ ] Add the production origin to the bucket's CORS `AllowedOrigins` (exact address, `https://`, no trailing slash). Add Render's own address too if you test there first.
@@ -132,9 +132,9 @@ on the post's page. Each network is one file to fix.
 
 Google checks the live site, so `localhost` cannot be submitted.
 
-- [ ] Search Console (`search.google.com/search-console`), signed in as the account that owns the Cloud project: add `buddhistcreators.com` as a **Domain** property and verify it with the DNS record. If someone already verified it, have them add this account as an owner.
-- [ ] Google Auth Platform, **Branding**: logo (square, 120 px), home page `https://studio.buddhistcreators.com`, privacy policy and terms links, authorised domain `buddhistcreators.com`.
-- [ ] **Clients**: a second web client `Studio production` with redirect URI `https://studio.buddhistcreators.com/api/connect/youtube/callback`. Its ID and secret go on Render as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- [ ] Search Console (`search.google.com/search-console`), signed in as the account that owns the Cloud project: add `webuddhist.com` as a **Domain** property and verify it with the DNS record. If someone already verified it, have them add this account as an owner.
+- [ ] Google Auth Platform, **Branding**: logo (square, 120 px), home page `https://create.webuddhist.com`, privacy policy and terms links, authorised domain `webuddhist.com`.
+- [ ] **Clients**: a second web client `WeBuddhist Create production` with redirect URI `https://create.webuddhist.com/api/connect/youtube/callback`. Its ID and secret go on Render as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 - [ ] **Audience**: **Publish app**. From then the seven-day expiry stops; until verification passes, Google shows the "not verified" warning and allows 100 accounts in total.
 - [ ] Record the demo video on the live site, in English: sign in, Connect YouTube, the whole Google consent screen with the address bar visible (it must show the client ID), then publish a video and show it in YouTube Studio. Upload it to YouTube as unlisted.
 - [ ] **Data Access**: write why each scope is needed and paste the video link. Then **Verification Centre**, submit. Google replies by email, often with questions; answer quickly.
