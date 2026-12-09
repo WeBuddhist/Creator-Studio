@@ -15,7 +15,7 @@ Two rules that are not negotiable:
 1. In Render: New, Web Service, choose this repository. Put it in the same region as the studio's database and enter the commands under "The service".
 2. Add the environment variables (the list is under "Settings").
 3. Point the studio's domain at the service, and set `APP_BASE_URL` to it (with `https://`, no trailing slash).
-4. In Auth0, add `<APP_BASE_URL>/auth/callback` to the allowed callback URLs and `<APP_BASE_URL>` to the allowed logout URLs.
+4. In the Firebase console (project `WeBuddhist-app`), under Authentication, Settings, Authorised domains, add the studio's domain. Make a new JSON key for the `webuddhist-create` service account for this environment ("Sign-in", below).
 5. Create the S3 bucket (below).
 6. Register the redirect URIs with each network ([platform-setup.md](platform-setup.md)).
 
@@ -44,6 +44,20 @@ posts. Two instances would be safe but pointless.
 
 Every setting, and what it is for, is in `.env.example` (a test keeps that
 list complete). Set each one in the Render dashboard.
+
+## Sign-in
+
+People sign in with Firebase Authentication, in the Firebase project the
+WeBuddhist apps share (`WeBuddhist-app`). In that project the studio only
+adds things of its own. Never change a sign-in provider, a setting or a
+user there: the apps depend on them.
+
+- The studio's part of it: a web app registration named `WeBuddhist Create`, its domain under Authorised domains, and a service account `webuddhist-create` with the role **Firebase Authentication Admin**.
+- That service account's key (`FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`) can manage every account in the project, the apps' included. Each environment has its own key, so one can be withdrawn without the other: Google Cloud, IAM & Admin, Service accounts, `webuddhist-create`, Keys. Delete the downloaded file once the values are set.
+- On Render, paste the private key as it is in the JSON file: one line, with its `\n` marks.
+- A session lasts 14 days (Firebase's limit), then the person signs in again.
+- To keep someone out, disable their account in the Firebase console (Authentication, Users). The studio notices within a minute. This also locks them out of the apps.
+- Signing out of the studio does not sign anyone out of the apps.
 
 ## The bucket
 

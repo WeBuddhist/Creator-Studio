@@ -18,7 +18,7 @@ Postgres (the studio's own)
 ```
 
 The studio has its own database and its own bucket. It never reads or
-writes the main site's. The two apps meet only at Auth0.
+writes the main site's.
 
 ## A post's life
 
@@ -132,4 +132,5 @@ for advice only.
 
 - Anything that reads the session, the database, `params` or `searchParams` sits inside `<Suspense>`. The studio's frame and each page's heading are static; the rest streams in.
 - `lib/auth.ts` is the one place that says who is calling. The proxy only gates pages under `/studio`, so every Server Action and Route Handler calls `assertUser` or `getCurrentUser` itself.
+- Signing in: the sign-in page opens Google or Apple through Firebase in the browser and posts the ID token it gets to `/api/session`. The server swaps it for a Firebase session cookie (`lib/session.ts`), and from then on the cookie is the session. The studio's `users` row is found by Firebase's id, or failing that by verified email (`lib/users.ts`), which is how rows from the Auth0 days stayed with their owners.
 - Server Actions answer with `{ ok, message }` when the creator should read why something did not happen; a thrown error reaches the browser with its message removed.

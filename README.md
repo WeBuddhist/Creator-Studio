@@ -2,8 +2,8 @@
 
 The creator studio from WeBuddhist: tools that take a teaching from the source
 text to every screen. It is a separate app from
-[buddhistcreators.com](https://buddhistcreators.com) and shares only its
-sign-in (the same Auth0 tenant).
+[buddhistcreators.com](https://buddhistcreators.com). People sign in with
+Firebase Authentication, in the Firebase project the WeBuddhist apps share.
 
 The first tool is **Publish**: write one post, tailor it for each network,
 and send it now or on a schedule to Instagram, Facebook Pages, Threads,
