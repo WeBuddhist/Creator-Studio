@@ -16,13 +16,13 @@ import { MediaTray } from "@/components/publish/media-tray"
 import { NetworkIcon } from "@/components/publish/network-icon"
 import { NetworkTabs, type NetworkDraft } from "@/components/publish/network-tabs"
 import { ScheduleDialog } from "@/components/publish/schedule-dialog"
+import { unwrap } from "@/components/publish/unwrap"
 import { useMediaUploads } from "@/components/publish/use-media-uploads"
 import {
   publishNowAction,
   saveDraftAction,
   schedulePostAction,
   startDraftAction,
-  type ActionResult,
   type DraftPayload,
   type WhenPayload,
 } from "@/app/studio/publish/actions"
@@ -38,12 +38,6 @@ type Props = {
   accounts: AccountView[]
   /** False where the deployment has no bucket yet. */
   storageReady: boolean
-}
-
-async function unwrap(result: Promise<ActionResult>) {
-  // An action that sends the creator on to another page never answers.
-  const outcome: ActionResult | undefined = await result
-  if (outcome && !outcome.ok) throw new Error(outcome.message)
 }
 
 /** A network's settings before the creator has touched them. */
@@ -138,7 +132,13 @@ export function Composer({ post, accounts, storageReady }: Props) {
     onMutate: () => setError(null),
     onError: (failure) => setError(failure.message),
   })
-  const sending = publish.isPending || schedule.isPending
+  // A post that was sent is on its way out of the composer: the page is about
+  // to show how it is getting on instead (showProgress in the actions). Until
+  // it does, the composer stays as it was while sending, so nothing more is
+  // saved to, or sent from, a post that is no longer a draft.
+  const publishing = publish.isPending || publish.isSuccess
+  const scheduling = schedule.isPending || schedule.isSuccess
+  const sending = publishing || scheduling
 
   // In the blank composer, ticking accounts is not yet something to keep: a
   // draft is begun by text, a file, or a network's own wording or settings.
@@ -236,7 +236,7 @@ export function Composer({ post, accounts, storageReady }: Props) {
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" disabled={!canSend} aria-describedby={whyNot ? STATUS_ID : undefined}>
-              {publish.isPending ? <Spinner data-icon="inline-start" /> : <PaperPlaneTiltIcon data-icon="inline-start" />}
+              {publishing ? <Spinner data-icon="inline-start" /> : <PaperPlaneTiltIcon data-icon="inline-start" />}
               Publish now
             </Button>
             <ScheduleDialog
@@ -248,7 +248,7 @@ export function Composer({ post, accounts, storageReady }: Props) {
               }
               title="Schedule this post"
               confirmLabel="Schedule"
-              pending={schedule.isPending}
+              pending={scheduling}
               onConfirm={(when) => schedule.mutate(when)}
             />
             {/* A draft was opened from the gallery, so it offers the way back; the blank composer is the front page. */}

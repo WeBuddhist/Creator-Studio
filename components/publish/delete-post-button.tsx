@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { unwrap } from "@/components/publish/unwrap"
 import { deletePostAction } from "@/app/studio/publish/actions"
 
 type Props = {
@@ -28,17 +29,15 @@ type Props = {
 
 export function DeletePostButton({ postId, description, disabled, onError }: Props) {
   const remove = useMutation({
-    mutationFn: async () => {
-      // On success the action redirects to the list and never returns.
-      const result = await deletePostAction(postId)
-      if (result && !result.ok) throw new Error(result.message)
-    },
+    mutationFn: () => unwrap(deletePostAction(postId)),
     onError: (error) => onError(error.message),
   })
+  // Deleted, the page is about to change to the gallery; the button stays busy until it does.
+  const removing = remove.isPending || remove.isSuccess
   return (
     <AlertDialog>
-      <AlertDialogTrigger render={<Button variant="ghost" disabled={disabled || remove.isPending} />}>
-        {remove.isPending ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
+      <AlertDialogTrigger render={<Button variant="ghost" disabled={disabled || removing} />}>
+        {removing ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
         Delete
       </AlertDialogTrigger>
       <AlertDialogContent>
