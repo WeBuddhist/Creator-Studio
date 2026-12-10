@@ -24,12 +24,15 @@ type Props = {
   /** What is lost, in the creator's terms. */
   description: string
   disabled?: boolean
+  /** The post is gone, before the page has changed to the gallery. */
+  onDeleted?: () => void
   onError: (message: string) => void
 }
 
-export function DeletePostButton({ postId, description, disabled, onError }: Props) {
+export function DeletePostButton({ postId, description, disabled, onDeleted, onError }: Props) {
   const remove = useMutation({
     mutationFn: () => unwrap(deletePostAction(postId)),
+    onSuccess: onDeleted,
     onError: (error) => onError(error.message),
   })
   // Deleted, the page is about to change to the gallery; the button stays busy until it does.

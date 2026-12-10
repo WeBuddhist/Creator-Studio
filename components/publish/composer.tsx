@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useMutation } from "@tanstack/react-query"
 import { CalendarBlankIcon, CheckIcon, PaperPlaneTiltIcon, WarningCircleIcon } from "@phosphor-icons/react"
@@ -56,8 +56,37 @@ const STATUS_ID = "composer-status"
 
    It opens on a draft, or blank (`post` is null) on the publisher's front
    page. Blank, there is no draft to save into until there is something to
-   keep: the first save makes one, or publishing does, whichever is first. */
-export function Composer({ post, accounts, storageReady }: Props) {
+   keep: the first save makes one, or publishing does, whichever is first.
+
+   A page that is left is not taken down: Next hides it with everything in
+   it as it was, and shows it again on the way back (cacheComponents in
+   next.config.ts). That suits a draft still being written. A post that was
+   sent or deleted has left the composer for good, so what was written for
+   it is dropped and a new composer put in its place (the key). That waits
+   for the page to be hidden, so the composer does not go blank in front of
+   the creator while the next page is on its way; if the page was already
+   left when the answer came, it happens at once. */
+export function Composer(props: Props) {
+  const [round, setRound] = useState(0)
+  const shown = useRef(false)
+  const postLeft = useRef(false)
+  useLayoutEffect(() => {
+    shown.current = true
+    return () => {
+      shown.current = false
+      if (!postLeft.current) return
+      postLeft.current = false
+      setRound((current) => current + 1)
+    }
+  }, [])
+  function startOver() {
+    if (shown.current) postLeft.current = true
+    else setRound((current) => current + 1)
+  }
+  return <ComposerForm key={round} {...props} onPostLeft={startOver} />
+}
+
+function ComposerForm({ post, accounts, storageReady, onPostLeft }: Props & { /** The post was sent or deleted. */ onPostLeft: () => void }) {
   const [body, setBody] = useState(post?.body ?? "")
   const [selected, setSelected] = useState(() => new Set(post?.targets.map((target) => target.accountId)))
   // Both keyed by network; seeded from what the draft's targets were saved with.
@@ -125,11 +154,13 @@ export function Composer({ post, accounts, storageReady }: Props) {
   const publish = useMutation({
     mutationFn: async () => unwrap(publishNowAction(await draftIdOrNew(), payload, !post)),
     onMutate: () => setError(null),
+    onSuccess: onPostLeft,
     onError: (failure) => setError(failure.message),
   })
   const schedule = useMutation({
     mutationFn: async (when: WhenPayload) => unwrap(schedulePostAction(await draftIdOrNew(), payload, when, !post)),
     onMutate: () => setError(null),
+    onSuccess: onPostLeft,
     onError: (failure) => setError(failure.message),
   })
   // A post that was sent is on its way out of the composer: the page is about
@@ -264,6 +295,7 @@ export function Composer({ post, accounts, storageReady }: Props) {
                   postId={draftId}
                   description="The draft and what you have written in it will be gone."
                   disabled={sending}
+                  onDeleted={onPostLeft}
                   onError={setError}
                 />
               </div>
