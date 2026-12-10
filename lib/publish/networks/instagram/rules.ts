@@ -1,8 +1,8 @@
 import { validateCommon, type NetworkRules } from "@/lib/publish/types"
 
 /* Instagram, through Meta's "Unified login" (see ./adapter.ts).
-   Professional (Business or Creator) accounts only, held in a Meta
-   business portfolio. A post is one JPEG, a carousel of JPEGs, or one
+   Professional (Business or Creator) accounts only, shared through a Meta
+   business portfolio chosen or made during the sign-in. A post is one JPEG, a carousel of JPEGs, or one
    video, which goes out as a Reel; there are no text-only posts. Instagram
    fetches the files itself from a link the studio gives it. Limits are
    from Meta's IG User Media reference. */
@@ -12,7 +12,7 @@ const base: Omit<NetworkRules, "validate"> = {
   connect: {
     kind: "oauth",
     intro:
-      "You will be sent to Meta, where you sign in with Instagram or Facebook and choose the account to share. The account must be a professional one (Business or Creator) held in a Meta business portfolio; a personal account can be switched in Instagram's settings.",
+      "You will be sent to Meta, where you sign in with Instagram or Facebook, pick a Meta business portfolio (or make one there) and choose the account to share. The account must be a professional one (Business or Creator); a personal account can be switched in Instagram's settings.",
   },
   maxChars: 2200,
   textOnly: false,

@@ -57,7 +57,7 @@ app's own id and secret; Threads has its own pair.
 
 Notes for creators:
 
-- Instagram accounts must be professional (Business or Creator) and held in a Meta business portfolio the creator can reach. They sign in with Instagram or Facebook and pick the portfolio and the account; no Facebook Page is needed.
+- Instagram accounts must be professional (Business or Creator). The creator signs in with Instagram or Facebook, picks a Meta business portfolio (Meta's screen offers to create one) and then the account. The account need not be in that portfolio beforehand: Meta shares it with the portfolio during the sign-in. No Facebook Page is needed.
 - Facebook posts go to Pages, never to personal profiles. The sign-in asks which Pages to share.
 
 Before opening it to everyone, Meta asks for:

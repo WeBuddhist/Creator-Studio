@@ -27,7 +27,7 @@ const problems: Record<string, string> = {
   no_channel: "That Google account has no YouTube channel. Create one on YouTube, then connect again.",
   no_pages: "No Facebook Page was shared with the studio. Connect again and choose at least one Page you can post to.",
   no_instagram:
-    "No Instagram account was shared with the studio. Connect again and choose a professional account (Business or Creator) from the business portfolio that holds it; a personal account can be switched in Instagram's settings.",
+    "No Instagram account was shared with the studio. Connect again and choose a professional account (Business or Creator); a personal account can be switched in Instagram's settings.",
 }
 
 export default function AccountsPage({ searchParams }: PageProps<"/studio/publish/accounts">) {

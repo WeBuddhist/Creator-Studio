@@ -59,7 +59,7 @@ async function exchange({ code, redirectUri }: { code: string; redirectUri: stri
   }
   if (shared.length === 0) {
     throw new ConnectError(
-      "No Instagram account was shared with the studio. Connect again and choose a professional account (Business or Creator) from the business portfolio that holds it.",
+      "No Instagram account was shared with the studio. Connect again and choose a professional account (Business or Creator).",
       "no_instagram",
     )
   }
