@@ -16,7 +16,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/connect/[ne
 
   const { network } = await ctx.params
   const adapter = getAdapter(network)
-  if (!adapter || adapter.connect.kind !== "oauth" || !isNetworkAvailable(network, user.email) || !isCryptoConfigured()) {
+  if (!adapter || adapter.connect.kind !== "oauth" || !isNetworkAvailable(network) || !isCryptoConfigured()) {
     redirect(`${ACCOUNTS_PATH}?problem=unavailable`)
   }
 

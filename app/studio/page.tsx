@@ -124,7 +124,7 @@ async function PublishStatus() {
   const user = await requireUser(site.studioHref)
   const accounts = await listAccounts(db(), user.id)
   if (accounts.length === 0) {
-    const open = availableNetworks(user.email)
+    const open = availableNetworks()
     return <ConnectBanner networks={open.length > 0 ? open : allRules.map((rules) => rules.id)} />
   }
   return <PublishingBanner accounts={accounts} schedule={await scheduleSummary(db(), user.id)} />

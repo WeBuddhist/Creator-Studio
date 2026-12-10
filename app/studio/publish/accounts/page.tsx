@@ -52,7 +52,7 @@ async function Accounts({ searchParams }: Pick<PageProps<"/studio/publish/accoun
   const networks: ConnectableNetwork[] = []
   const comingSoon: string[] = []
   for (const rules of allRules) {
-    if (isNetworkAvailable(rules.id, user.email)) networks.push({ id: rules.id, name: rules.name, connect: rules.connect })
+    if (isNetworkAvailable(rules.id)) networks.push({ id: rules.id, name: rules.name, connect: rules.connect })
     else comingSoon.push(rules.name)
   }
 

@@ -24,26 +24,12 @@ export function getAdapter(network: string): NetworkAdapter | undefined {
   return byId.get(network)
 }
 
-const listed = (value: string | undefined) =>
-  (value ?? "")
-    .split(",")
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean)
-
-/* Whether this person may connect and post to this network here. Two
-   things can say no: the network's keys are not set on this deployment;
-   or the network is still waiting for the platform's review, in which
-   case only the testers named in PUBLISH_TESTER_EMAILS may use it
-   (PUBLISH_TESTER_NETWORKS lists the networks held back this way). */
-export function isNetworkAvailable(network: string, email: string) {
-  const adapter = byId.get(network)
-  if (!adapter || !adapter.isConfigured()) return false
-  if (listed(process.env.PUBLISH_TESTER_NETWORKS).includes(network)) {
-    return listed(process.env.PUBLISH_TESTER_EMAILS).includes(email.toLowerCase())
-  }
-  return true
+/* Whether people can connect and post to this network here: its keys
+   are set on this deployment. */
+export function isNetworkAvailable(network: string) {
+  return byId.get(network)?.isConfigured() ?? false
 }
 
-export function availableNetworks(email: string) {
-  return all.map((adapter) => adapter.id).filter((id) => isNetworkAvailable(id, email))
+export function availableNetworks() {
+  return all.map((adapter) => adapter.id).filter(isNetworkAvailable)
 }

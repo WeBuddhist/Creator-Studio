@@ -21,7 +21,7 @@ const credentials = z.record(z.string().max(40), z.string().max(500))
 export async function connectWithCredentialsAction(network: string, values: Record<string, string>): Promise<ActionResult> {
   const user = await assertUser()
   const adapter = getAdapter(network)
-  if (!adapter || adapter.connect.kind !== "credentials" || !isNetworkAvailable(network, user.email)) {
+  if (!adapter || adapter.connect.kind !== "credentials" || !isNetworkAvailable(network)) {
     return { ok: false, message: "That network cannot be connected here." }
   }
   if (!isCryptoConfigured()) {

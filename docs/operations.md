@@ -84,16 +84,12 @@ Add a lifecycle rule that aborts incomplete multipart uploads after a day.
 The studio cleans up after itself hourly, but this catches what it cannot
 see.
 
-## Opening a network to everyone
+## Before a network's review passes
 
 Instagram, Facebook, Threads and YouTube each need the platform's review
-before people outside the team can use them. Until then they are listed in
-`PUBLISH_TESTER_NETWORKS`, and only the addresses in
-`PUBLISH_TESTER_EMAILS` see them. When a review passes, remove that
-network from `PUBLISH_TESTER_NETWORKS`.
-
-The addresses are the ones people sign in to the studio with. On the
-platform's side the same people must also be testers of the developer app.
+before people outside the team can use them. The studio does not hide them
+in the meantime: everyone sees the connect button, and the platform itself
+turns away anyone who is not a tester of the developer app.
 
 ## Deleting someone's data
 

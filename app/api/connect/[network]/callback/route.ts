@@ -26,7 +26,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/connect/
   // One use: whatever happens next, this visit is over.
   jar.set(cookieName(network), "", { ...cookieOptions, maxAge: 0 })
 
-  if (!adapter || adapter.connect.kind !== "oauth" || !isNetworkAvailable(network, user.email)) {
+  if (!adapter || adapter.connect.kind !== "oauth" || !isNetworkAvailable(network)) {
     redirect(`${ACCOUNTS_PATH}?problem=unavailable`)
   }
   // The creator pressed "cancel" on the network's page.
