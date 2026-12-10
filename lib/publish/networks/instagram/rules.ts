@@ -1,17 +1,18 @@
 import { validateCommon, type NetworkRules } from "@/lib/publish/types"
 
-/* Instagram, through "Instagram API with Instagram Login". Professional
-   (Business or Creator) accounts only. A post is one JPEG, a carousel of
-   JPEGs, or one video, which goes out as a Reel; there are no text-only
-   posts. Instagram fetches the files itself from a link the studio gives
-   it. Limits are from Meta's IG User Media reference. */
+/* Instagram, through Meta's "Unified login" (see ./adapter.ts).
+   Professional (Business or Creator) accounts only, held in a Meta
+   business portfolio. A post is one JPEG, a carousel of JPEGs, or one
+   video, which goes out as a Reel; there are no text-only posts. Instagram
+   fetches the files itself from a link the studio gives it. Limits are
+   from Meta's IG User Media reference. */
 const base: Omit<NetworkRules, "validate"> = {
   id: "instagram",
   name: "Instagram",
   connect: {
     kind: "oauth",
     intro:
-      "You will be sent to Instagram to allow the studio to publish for you. The account must be a professional one (Business or Creator); a personal account can be switched in Instagram's settings.",
+      "You will be sent to Meta, where you sign in with Instagram or Facebook and choose the account to share. The account must be a professional one (Business or Creator) held in a Meta business portfolio; a personal account can be switched in Instagram's settings.",
   },
   maxChars: 2200,
   textOnly: false,

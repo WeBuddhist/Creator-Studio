@@ -244,8 +244,8 @@ export async function getFreshAccessToken(db: Db, accountId: string, now = new D
 const WEEK_MS = 7 * 24 * 60 * 60_000
 
 /* Housekeeping, run now and then by the worker. An account nobody posts
-   to still has a sign-in that is quietly running out: Instagram's and
-   Threads' tokens cannot be renewed once they have expired, and a refresh
+   to still has a sign-in that is quietly running out: a Threads
+   token cannot be renewed once it has expired, and a refresh
    token unused for a couple of months dies too. So every account whose
    access token is inside its network's renewal window, or whose refresh
    token has a week left, is renewed here, whether or not it is posting. */

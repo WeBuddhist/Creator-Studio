@@ -1,78 +1,85 @@
 import "server-only"
 
-import { expiresIn, graph, GRAPH_VERSION, SIXTY_DAY_REFRESH_AHEAD_MS } from "@/lib/publish/networks/meta/graph"
+import { graph, GRAPH_VERSION } from "@/lib/publish/networks/meta/graph"
 import {
   ConnectError,
   FatalError,
   ReauthError,
-  RetryableError,
   type ConnectedAccount,
   type NetworkAdapter,
   type PublishJob,
   type PublishResult,
-  type TokenSet,
 } from "@/lib/publish/types"
 
-/* Instagram: a post is first a "container" that Instagram fills by
-   fetching the files from the links it is given, and then that container
-   is published. So publish() makes the container and returns "processing";
+/* Instagram, through Meta's "Unified login": the only Instagram sign-in a
+   Meta app made after October 2026 is given. It is Facebook Login for
+   Business with a saved "configuration" (INSTAGRAM_CONFIG_ID) in place of
+   a list of permissions, and it belongs to the Meta app itself, so the id
+   and secret are Facebook's. The sign-in hands back one token for the
+   business the person chose, which reaches every Instagram account they
+   shared; each becomes a connected account holding that token.
+
+   A post is first a "container" that Instagram fills by fetching the
+   files from the links it is given, and then that container is published.
+   So publish() makes the container and returns "processing";
    checkStatus() publishes it once Instagram says it is ready. A container
    can be published only once, so asking again after a dropped connection
    cannot post twice: the status says PUBLISHED instead. */
 
 const NAME = "Instagram"
-const API = `https://graph.instagram.com/${GRAPH_VERSION}`
-const SCOPES = ["instagram_business_basic", "instagram_business_content_publish"]
+const API = `https://graph.facebook.com/${GRAPH_VERSION}`
+/** What the configuration must grant for the studio to post. It may grant more. */
+const SCOPES = ["instagram_basic", "instagram_content_publish"]
 
-const appId = () => process.env.INSTAGRAM_APP_ID ?? ""
-const appSecret = () => process.env.INSTAGRAM_APP_SECRET ?? ""
+const appId = () => process.env.FACEBOOK_APP_ID ?? ""
+const appSecret = () => process.env.FACEBOOK_APP_SECRET ?? ""
+const configId = () => process.env.INSTAGRAM_CONFIG_ID ?? ""
 
-type LongLived = { access_token: string; expires_in?: number }
-
-/** One 60-day token does both jobs: it is used to post and presented to get its successor. */
-const tokensOf = (answer: LongLived): TokenSet => ({
-  accessToken: answer.access_token,
-  refreshToken: answer.access_token,
-  accessTokenExpiresAt: expiresIn(answer.expires_in),
-  refreshTokenExpiresAt: expiresIn(answer.expires_in),
-  scopes: SCOPES,
-})
+type Shared = { id: string; username?: string }
+type Profile = { username?: string; name?: string; profile_picture_url?: string }
 
 async function exchange({ code, redirectUri }: { code: string; redirectUri: string }): Promise<ConnectedAccount[]> {
+  let token: string
+  let shared: Shared[]
   try {
-    // The short-lived token comes either bare or wrapped in a one-item list.
-    type Short = { access_token?: string; data?: { access_token: string }[] }
-    const short = await graph<Short>(NAME, "https://api.instagram.com/oauth/access_token", {
-      method: "POST",
-      params: { client_id: appId(), client_secret: appSecret(), grant_type: "authorization_code", redirect_uri: redirectUri, code },
+    // The token is for a "system user" Meta makes inside the person's business. With the
+    // default configuration it does not expire, and there is nothing to renew it with.
+    const answer = await graph<{ access_token?: string }>(NAME, `${API}/oauth/access_token`, {
+      params: { client_id: appId(), client_secret: appSecret(), redirect_uri: redirectUri, code },
     })
-    const shortToken = short.access_token ?? short.data?.[0]?.access_token
-    if (!shortToken) throw new ConnectError("Instagram did not complete the sign-in. Try connecting again.")
-    const long = await graph<LongLived>(NAME, "https://graph.instagram.com/access_token", {
-      params: { grant_type: "ig_exchange_token", client_secret: appSecret(), access_token: shortToken },
-    })
-    const me = await graph<{ user_id: string; username: string; name?: string; profile_picture_url?: string }>(NAME, `${API}/me`, {
-      token: long.access_token,
-      params: { fields: "user_id,username,name,profile_picture_url,account_type" },
-    })
-    return [
-      {
-        externalId: String(me.user_id),
-        handle: me.username,
-        displayName: me.name?.trim() || me.username,
-        avatarUrl: me.profile_picture_url ?? null,
-        profileUrl: `https://www.instagram.com/${me.username}/`,
-        meta: {},
-        tokens: tokensOf(long),
-      },
-    ]
+    if (!answer.access_token) throw new ConnectError("Instagram did not complete the sign-in. Try connecting again.")
+    token = answer.access_token
+    // "/me" is that system user, not an Instagram account; the accounts are on this edge.
+    const listed = await graph<{ data?: Shared[] }>(NAME, `${API}/me/assigned_instagram_accounts`, { token, params: { fields: "id,username", limit: "100" } })
+    shared = listed.data ?? []
   } catch (error) {
     if (error instanceof ConnectError) throw error
-    if (error instanceof FatalError || error instanceof ReauthError) {
-      throw new ConnectError("Instagram did not complete the sign-in. The account must be a professional one (Business or Creator).", "not_professional")
-    }
+    if (error instanceof FatalError || error instanceof ReauthError) throw new ConnectError("Instagram did not complete the sign-in. Try connecting again.")
     throw error
   }
+  if (shared.length === 0) {
+    throw new ConnectError(
+      "No Instagram account was shared with the studio. Connect again and choose a professional account (Business or Creator) from the business portfolio that holds it.",
+      "no_instagram",
+    )
+  }
+
+  const accounts: ConnectedAccount[] = []
+  for (const account of shared) {
+    // The name and picture are niceties; the account is connected with or without them.
+    const profile = await graph<Profile>(NAME, `${API}/${account.id}`, { token, params: { fields: "username,name,profile_picture_url" } }).catch((): Profile => ({}))
+    const username = profile.username ?? account.username ?? null
+    accounts.push({
+      externalId: account.id,
+      handle: username,
+      displayName: profile.name?.trim() || username || "Instagram account",
+      avatarUrl: profile.profile_picture_url ?? null,
+      profileUrl: username ? `https://www.instagram.com/${username}/` : null,
+      meta: {},
+      tokens: { accessToken: token, refreshToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null, scopes: SCOPES },
+    })
+  }
+  return accounts
 }
 
 function need(token: string | null): string {
@@ -133,30 +140,24 @@ async function checkStatus(job: PublishJob, handle: unknown): Promise<PublishRes
 
 export const instagramAdapter: NetworkAdapter = {
   id: "instagram",
-  isConfigured: () => !!(appId() && appSecret()),
+  isConfigured: () => !!(appId() && appSecret() && configId()),
   connect: {
     kind: "oauth",
     authorizeUrl({ state, redirectUri }) {
-      const url = new URL("https://www.instagram.com/oauth/authorize")
-      url.search = new URLSearchParams({ client_id: appId(), redirect_uri: redirectUri, response_type: "code", scope: SCOPES.join(","), state }).toString()
+      const url = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`)
+      // The configuration stands in for "scope". Meta only answers with a code for a
+      // system-user configuration when told to override its default.
+      url.search = new URLSearchParams({
+        client_id: appId(),
+        redirect_uri: redirectUri,
+        response_type: "code",
+        override_default_response_type: "true",
+        config_id: configId(),
+        state,
+      }).toString()
       return url.toString()
     },
     exchange,
-  },
-  refreshAheadMs: SIXTY_DAY_REFRESH_AHEAD_MS,
-  async refresh({ refreshToken }) {
-    try {
-      return tokensOf(
-        await graph<LongLived>(NAME, "https://graph.instagram.com/refresh_access_token", {
-          params: { grant_type: "ig_refresh_token", access_token: refreshToken },
-        }),
-      )
-    } catch (error) {
-      // A token too old to renew is refused like any bad request.
-      if (error instanceof FatalError) throw new ReauthError("Instagram's sign-in for this account has run out.")
-      if (error instanceof RetryableError) throw error
-      throw error
-    }
   },
   publish,
   checkStatus,

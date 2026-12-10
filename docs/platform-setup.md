@@ -46,18 +46,18 @@ No review is needed to post to members' own profiles. Two things to know:
 
 ## Meta: Facebook, Instagram, Threads
 
-One Meta developer app, of type Business, can carry all three. Each has its
-own id and secret inside it.
+One Meta developer app carries all three. Facebook and Instagram share the
+app's own id and secret; Threads has its own pair.
 
-1. Create the app and attach it to the organisation's business portfolio.
+1. Create the app with the three use cases (Pages, Threads, Instagram) and attach it to the organisation's business portfolio. Instagram's setup does not appear until it is attached.
 2. **Facebook Pages**: add Facebook Login for Business. Permissions used: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`. Redirect address under Facebook Login's settings. The settings are the app's own id and secret.
-3. **Instagram**: add the Instagram product and choose "API setup with Instagram login". Permissions: `instagram_business_basic`, `instagram_business_content_publish`. The settings are the **Instagram app id and secret** shown there, not the Meta app's.
+3. **Instagram**: in the use case "Manage messaging & content on Instagram", open **API setup with Unified login**. (Apps made after October 2026 are not offered "API setup with Instagram login", and the studio no longer uses it.) Press **Create new configuration**, then **Use this configuration**; register the redirect address and select it. The setting is the **configuration ID** (`INSTAGRAM_CONFIG_ID`); the id and secret are the app's own, already set for Facebook. The studio needs `instagram_basic` and `instagram_content_publish` from the configuration. If a sign-in comes back with no account, edit the same configuration under **Facebook Login for Business, Configurations** and add `business_management`.
 4. **Threads**: add the "Access the Threads API" use case. Permissions: `threads_basic`, `threads_content_publish`. The settings are the **Threads app id and secret**.
-5. While the app is in development, add each tester under App roles (and, for Instagram and Threads, as an Instagram or Threads tester, which they accept in their own account's settings).
+5. While the app is unpublished, add each tester under App roles (and, for Threads, as a Threads tester, which they accept in their own account's settings).
 
 Notes for creators:
 
-- Instagram accounts must be professional (Business or Creator).
+- Instagram accounts must be professional (Business or Creator) and held in a Meta business portfolio the creator can reach. They sign in with Instagram or Facebook and pick the portfolio and the account; no Facebook Page is needed.
 - Facebook posts go to Pages, never to personal profiles. The sign-in asks which Pages to share.
 
 Before opening it to everyone, Meta asks for:

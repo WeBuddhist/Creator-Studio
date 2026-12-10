@@ -26,7 +26,8 @@ const problems: Record<string, string> = {
   permission_missing: "The studio needs permission to upload videos. Connect again and leave that box ticked.",
   no_channel: "That Google account has no YouTube channel. Create one on YouTube, then connect again.",
   no_pages: "No Facebook Page was shared with the studio. Connect again and choose at least one Page you can post to.",
-  not_professional: "Instagram did not complete the sign-in. The account must be a professional one (Business or Creator); a personal account can be switched in Instagram's settings.",
+  no_instagram:
+    "No Instagram account was shared with the studio. Connect again and choose a professional account (Business or Creator) from the business portfolio that holds it; a personal account can be switched in Instagram's settings.",
 }
 
 export default function AccountsPage({ searchParams }: PageProps<"/studio/publish/accounts">) {

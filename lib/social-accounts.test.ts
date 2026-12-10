@@ -5,7 +5,7 @@ import { db } from "@/lib/db"
 import { socialAccounts, users } from "@/lib/db/schema"
 import { createDraft, disconnectAccount, getPost, publishNow } from "@/lib/posts"
 import { blueskyAdapter } from "@/lib/publish/networks/bluesky/adapter"
-import { instagramAdapter } from "@/lib/publish/networks/instagram/adapter"
+import { threadsAdapter } from "@/lib/publish/networks/threads/adapter"
 import { ReauthError, RetryableError, type ConnectedAccount } from "@/lib/publish/types"
 import { runDueWork } from "@/lib/publish/worker"
 import { getFreshAccessToken, listAccounts, refreshExpiringTokens, saveConnectedAccount } from "@/lib/social-accounts"
@@ -170,20 +170,20 @@ describe("a connected account", () => {
 
 describe("keeping idle accounts signed in", () => {
   const day = 24 * hour
-  const instagram = (expiresIn: number): ConnectedAccount => ({
+  const threads = (expiresIn: number): ConnectedAccount => ({
     ...connected({ accessToken: "ig-1", refreshToken: "ig-1", accessTokenExpiresAt: new Date(now.getTime() + expiresIn), refreshTokenExpiresAt: new Date(now.getTime() + expiresIn) }),
     externalId: "178",
   })
 
   it("renews a 60-day token inside its last week, and leaves a newer one alone", async () => {
-    const refresh = vi.spyOn(instagramAdapter, "refresh").mockResolvedValue({
+    const refresh = vi.spyOn(threadsAdapter, "refresh").mockResolvedValue({
       accessToken: "ig-2",
       refreshToken: "ig-2",
       accessTokenExpiresAt: new Date(now.getTime() + 60 * day),
       refreshTokenExpiresAt: new Date(now.getTime() + 60 * day),
     })
-    const old = await saveConnectedAccount(db(), userId, "instagram", instagram(5 * day))
-    const fresh = await saveConnectedAccount(db(), userId, "instagram", { ...instagram(50 * day), externalId: "179" })
+    const old = await saveConnectedAccount(db(), userId, "threads", threads(5 * day))
+    const fresh = await saveConnectedAccount(db(), userId, "threads", { ...threads(50 * day), externalId: "179" })
     expect(await refreshExpiringTokens(db(), now)).toBe(1)
     expect(refresh).toHaveBeenCalledTimes(1)
     expect(await getFreshAccessToken(db(), old, now)).toBe("ig-2")
@@ -200,8 +200,8 @@ describe("keeping idle accounts signed in", () => {
   })
 
   it("marks an account whose sign-in is over, and carries on with the rest", async () => {
-    vi.spyOn(instagramAdapter, "refresh").mockRejectedValue(new ReauthError("Instagram's sign-in for this account has run out."))
-    const id = await saveConnectedAccount(db(), userId, "instagram", instagram(2 * day))
+    vi.spyOn(threadsAdapter, "refresh").mockRejectedValue(new ReauthError("Threads' sign-in for this account has run out."))
+    const id = await saveConnectedAccount(db(), userId, "threads", threads(2 * day))
     expect(await refreshExpiringTokens(db(), now)).toBe(0)
     expect((await row(id)).status).toBe("needs_reauth")
   })
@@ -214,8 +214,8 @@ describe("keeping idle accounts signed in", () => {
   })
 
   it("keeps using a token it could not renew just now, while it has time left", async () => {
-    vi.spyOn(instagramAdapter, "refresh").mockRejectedValue(new RetryableError("Instagram had an error"))
-    const id = await saveConnectedAccount(db(), userId, "instagram", instagram(3 * day))
+    vi.spyOn(threadsAdapter, "refresh").mockRejectedValue(new RetryableError("Threads had an error"))
+    const id = await saveConnectedAccount(db(), userId, "threads", threads(3 * day))
     expect(await getFreshAccessToken(db(), id, now)).toBe("ig-1")
     expect((await row(id)).status).toBe("active")
   })

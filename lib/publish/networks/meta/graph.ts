@@ -71,7 +71,7 @@ export async function graph<T>(name: string, url: string, call: Call = {}): Prom
   throw new FatalError(`${name} refused: ${said}`, { code: error.code ? `graph_${error.code}` : "rejected" })
 }
 
-/** Instagram and Threads both hand out a 60-day token that is renewed by presenting itself. */
+/** Threads hands out a 60-day token that is renewed by presenting itself. */
 export const SIXTY_DAY_REFRESH_AHEAD_MS = 7 * 24 * 60 * 60_000
 
 export const expiresIn = (seconds: number | undefined) => (seconds ? new Date(Date.now() + seconds * 1000) : null)

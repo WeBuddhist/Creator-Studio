@@ -11,10 +11,11 @@ import { ConnectError, FatalError, ReauthError, RetryableError, UnknownOutcomeEr
 import { job, json, memoryMedia, stubFetch } from "@/tests/http"
 
 beforeEach(() => {
-  for (const name of ["FACEBOOK", "INSTAGRAM", "THREADS"]) {
+  for (const name of ["FACEBOOK", "THREADS"]) {
     process.env[`${name}_APP_ID`] = `${name.toLowerCase()}-app`
     process.env[`${name}_APP_SECRET`] = `${name.toLowerCase()}-secret`
   }
+  process.env.INSTAGRAM_CONFIG_ID = "config-1"
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -62,28 +63,61 @@ describe("reading Meta's errors", () => {
 })
 
 describe("Instagram", () => {
-  it("signs in, trades up to a 60-day token, and reads which account it is", async () => {
+  it("signs in through the Meta app's configuration, and connects each account that was shared", async () => {
     const url = new URL(oauth(instagramAdapter).authorizeUrl(start))
-    expect(url.origin + url.pathname).toBe("https://www.instagram.com/oauth/authorize")
-    expect(url.searchParams.get("scope")).toBe("instagram_business_basic,instagram_business_content_publish")
+    expect(url.origin + url.pathname).toBe("https://www.facebook.com/v27.0/dialog/oauth")
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      client_id: "facebook-app",
+      redirect_uri: "https://studio.example/cb",
+      response_type: "code",
+      override_default_response_type: "true",
+      config_id: "config-1",
+      state: "s",
+    })
 
     const seen = stubFetch([
-      ["api.instagram.com/oauth/access_token", json({ data: [{ access_token: "short", user_id: "178", permissions: "x" }] })],
-      ["graph.instagram.com/access_token", json({ access_token: "long", token_type: "bearer", expires_in: 5_183_944 })],
-      ["/me", json({ user_id: "17841400000000000", username: "dharma.daily", name: "Dharma Daily", profile_picture_url: "https://cdn.example/p.jpg" })],
+      ["oauth/access_token", json({ access_token: "business-token", token_type: "bearer" })],
+      ["me/assigned_instagram_accounts", json({ data: [{ id: "17841400000000000", username: "dharma.daily" }, { id: "17841400000000001", username: "second" }] })],
+      ["/17841400000000000", json({ username: "dharma.daily", name: "Dharma Daily", profile_picture_url: "https://cdn.example/p.jpg" })],
+      ["/17841400000000001", json({ error: { code: 100, message: "no" } }, { status: 400 })],
     ])
-    const [connected] = await oauth(instagramAdapter).exchange(finish)
-    expect(sent(seen[0])).toMatchObject({ client_id: "instagram-app", grant_type: "authorization_code", code: "code" })
-    expect(seen[1].url.searchParams.get("grant_type")).toBe("ig_exchange_token")
-    expect(connected).toMatchObject({ externalId: "17841400000000000", handle: "dharma.daily", displayName: "Dharma Daily" })
-    // The one token is both used and, later, presented to renew itself.
-    expect(connected.tokens).toMatchObject({ accessToken: "long", refreshToken: "long" })
-    expect(connected.tokens.accessTokenExpiresAt!.getTime()).toBeGreaterThan(Date.now() + 59 * 86_400_000)
+    const connected = await oauth(instagramAdapter).exchange(finish)
+    expect(seen[0].url.origin).toBe("https://graph.facebook.com")
+    expect(Object.fromEntries(seen[0].url.searchParams)).toEqual({
+      client_id: "facebook-app",
+      client_secret: "facebook-secret",
+      redirect_uri: "https://studio.example/cb",
+      code: "code",
+    })
+    expect(connected[0]).toMatchObject({
+      externalId: "17841400000000000",
+      handle: "dharma.daily",
+      displayName: "Dharma Daily",
+      avatarUrl: "https://cdn.example/p.jpg",
+      profileUrl: "https://www.instagram.com/dharma.daily/",
+    })
+    // The token does not run out, and there is nothing to renew it with.
+    expect(connected[0].tokens).toMatchObject({ accessToken: "business-token", refreshToken: null, accessTokenExpiresAt: null })
+    // An account whose name could not be read is connected all the same, under its handle.
+    expect(connected[1]).toMatchObject({ externalId: "17841400000000001", handle: "second", displayName: "second" })
+    expect(instagramAdapter.refresh).toBeUndefined()
   })
 
-  it("explains a personal account being turned away", async () => {
-    stubFetch([["oauth/access_token", json({ error: { code: 100, message: "Insufficient developer role" } }, { status: 400 })]])
-    await expect(oauth(instagramAdapter).exchange(finish)).rejects.toMatchObject({ name: "ConnectError", code: "not_professional" })
+  it("says so when no account was shared, or when the sign-in is refused", async () => {
+    stubFetch([
+      ["oauth/access_token", json({ access_token: "business-token" })],
+      ["me/assigned_instagram_accounts", json({ data: [] })],
+    ])
+    await expect(oauth(instagramAdapter).exchange(finish)).rejects.toMatchObject({ name: "ConnectError", code: "no_instagram" })
+    vi.unstubAllGlobals()
+    stubFetch([["oauth/access_token", json({ error: { code: 100, message: "This authorization code has been used." } }, { status: 400 })]])
+    await expect(oauth(instagramAdapter).exchange(finish)).rejects.toThrow(ConnectError)
+  })
+
+  it("is offered only when the Meta app's keys and the configuration are all set", () => {
+    expect(instagramAdapter.isConfigured()).toBe(true)
+    delete process.env.INSTAGRAM_CONFIG_ID
+    expect(instagramAdapter.isConfigured()).toBe(false)
   })
 
   it("makes a container for one image, a carousel, or a Reel, and waits", async () => {
@@ -123,6 +157,7 @@ describe("Instagram", () => {
       externalUrl: "https://www.instagram.com/p/abc/",
     })
     expect(sent(seen[1])).toMatchObject({ creation_id: "c1" })
+    expect(seen[1].url.origin).toBe("https://graph.facebook.com")
   })
 
   it("does not publish twice when an earlier try had got through, and reports a container that failed", async () => {
@@ -132,16 +167,6 @@ describe("Instagram", () => {
     vi.unstubAllGlobals()
     stubFetch([["/c1", json({ status_code: "ERROR" })]])
     await expect(instagramAdapter.checkStatus(job({ account }), { containerId: "c1" })).rejects.toThrow(/could not process the files/)
-  })
-
-  it("renews its token by presenting it, a week before it would run out", async () => {
-    expect(instagramAdapter.refreshAheadMs).toBe(7 * 86_400_000)
-    const seen = stubFetch([["refresh_access_token", json({ access_token: "next", expires_in: 5_183_944 })]])
-    expect(await instagramAdapter.refresh!({ refreshToken: "long", meta: {} })).toMatchObject({ accessToken: "next", refreshToken: "next" })
-    expect(seen[0].url.searchParams.get("access_token")).toBe("long")
-    vi.unstubAllGlobals()
-    stubFetch([["refresh_access_token", json({ error: { code: 100, message: "expired" } }, { status: 400 })]])
-    await expect(instagramAdapter.refresh!({ refreshToken: "long", meta: {} })).rejects.toThrow(ReauthError)
   })
 
   it("accepts only what Instagram does", () => {
