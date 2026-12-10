@@ -1,6 +1,7 @@
 import Link from "next/link"
 import {
   ArrowDownIcon,
+  ArrowRightIcon,
 } from "@phosphor-icons/react/dist/ssr"
 
 import { Button } from "@/components/ui/button"
@@ -26,7 +27,7 @@ const navLinks = [{ href: "#features", label: "Features" }]
 function HeroCard() {
   return (
     <>
-      <header className="flex h-16 shrink-0 items-center gap-6 px-5 sm:px-8">
+      <header className="flex h-16 shrink-0 items-center gap-3 px-5 sm:gap-6 sm:px-8">
         <Link
           href="/"
           aria-label={`${site.name} home`}
@@ -54,8 +55,12 @@ function HeroCard() {
           // proxy decides, on a real request, whether to show sign-in first.
           render={<a href={site.studioHref} />}
           nativeButton={false}
+          // On a phone the label does not fit beside the logo: the arrow
+          // stands for it there, and the label stays for screen readers.
+          className="max-sm:size-8 max-sm:px-0"
         >
-          Open the studio
+          <span className="max-sm:sr-only">Open the studio</span>
+          <ArrowRightIcon className="sm:hidden" aria-hidden />
         </Button>
       </header>
 
