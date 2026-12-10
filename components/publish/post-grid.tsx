@@ -10,7 +10,7 @@ import { NetworkIcon } from "@/components/publish/network-icon"
 import { PostStatusBadge, targetStatusLabel } from "@/components/publish/status"
 import { usePostStatus } from "@/components/publish/use-post-status"
 import type { PostView, TargetView } from "@/lib/posts"
-import { networkName } from "@/lib/publish/registry"
+import { getRules, networkName } from "@/lib/publish/registry"
 import { cn } from "@/lib/utils"
 
 /* The posts as cards, as many across as fit: a card never gets narrower
@@ -97,19 +97,25 @@ function titleOf(target: TargetView) {
 }
 
 /* Where a post goes: a cell with the network's mark and name, not the
-   account's. Once the account has been disconnected the cell is greyed and
-   its edge dashed. How the post went there, once it has been sent, is said
-   to a screen reader and the pointer; the post's own page shows it. */
+   account's. The cell is greyed and its edge dashed only where
+   disconnecting the account also unlinked the post from it
+   (NetworkRules.forgetsOnDisconnect: YouTube). Elsewhere a disconnected
+   account is only signed out, and signing in again finds the post still
+   linked, so the cell keeps its colour. How the post went there, once it
+   has been sent, is said to a screen reader and the pointer; the post's
+   own page shows it. */
 function TargetCell({ target, settled }: { target: TargetView; settled: boolean }) {
   const name = networkName(target.network)
-  const more = (target.accountConnected ? "" : " (disconnected)") + (settled ? `: ${targetStatusLabel(target.status)}` : "")
+  const gone = !target.accountConnected
+  const unlinked = gone && getRules(target.network)?.forgetsOnDisconnect === true
+  const more = (gone ? " (disconnected)" : "") + (settled ? `: ${targetStatusLabel(target.status)}` : "")
   return (
     <Badge
       variant="outline"
       title={name + more}
-      className={cn("gap-1 bg-background ps-1.5 font-normal [&>svg]:size-3.5!", !target.accountConnected && "border-dashed text-muted-foreground")}
+      className={cn("gap-1 bg-background ps-1.5 font-normal [&>svg]:size-3.5!", unlinked && "border-dashed text-muted-foreground")}
     >
-      <NetworkIcon network={target.network} muted={!target.accountConnected} />
+      <NetworkIcon network={target.network} muted={unlinked} />
       {name}
       {more ? <span className="sr-only">{more}</span> : null}
     </Badge>

@@ -204,7 +204,7 @@ describe("the publisher's screens render", () => {
     }
   })
 
-  it("post: each account has its network's mark; a disconnected one is greyed and says so", () => {
+  it("post: each account has its network's mark; a disconnected one says so, and is greyed only where its posts were unlinked", () => {
     const html = render(
       <PostProgress
         workerOn
@@ -214,7 +214,7 @@ describe("the publisher's screens render", () => {
             target({}),
             // YouTube forgets the account's name on disconnect, so the network's name stands in for it.
             target({ id: "t2", accountId: "y", network: "youtube", accountName: "Disconnected YouTube account", accountHandle: null, accountConnected: false }),
-            // LinkedIn keeps it.
+            // LinkedIn keeps it, and the post's link: only signed out, so not greyed.
             target({ id: "t3", accountId: "b", network: "linkedin", accountName: "Dharma Notes", accountHandle: null, accountConnected: false }),
           ],
         })}
@@ -227,8 +227,8 @@ describe("the publisher's screens render", () => {
     expect(html).not.toContain("Disconnected YouTube account")
     expect(html).toContain(">Dharma Notes</span>")
     expect(html).toContain(">LinkedIn · Disconnected</span>")
-    expect(html.match(/border-dashed/g)).toHaveLength(2)
-    expect(html.match(/text-muted-foreground opacity-60/g)).toHaveLength(2)
+    expect(html.match(/border-dashed/g)).toHaveLength(1)
+    expect(html.match(/text-muted-foreground opacity-60/g)).toHaveLength(1)
   })
 
   it("post: warns when it is waiting and nothing is sending", () => {
@@ -246,7 +246,11 @@ describe("the publisher's screens render", () => {
             id: "p2",
             body: "",
             status: "published",
-            targets: [target({}), target({ id: "t2", network: "youtube", accountName: "Disconnected YouTube account", accountConnected: false })],
+            targets: [
+              target({}),
+              target({ id: "t2", network: "youtube", accountName: "Disconnected YouTube account", accountConnected: false }),
+              target({ id: "t5", accountId: "l", network: "linkedin", accountName: "Dharma Notes", accountConnected: false }),
+            ],
           }),
           post({ id: "p3", body: "", media: [video], status: "scheduled", scheduledAt: "2026-12-09T03:30:00.000Z" }),
           post({ id: "p4", body: "Recorded at the centre", media: [video], status: "published", targets: [target({ id: "t3", network: "youtube", options: { title: "A talk on patience" } })] }),
@@ -261,9 +265,11 @@ describe("the publisher's screens render", () => {
     // A video is known by its title, with its description under it; a title alone is not "No text".
     expect(html.indexOf("A talk on patience")).toBeLessThan(html.indexOf("Recorded at the centre"))
     expect(html).toContain("Only a title")
-    // Where it went is a cell with the network's mark and name, not the account's; greyed once the account is disconnected.
+    // Where it went is a cell with the network's mark and name, not the account's. A disconnected account greys it
+    // only where that unlinked the post (YouTube); a signed-out LinkedIn account keeps its colour.
     expect(html).toContain('title="Bluesky: Published"')
     expect(html).toContain('title="YouTube (disconnected): Published"')
+    expect(html).toContain('title="LinkedIn (disconnected): Published"')
     expect(html).toMatch(/<\/svg>YouTube<span class="sr-only"> \(disconnected\): Published<\/span>/)
     expect(html).not.toContain("Tenzin")
     expect(html.match(/text-muted-foreground opacity-60/g)).toHaveLength(1)

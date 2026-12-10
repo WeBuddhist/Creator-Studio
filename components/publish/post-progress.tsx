@@ -163,10 +163,12 @@ export function PostProgress({ post: initial, workerOn: initialWorkerOn }: Props
 }
 
 /* One account the post goes to: the network's mark, whose account, and how
-   it went there. A disconnected account is greyed with a dashed edge, as
-   in the gallery, and says so in words. Where disconnecting also forgot the
-   account's name (NetworkRules.forgetsOnDisconnect) the network's name
-   stands in for it. */
+   it went there. A disconnected account says so in words. Where
+   disconnecting also forgot the account and unlinked the post from it
+   (NetworkRules.forgetsOnDisconnect: YouTube) it is greyed with a dashed
+   edge, as in the gallery, and the network's name stands in for the
+   account's. Elsewhere the account is only signed out and the post still
+   linked, so it keeps its colour. */
 function TargetRow({ target, scheduled, onError }: { target: TargetView; scheduled: boolean; onError: (message: string | null) => void }) {
   const retry = useAction(() => retryTargetAction(target.id), onError)
   const confirm = useAction(() => markTargetPublishedAction(target.id), onError)
@@ -183,8 +185,8 @@ function TargetRow({ target, scheduled, onError }: { target: TargetView; schedul
     <li className="flex flex-col gap-2 border-b p-4 last:border-b-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 items-center gap-3">
-          <span className={cn("flex size-9 shrink-0 items-center justify-center border bg-muted/50", gone && "border-dashed")}>
-            <NetworkIcon network={target.network} muted={gone} className="size-5" />
+          <span className={cn("flex size-9 shrink-0 items-center justify-center border bg-muted/50", forgotten && "border-dashed")}>
+            <NetworkIcon network={target.network} muted={forgotten} className="size-5" />
           </span>
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-medium">{forgotten ? network : target.accountName}</span>
