@@ -108,14 +108,16 @@ body {
      from the page, the card a step back, so the cards read as raised. */
   --stage: oklch(0.97 0 0);
   --stage-card: oklch(1 0 0);
-  /* The drafting sheet an announcement is drawn on: the paper, the ink of
-     what is drawn and lettered on it, and the ruling (the `blueprint-grid`
-     utility below). The paper is the page with a breath of blue, so the
-     sheet is told apart by its ruling and never outweighs the tools around
-     it. On it the ink is 8.4:1, muted text 4.5:1, and text 19:1. */
-  --blueprint: oklch(0.985 0.006 264);
-  --blueprint-ink: oklch(0.42 0.15 264);
-  --blueprint-line: oklch(0.42 0.15 264 / 14%);
+  /* The sheet an announcement is drawn on: the paper, the ink of what is
+     drawn and lettered on it (the ASCII shading too, at 40%), and its edge.
+     The ink is the brand's Deep Plum, as given, a colour the page uses for
+     nothing else, so the sheet is neither an action (red) nor a warning
+     (gold). The paper is the page with a breath of plum, so the sheet is
+     told apart by its shading and never outweighs the tools around it. On
+     it the ink is 13:1, muted text 4.5:1, and text 19:1. */
+  --blueprint: oklch(0.985 0.006 345);
+  --blueprint-ink: #4d1b3b;
+  --blueprint-line: oklch(0.31 0.086 344 / 14%);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
   /* The WeBuddhist red, as given. White on it is 4:1. */
@@ -165,12 +167,12 @@ body {
      page, cell, floor, card. A darker floor reads as a black hole. */
   --stage: oklch(0.265 0.0026 67.7);
   --stage-card: oklch(0.305 0.0026 67.7);
-  /* The sheet by night: a step up from the page, as every surface is, and
-     blue where the others are warm. On it the ink is 8.5:1, muted text
-     6.6:1, and text 16:1. */
-  --blueprint: oklch(0.225 0.04 264);
-  --blueprint-ink: oklch(0.78 0.09 264);
-  --blueprint-line: oklch(0.78 0.09 264 / 14%);
+  /* The sheet in the dark: paper a step up from the page and tinted plum
+     where the others are warm, and the ink the same plum, lightened to
+     read on it. On it the ink is 8.9:1, muted text 6.7:1, and text 16.5:1. */
+  --blueprint: oklch(0.225 0.03 345);
+  --blueprint-ink: oklch(0.8 0.08 345);
+  --blueprint-line: oklch(0.8 0.08 345 / 14%);
   --popover: oklch(0.23 0.0026 67.7);
   --popover-foreground: oklch(0.985 0 0);
   /* The same red as in the light appearance: 4.7:1 as text on the page, so
@@ -232,25 +234,18 @@ body {
 }
 
 /*
- * The ruling on a drafting sheet: a fine line every 20px and a heavier one
- * every 100px, in the sheet's line colour. It goes on a layer of its own
- * behind what is drawn, since it fades toward the top left, where the words
- * are, and is at full strength at the bottom right, under the drawing. The
- * lines start a pixel outside the top left corner, under the sheet's border,
- * so they land on whole pixels at any width.
+ * The fade on the sheet's ASCII shading (components/studio/mcp-announcement.tsx):
+ * gone under the words and at full strength under the drawing. The shading
+ * is a block of fixed columns hung from the bottom right corner, so only
+ * this fade, which follows the sheet's own size, can keep the words clear
+ * at every width: it runs down the sheet while the drawing is under the
+ * words, and across it once they sit side by side (the `sm` breakpoint).
+ * It goes on the shading's own layer, not the sheet, so the border and the
+ * words keep their colour.
  */
-@utility blueprint-grid {
-  --blueprint-fine: color-mix(in oklab, var(--blueprint-line) 50%, transparent);
-  background-image:
-    linear-gradient(to right, var(--blueprint-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--blueprint-line) 1px, transparent 1px),
-    linear-gradient(to right, var(--blueprint-fine) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--blueprint-fine) 1px, transparent 1px);
-  background-size:
-    100px 100px,
-    100px 100px,
-    20px 20px,
-    20px 20px;
-  background-position: -1px -1px;
-  mask-image: linear-gradient(to bottom right, oklch(0 0 0 / 15%) 20%, black 80%);
+@utility blueprint-fade {
+  mask-image: linear-gradient(to bottom, transparent 30%, black 70%);
+  @media (width >= 40rem) {
+    mask-image: linear-gradient(to right, transparent 25%, black 70%);
+  }
 }
