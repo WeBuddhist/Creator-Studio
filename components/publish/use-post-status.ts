@@ -18,6 +18,10 @@ async function fetchStatus(postId: string, signal: AbortSignal): Promise<PostSta
    published: the status route is asked every two seconds until every
    account has finished, then left alone. Whichever of the two is newer
    wins, so a page rendered after the last poll is not overwritten by it.
+   When neither is newer the page wins: the tab holds an answer for some
+   minutes after the post is left, and a post's time does not move when
+   its account changes (disconnecting one), so on a later visit only the
+   page knows the account as it now is.
 
    A file keeps the link it was first shown with. Every answer signs the
    links afresh, and a new link, though it leads to the same file, makes
@@ -35,7 +39,7 @@ export function usePostStatus(initial: PostView, initialWorkerOn: boolean) {
   })
   const [links] = useState(() => new Map(initial.media.map((item) => [item.id, item.url])))
   const live = query.data
-  const useLive = !!live && live.post.updatedAt >= initial.updatedAt
+  const useLive = !!live && live.post.updatedAt > initial.updatedAt
   const post = useLive ? live.post : initial
   return {
     post: { ...post, media: post.media.map((item) => ({ ...item, url: links.get(item.id) ?? item.url })) },

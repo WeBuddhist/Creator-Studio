@@ -18,6 +18,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { LocalTime } from "@/components/local-time"
 import { DeletePostButton } from "@/components/publish/delete-post-button"
 import { MediaThumb } from "@/components/publish/media-thumb"
+import { NetworkIcon } from "@/components/publish/network-icon"
 import { ScheduleDialog } from "@/components/publish/schedule-dialog"
 import { PostStatusBadge, TargetStatusBadge } from "@/components/publish/status"
 import { usePostStatus } from "@/components/publish/use-post-status"
@@ -29,7 +30,8 @@ import {
   type ActionResult,
 } from "@/app/studio/publish/actions"
 import type { PostView, TargetView } from "@/lib/posts"
-import { networkName } from "@/lib/publish/registry"
+import { getRules, networkName } from "@/lib/publish/registry"
+import { cn } from "@/lib/utils"
 
 type Props = {
   post: PostView
@@ -160,21 +162,34 @@ export function PostProgress({ post: initial, workerOn: initialWorkerOn }: Props
   )
 }
 
+/* One account the post goes to: the network's mark, whose account, and how
+   it went there. A disconnected account is greyed with a dashed edge, as
+   in the gallery, and says so in words. Where disconnecting also forgot the
+   account's name (NetworkRules.forgetsOnDisconnect) the network's name
+   stands in for it. */
 function TargetRow({ target, scheduled, onError }: { target: TargetView; scheduled: boolean; onError: (message: string | null) => void }) {
   const retry = useAction(() => retryTargetAction(target.id), onError)
   const confirm = useAction(() => markTargetPublishedAction(target.id), onError)
   const canRetry = target.status === "failed" || target.status === "uncertain"
   const busy = retry.isPending || confirm.isPending
+  const network = networkName(target.network)
+  const gone = !target.accountConnected
+  const forgotten = gone && getRules(target.network)?.forgetsOnDisconnect === true
+  const about = forgotten
+    ? ["Account disconnected"]
+    : [network, target.accountHandle ? `@${target.accountHandle}` : null, gone ? "Disconnected" : null].filter(Boolean)
 
   return (
     <li className="flex flex-col gap-2 border-b p-4 last:border-b-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium">{target.accountName}</span>
-          <span className="truncate text-xs text-muted-foreground">
-            {networkName(target.network)}
-            {target.accountHandle ? ` · @${target.accountHandle}` : ""}
+        <div className="flex min-w-0 items-center gap-3">
+          <span className={cn("flex size-9 shrink-0 items-center justify-center border bg-muted/50", gone && "border-dashed")}>
+            <NetworkIcon network={target.network} muted={gone} className="size-5" />
           </span>
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate text-sm font-medium">{forgotten ? network : target.accountName}</span>
+            <span className="truncate text-xs text-muted-foreground">{about.join(" · ")}</span>
+          </div>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {/* Before its time a target has no status worth showing: the post's own says "Scheduled". */}

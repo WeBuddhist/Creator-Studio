@@ -84,8 +84,8 @@ const post = (over: Partial<PostView>): PostView => ({
 })
 
 /** The HTML, without the comments React puts between adjacent pieces of text. */
-function render(node: ReactNode) {
-  return renderToString(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>).replaceAll("<!-- -->", "")
+function render(node: ReactNode, client = new QueryClient()) {
+  return renderToString(<QueryClientProvider client={client}>{node}</QueryClientProvider>).replaceAll("<!-- -->", "")
 }
 
 describe("the publisher's screens render", () => {
@@ -186,6 +186,49 @@ describe("the publisher's screens render", () => {
     expect(html).toContain("The network rejected it.")
     expect(html).toContain("Try again")
     expect(html).toContain("It did go out")
+  })
+
+  it("post: an account disconnected since the page last asked shows as disconnected", () => {
+    // What the page was told while the post went out, still held by the tab: the channel by its name, the video's link.
+    const sent = post({ status: "published", targets: [target({ network: "youtube", accountName: "Dharma Talks", accountHandle: "dharmatalks", externalUrl: "https://youtu.be/abc" })] })
+    const client = new QueryClient()
+    client.setQueryData(["post-status", sent.id], { post: sent, workerOn: true })
+    // Disconnecting changes the account and not the post, so the post is no newer than what the tab holds.
+    const now = post({ status: "published", targets: [target({ network: "youtube", accountName: "Disconnected YouTube account", accountHandle: null, accountConnected: false })] })
+
+    for (const screen of [<PostProgress key="post" workerOn post={now} />, <PostGrid key="grid" workerOn posts={[now]} />]) {
+      const html = render(screen, client)
+      expect(html).not.toContain("Dharma Talks")
+      expect(html).not.toContain("https://youtu.be/abc")
+      expect(html).toContain("disconnected")
+    }
+  })
+
+  it("post: each account has its network's mark; a disconnected one is greyed and says so", () => {
+    const html = render(
+      <PostProgress
+        workerOn
+        post={post({
+          status: "published",
+          targets: [
+            target({}),
+            // YouTube forgets the account's name on disconnect, so the network's name stands in for it.
+            target({ id: "t2", accountId: "y", network: "youtube", accountName: "Disconnected YouTube account", accountHandle: null, accountConnected: false }),
+            // LinkedIn keeps it.
+            target({ id: "t3", accountId: "b", network: "linkedin", accountName: "Dharma Notes", accountHandle: null, accountConnected: false }),
+          ],
+        })}
+      />,
+    )
+    expect(html).toContain(">Tenzin</span>")
+    expect(html).toContain(">Bluesky · @tenzin.bsky.social</span>")
+    expect(html).toContain(">YouTube</span>")
+    expect(html).toContain(">Account disconnected</span>")
+    expect(html).not.toContain("Disconnected YouTube account")
+    expect(html).toContain(">Dharma Notes</span>")
+    expect(html).toContain(">LinkedIn · Disconnected</span>")
+    expect(html.match(/border-dashed/g)).toHaveLength(2)
+    expect(html.match(/text-muted-foreground opacity-60/g)).toHaveLength(2)
   })
 
   it("post: warns when it is waiting and nothing is sending", () => {
