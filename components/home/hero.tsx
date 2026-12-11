@@ -22,7 +22,7 @@ import {
 } from "@/components/home/studio-cards"
 import { site } from "@/lib/site"
 
-const navLinks = [{ href: "#features", label: "Features" }]
+const navLinks = [{ href: site.docsHref, label: "Docs" }]
 
 function HeroCard() {
   return (
@@ -39,12 +39,12 @@ function HeroCard() {
           <ul className="flex items-center gap-6 text-sm text-muted-foreground">
             {navLinks.map((link) => (
               <li key={link.href}>
-                <a
+                <Link
                   href={link.href}
                   className="outline-offset-4 outline-primary transition-colors duration-150 hover:text-foreground focus-visible:outline-2"
                 >
                   {link.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

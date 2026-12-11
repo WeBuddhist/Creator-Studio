@@ -28,6 +28,7 @@ const art: Record<Walker["name"], StaticImageData> = {
    privacy policy on the home page. */
 const links: { href: string; label: string }[] = [
   { href: "#features", label: "Features" },
+  { href: site.docsHref, label: "Docs" },
   ...legal.pages,
 ]
 
