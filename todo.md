@@ -12,23 +12,37 @@ to the verified portfolio `dharmadutaservicesllp.tech` and is still
 Review is what opens it to everyone. Do not press **Publish** in Meta's
 dashboard before the review request is ready.
 
-- [ ] **Check Testing** (developers.facebook.com, the app, **Testing**), from
-      11 December. `pages_manage_posts`, `instagram_basic` and
-      `instagram_content_publish` were first used on 10 December and Meta
-      takes up to 24 hours to count a call. They must read **Completed**
-      before the request. If the two Instagram ones stay at 0, make the
-      calls another way (ask Claude).
+- [x] **Check Testing.** On 11 December `pages_manage_posts`,
+      `instagram_basic` and `instagram_content_publish` read **Completed**,
+      with `pages_read_engagement` and Threads. Each test counts for 30
+      days, so the request has to go in before about 9 January 2027 or the
+      calls must be made again.
+- [ ] **Check `business_management` reads Completed** in **Testing**, from
+      12 December. It was the only row still at "0 of 1", on both the
+      Facebook and the Instagram use case, and Meta wants a required
+      permission included in the request. Its test call was made on
+      11 December in the Graph API Explorer (`GET me/businesses`, which
+      answered with the portfolios); Meta can take a day or two to count
+      it. If it stays at 0, make the same call again.
+- [ ] **Make the reviewer's Google account**: a new Gmail address used for
+      nothing else, 2-step verification off, signed in to
+      create.webuddhist.com once. Meta rejects the whole request if its
+      reviewer cannot get into the studio.
 - [ ] **Record three screen videos**, one per network, Facebook set to
       English: sign in to the studio, disconnect and reconnect the network
       (so Meta's permission screen is on camera), publish a post, open it on
-      the network. One video serves every permission of its network.
-- [ ] **Request advanced access** for seven permissions, each with a short
-      written explanation (Claude writes these) and its network's video:
+      the network. One video serves every permission of its network. Meta
+      asks for 1080p, no sound, and short text captions saying what each
+      step shows.
+- [ ] **Request advanced access** for eight permissions, each with its
+      written explanation and its network's video. The explanations and
+      the reviewer instructions are in `docs/meta-app-review.md`:
       `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`,
       `instagram_basic`, `instagram_content_publish`, `threads_basic`,
-      `threads_content_publish`. Meta marks `business_management` as
-      required on the Facebook and Instagram use cases; if the form asks
-      for it too, it needs one test call first (Graph API Explorer).
+      `threads_content_publish`, `business_management`. Where the request
+      starts in this dashboard is not yet seen (send Claude a screenshot
+      of **Publish**). If the form asks about access to other businesses'
+      data ("Tech Provider", "Access verification"), stop and ask.
 - [ ] **Submit**, then **Publish** the app once Meta approves.
 - [ ] Afterwards: connect the real WeBuddhist Page and @webuddhist_ with
       the social media manager, and try an Instagram connect from someone
