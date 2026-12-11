@@ -56,6 +56,15 @@ export default function TermsPage() {
         <Out href="https://www.youtube.com/t/terms">https://www.youtube.com/t/terms</Out>. Google’s handling of your
         information is described in the <Out href="https://www.google.com/policies/privacy">Google Privacy Policy</Out>.
       </p>
+      <p>
+        You can take back the studio’s access to your channel at any time, by disconnecting it in the studio or by
+        removing {site.name} in your Google account’s security settings, at{" "}
+        <Out href="https://security.google.com/settings/security/permissions">
+          security.google.com/settings/security/permissions
+        </Out>
+        . Either way the studio deletes what it holds from YouTube about the channel; the{" "}
+        <Link href="/privacy#youtube">Privacy Policy</Link> says what that is and how soon.
+      </p>
 
       <h2 id="your-content">5. Your content</h2>
       <p>

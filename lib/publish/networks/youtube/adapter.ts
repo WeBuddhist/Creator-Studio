@@ -5,6 +5,7 @@ import {
   FatalError,
   ReauthError,
   RetryableError,
+  type AccountCheck,
   type ConnectedAccount,
   type NetworkAdapter,
   type PublishJob,
@@ -96,6 +97,14 @@ async function send(input: string, init: RequestInit, timeoutMs = 30_000): Promi
 
 type Channel = { id: string; snippet: { title: string; customUrl?: string; thumbnails?: { default?: { url?: string } } } }
 
+/** What the studio keeps of a channel. */
+const describe = (channel: Channel) => ({
+  handle: channel.snippet.customUrl?.replace(/^@/, "") ?? null,
+  displayName: channel.snippet.title,
+  avatarUrl: channel.snippet.thumbnails?.default?.url ?? null,
+  profileUrl: `https://www.youtube.com/channel/${channel.id}`,
+})
+
 async function exchange(finish: { code: string; codeVerifier: string; redirectUri: string }): Promise<ConnectedAccount[]> {
   const tokens = await tokenRequest({
     grant_type: "authorization_code",
@@ -117,15 +126,36 @@ async function exchange(finish: { code: string; codeVerifier: string; redirectUr
   const { items = [] } = (await response.json()) as { items?: Channel[] }
   if (items.length === 0) throw new ConnectError("That Google account has no YouTube channel. Create one on YouTube, then connect again.", "no_channel")
 
-  return items.map((channel) => ({
-    externalId: channel.id,
-    handle: channel.snippet.customUrl?.replace(/^@/, "") ?? null,
-    displayName: channel.snippet.title,
-    avatarUrl: channel.snippet.thumbnails?.default?.url ?? null,
-    profileUrl: `https://www.youtube.com/channel/${channel.id}`,
-    meta: {},
-    tokens,
-  }))
+  return items.map((channel) => ({ externalId: channel.id, ...describe(channel), meta: {}, tokens }))
+}
+
+/** videos.list takes this many ids in one request. */
+const IDS_PER_REQUEST = 50
+
+/* Reads again what the studio keeps from YouTube: the channel, and which
+   of the videos it uploaded are still there. YouTube's developer policies
+   let that be stored for 30 days at most unless it is read again
+   (III.E.4.c), and ask the studio to keep confirming that its access
+   stands (III.D.2.3); lib/publish/recheck.ts calls this daily, with a
+   token it has just renewed. Each request costs one unit of quota. */
+async function recheck({ accessToken, externalId, postIds }: { accessToken: string | null; externalId: string; postIds: string[] }): Promise<AccountCheck> {
+  const headers = { Authorization: `Bearer ${need(accessToken)}` }
+  const response = await send(`${API}/channels?part=snippet&mine=true`, { headers })
+  if (!response.ok) await fail(response)
+  const { items = [] } = (await response.json()) as { items?: Channel[] }
+  const channel = items.find((item) => item.id === externalId)
+  if (!channel) return { account: null, postIds: [] }
+
+  const still: string[] = []
+  for (let from = 0; from < postIds.length; from += IDS_PER_REQUEST) {
+    const ids = postIds.slice(from, from + IDS_PER_REQUEST)
+    const query = new URLSearchParams({ part: "id", id: ids.join(","), maxResults: String(IDS_PER_REQUEST) })
+    const answer = await send(`${API}/videos?${query}`, { headers })
+    if (!answer.ok) await fail(answer)
+    const { items: videos = [] } = (await answer.json()) as { items?: { id: string }[] }
+    still.push(...videos.map((video) => video.id))
+  }
+  return { account: describe(channel), postIds: still }
 }
 
 /* Ends the studio's access at Google when a creator disconnects a channel.
@@ -259,6 +289,7 @@ export const youtubeAdapter: NetworkAdapter = {
   },
   refresh: ({ refreshToken }) => tokenRequest({ grant_type: "refresh_token", refresh_token: refreshToken }),
   revoke,
+  recheck,
   publish,
   checkStatus,
 }

@@ -34,7 +34,8 @@ export default function DataDeletionPage() {
         </li>
         <li>Send it from the email address you sign in to the studio with, or tell us that address.</li>
         <li>
-          We delete your information within {legal.deletionDays} days and write back when it is done.
+          We delete your information as soon as possible, and within {legal.deletionDays} calendar days of your
+          request, and write back when it is done.
         </li>
       </ol>
       <p>What is deleted:</p>
@@ -77,7 +78,8 @@ export default function DataDeletionPage() {
         uploaded there (their ids and links). Posts already sent stay in the studio, with their text and files, shown
         as disconnected; you can delete each of them as described above. A draft or scheduled post that was going
         only to that channel is deleted, with its files; one that also goes to another account stays, without the
-        channel.
+        channel. What the studio holds from YouTube while a channel is connected is refreshed from YouTube once a
+        day, and is never kept for more than 30 calendar days without being refreshed or deleted.
       </p>
       <p>
         <strong>Any other network:</strong> the account’s name and the links to what you published there stay with
@@ -91,7 +93,8 @@ export default function DataDeletionPage() {
       <h2 id="remove-access">Remove the studio’s access at the network</h2>
       <p>
         Disconnecting in the studio deletes our copy of the keys. You can also withdraw the permission at its source,
-        in the network’s own settings:
+        in the network’s own settings. For YouTube that also deletes what the studio holds; for the other networks,
+        disconnect in the studio as well, or ask us.
       </p>
       <ul>
         <li>
@@ -99,7 +102,10 @@ export default function DataDeletionPage() {
           <Out href="https://security.google.com/settings/security/permissions">
             security.google.com/settings/security/permissions
           </Out>
-          , choose {site.name}, then remove its access.
+          , choose {site.name}, then remove its access. That is enough on its own: the studio checks its access to
+          every connected channel once a day, and when it finds the access gone it disconnects the channel itself and
+          deletes what it holds from YouTube, exactly as Disconnect does. This happens as soon as possible, normally
+          within a day, and always within 30 calendar days.
         </li>
         <li>
           <strong>LinkedIn:</strong> Settings &amp; Privacy, then Data privacy, then Permitted services. Remove{" "}

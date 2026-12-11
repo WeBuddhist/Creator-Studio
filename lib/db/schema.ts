@@ -59,7 +59,9 @@ export const users = pgTable(
    the creator to connect it again; `disconnected` was removed by the
    creator: its tokens are wiped and the row stays, because old posts
    point at it. A YouTube channel's row is left nameless as well: what
-   YouTube said about it goes too (forgetAccount). */
+   YouTube said about it goes too (forgetAccount). A YouTube channel is
+   also disconnected by the studio itself, once Google no longer accepts
+   its sign-in (lib/publish/recheck.ts). */
 export const socialAccountStatus = pgEnum("social_account_status", ["active", "needs_reauth", "disconnected"])
 
 export const socialAccounts = pgTable(
@@ -89,6 +91,12 @@ export const socialAccounts = pgTable(
     status: socialAccountStatus("status").default("active").notNull(),
     statusReason: text("status_reason"),
     lastRefreshedAt: timestamp("last_refreshed_at", { withTimezone: true }),
+    /** When the network last confirmed the studio's access and what this
+        row says of the account was read from it again. Set on connecting,
+        and kept moving only for a network that must be asked again on a
+        schedule (YouTube; lib/publish/recheck.ts). A row older than this
+        column counts from the day the column was added. */
+    checkedAt: timestamp("checked_at", { withTimezone: true }).defaultNow().notNull(),
     ...timestamps,
   },
   (table) => [

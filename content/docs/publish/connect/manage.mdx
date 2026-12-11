@@ -14,6 +14,8 @@ It happens when:
 - you removed the studio's access on the network's side, or
 - you deleted the Bluesky app password.
 
+A YouTube channel is the exception: when Google stops accepting its sign-in, the studio [disconnects it](#when-the-studio-disconnects-a-channel-itself) instead.
+
 While an account needs reconnecting, nothing is published to it. A post scheduled for it fails for that account when its time comes, and still goes out to your other accounts. After you reconnect, open the post and press **Try again** beside the account.
 
 To fix it, press **Reconnect** beside the account. It is the same round trip as connecting. For Bluesky, make a new app password and enter it in the form under the account.
@@ -45,9 +47,23 @@ Everything already on YouTube stays on YouTube.
 A draft written only for YouTube is deleted with the channel and cannot be brought back. If you mean to connect a different channel, add another account to the draft or copy its text before you disconnect.
 </Callout>
 
+### When the studio disconnects a channel itself
+
+YouTube's rules also say that an app may keep what YouTube told it only while its access stands and only while it keeps reading it again. So once a day the studio asks Google about each connected channel:
+
+- It reads the channel's name, handle and picture again, and shows them as they are now.
+- A video you have deleted on YouTube loses its link in the studio. The post stays.
+- If Google no longer accepts the studio's sign-in, the studio disconnects the channel, exactly as above. You do not have to press anything.
+
+Google stops accepting the sign-in when you remove **WeBuddhist Create** in your Google account, and also when the Google account is closed or Google ends the sign-in for safety. The channel then leaves the Accounts page within a day. To go on publishing to it, connect it again; posts sent before stay shown as disconnected.
+
+<Callout type="warning" title="Removing access at Google deletes YouTube-only drafts too">
+Removing the studio in your Google account ends the same way as pressing Disconnect: drafts and scheduled posts that were going only to that channel are deleted.
+</Callout>
+
 ## Take back access on the network's side
 
-Disconnecting in the studio is enough for the studio to stop. You can also remove the studio where each network lists the apps you have allowed. Doing it there first is fine too: the account will show **Needs reconnecting** in the studio, and you can disconnect it.
+Disconnecting in the studio is enough for the studio to stop. You can also remove the studio where each network lists the apps you have allowed. Doing it there first is fine too: the account will show **Needs reconnecting** in the studio, and you can disconnect it. A YouTube channel is [disconnected for you](#when-the-studio-disconnects-a-channel-itself) within a day.
 
 | Network | Where to remove WeBuddhist Create |
 | --- | --- |

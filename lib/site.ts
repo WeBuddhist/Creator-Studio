@@ -25,8 +25,9 @@ export const legal = {
   /** Where privacy questions and deletion requests go. Someone must read it. */
   email: "contact@dharmaduta.in",
   /** Shown on each page. Change it when the page's meaning changes. */
-  updated: "9 December 2026",
-  /** How long a deletion request may take. YouTube's rules allow seven days. */
+  updated: "11 December 2026",
+  /** How many calendar days a deletion request may take. YouTube's rules
+      allow seven (Developer Policies III.E.4.g). */
   deletionDays: 7,
   pages: [
     { href: "/privacy", label: "Privacy Policy" },

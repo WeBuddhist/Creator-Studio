@@ -71,7 +71,8 @@ The worker's clock is `lib/publish/ticker.ts`, started by
 `instrumentation.ts` inside the web server, and **only where
 `PUBLISH_WORKER=on`**. A machine without that setting can use the app but
 never sends anything on a timer. Once an hour the same clock removes
-abandoned uploads and renews sign-ins that are close to expiring.
+abandoned uploads, renews sign-ins that are close to expiring, and asks
+YouTube again about each channel that is due (see "Accounts and tokens").
 
 ## Networks
 
@@ -91,7 +92,7 @@ An adapter says how an attempt ended by what it throws
 | --- | --- |
 | `RetryableError` | Tries again later, up to five times |
 | `FatalError` | Marks the target `failed`, with the message shown to the creator |
-| `ReauthError` | Marks the target `failed` and the account "needs reconnecting" |
+| `ReauthError` | Marks the target `failed` and the account "needs reconnecting" (a YouTube channel is then disconnected within the hour) |
 | `UnknownOutcomeError`, or anything else while publishing | Marks the target `uncertain` |
 
 How each network takes a post:
@@ -136,6 +137,31 @@ post that names it depends on whether the post has been sent:
 Connecting the channel again starts a new row, so those posts stay
 disconnected. The adapter's `revoke` step then tells Google the grant is
 over.
+
+YouTube's policies also say what may be kept while a channel stays
+connected, and `recheckAccounts` (`lib/publish/recheck.ts`) is where the
+studio keeps to them. It visits each connected channel once a day
+(`social_accounts.checked_at` says when it last did):
+
+- It renews the token whatever time is left on it. That is the question
+  "does the grant still stand?". When Google answers `invalid_grant` (the
+  creator removed the studio at security.google.com, or the grant ended
+  some other way) the channel is disconnected on the spot, by the same
+  `disconnectAccount` as the creator's own button. A channel already
+  marked "needs reconnecting" by a failed post goes the same way, on the
+  next hourly pass. Policy III.D.2.3: delete as soon as possible, within
+  30 days at most.
+- It reads the channel again (the adapter's `recheck`) and writes down
+  its name, handle and picture as they are now; a video that is no longer
+  on YouTube loses its id and link, and its post stays. Policy III.E.4.c:
+  nothing from YouTube is kept past 30 days unless it was read again.
+- A channel whose check has failed for 29 days, for any reason, is
+  disconnected as well: what could not be read again may not be kept.
+
+A check that fails for a passing reason (Google down, the day's quota
+used up) is logged and tried again on the next pass. Each check costs one
+unit of YouTube quota, and one more for every fifty videos sent to the
+channel. The privacy policy states these times; change the two together.
 
 On the other networks, a post still scheduled for a disconnected account
 stays as it is and fails when its time comes, saying the account is no

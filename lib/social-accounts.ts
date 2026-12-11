@@ -1,13 +1,13 @@
 import "server-only"
 import { randomUUID } from "node:crypto"
-import { and, asc, eq, inArray, isNotNull, lt, ne, or } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, lt, lte, ne, or } from "drizzle-orm"
 
 import { open, seal } from "@/lib/crypto"
 import type { Db, Executor, Tx } from "@/lib/db"
 import { socialAccounts } from "@/lib/db/schema"
-import { getAdapter } from "@/lib/publish/adapters"
+import { getAdapter, recheckedNetworks } from "@/lib/publish/adapters"
 import { getRules } from "@/lib/publish/registry"
-import { ReauthError, type ConnectedAccount, type TokenSet } from "@/lib/publish/types"
+import { ReauthError, type AccountCheck, type ConnectedAccount, type TokenSet } from "@/lib/publish/types"
 
 /* A creator's connected accounts. Every read and write here is scoped to
    the owner's user id; callers pass the id of the signed-in user, never one
@@ -83,6 +83,7 @@ export async function saveConnectedAccount(db: Db, userId: string, network: stri
       status: "active" as const,
       statusReason: null,
       lastRefreshedAt: new Date(),
+      checkedAt: new Date(),
       updatedAt: new Date(),
       ...sealedTokens(id, account.tokens),
     }
@@ -103,7 +104,9 @@ export async function saveConnectedAccount(db: Db, userId: string, network: stri
      one. `unlinkPosts` then runs, for the caller to deal with the posts
      that name the account (disconnectAccount in lib/posts.ts, the only
      caller). YouTube's developer policies require
-     this when a creator withdraws access (III.D.2.3).
+     this when a creator withdraws access (III.D.2.3), whether in the
+     studio or at Google, where the studio finds out by asking
+     (lib/publish/recheck.ts).
    - Every other network: nothing more. The row keeps its name, and
      connecting the same account again renews it (saveConnectedAccount).
 
@@ -288,4 +291,71 @@ export async function refreshExpiringTokens(db: Db, now = new Date()) {
     }
   }
   return renewed
+}
+
+/* ---- Asking a network again about an account. The three steps below are
+   put together by recheckAccounts (lib/publish/recheck.ts), which says
+   why and how often; they are here because this file is the one that
+   holds adapters and tokens. ---- */
+
+export type AccountToRecheck = {
+  id: string
+  userId: string
+  network: string
+  externalId: string
+  status: "active" | "needs_reauth"
+  checkedAt: Date
+}
+
+/** The accounts, on the networks that must be asked again
+    (NetworkAdapter.recheck), that are due: last checked at or before
+    `since`, or already turned down by their network. The longest
+    unchecked come first, so none waits behind the rest. */
+export async function accountsToRecheck(db: Db, since: Date): Promise<AccountToRecheck[]> {
+  const networks = recheckedNetworks()
+  if (networks.length === 0) return []
+  const rows = await db
+    .select({
+      id: socialAccounts.id,
+      userId: socialAccounts.userId,
+      network: socialAccounts.network,
+      externalId: socialAccounts.externalId,
+      status: socialAccounts.status,
+      checkedAt: socialAccounts.checkedAt,
+    })
+    .from(socialAccounts)
+    .where(
+      and(
+        inArray(socialAccounts.network, networks),
+        ne(socialAccounts.status, "disconnected"),
+        or(lte(socialAccounts.checkedAt, since), eq(socialAccounts.status, "needs_reauth")),
+      ),
+    )
+    .orderBy(asc(socialAccounts.checkedAt))
+    .limit(200)
+  return rows.map((row) => ({ ...row, status: row.status === "active" ? "active" : "needs_reauth" }))
+}
+
+/* What the network says now about an account and the posts sent there.
+   The token is renewed first, whatever time it has left: the renewal is
+   what tells a grant that still stands from one withdrawn at the network.
+   When it has been withdrawn the account is marked and ReauthError is
+   thrown, as in getFreshAccessToken. */
+export async function askNetworkAgain(db: Db, account: AccountToRecheck, postIds: string[], now = new Date()): Promise<AccountCheck> {
+  const adapter = getAdapter(account.network)
+  if (!adapter?.recheck) throw new Error(`The studio has no way to ask "${account.network}" about an account again.`)
+  const accessToken = await getFreshAccessToken(db, account.id, now, true)
+  return adapter.recheck({ accessToken, externalId: account.externalId, postIds })
+}
+
+/** Writes down an account as its network now describes it, and that it
+    was checked. False, with nothing written, when the creator
+    disconnected the account while the network was being asked. */
+export async function saveAccountCheck(tx: Tx, accountId: string, account: NonNullable<AccountCheck["account"]>, now = new Date()) {
+  const kept = await tx
+    .update(socialAccounts)
+    .set({ handle: account.handle, displayName: account.displayName, avatarUrl: account.avatarUrl, profileUrl: account.profileUrl, checkedAt: now, updatedAt: now })
+    .where(and(eq(socialAccounts.id, accountId), ne(socialAccounts.status, "disconnected")))
+    .returning({ id: socialAccounts.id })
+  return kept.length > 0
 }

@@ -30,6 +30,11 @@ export function isNetworkAvailable(network: string) {
   return byId.get(network)?.isConfigured() ?? false
 }
 
+/** The networks that must be asked again about each account on a schedule (NetworkAdapter.recheck). */
+export function recheckedNetworks() {
+  return all.filter((adapter) => adapter.recheck).map((adapter) => adapter.id)
+}
+
 export function availableNetworks() {
   return all.map((adapter) => adapter.id).filter(isNetworkAvailable)
 }

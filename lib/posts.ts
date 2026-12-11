@@ -1,7 +1,7 @@
 import "server-only"
-import { and, asc, count, desc, eq, gte, inArray, lt, notExists, or, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, lt, notExists, or, sql, type SQL } from "drizzle-orm"
 
-import type { Db, Tx } from "@/lib/db"
+import type { Db, Executor, Tx } from "@/lib/db"
 import {
   mediaAssets,
   postMedia,
@@ -443,6 +443,45 @@ export async function deletePost(db: Db, userId: string, postId: string) {
   await discardUnused(db, userId, files.map((file) => file.id))
 }
 
+/* Takes from the targets chosen what a network said about the posts sent
+   there: the id and link of what was published, wherever they are written,
+   and the handle of an upload. The targets stay, with how they went. */
+async function unlinkTargets(tx: Tx, which: SQL | undefined) {
+  const ids = (await tx.select({ id: postTargets.id }).from(postTargets).where(which)).map((target) => target.id)
+  if (ids.length === 0) return
+  await tx
+    .update(postTargetEvents)
+    .set({ detail: sql`${postTargetEvents.detail} - 'externalPostId'` })
+    .where(inArray(postTargetEvents.postTargetId, ids))
+  await tx.update(postTargets).set({ externalPostId: null, externalUrl: null, remoteHandle: null }).where(inArray(postTargets.id, ids))
+}
+
+/** The network's own ids of the posts sent to an account, as far as the
+    studio holds them: what there is to ask the network about again. */
+export async function sentPostIds(db: Executor, accountId: string): Promise<string[]> {
+  const sent = await db
+    .select({ id: postTargets.externalPostId })
+    .from(postTargets)
+    .where(and(eq(postTargets.socialAccountId, accountId), isNotNull(postTargets.externalPostId)))
+  return [...new Set(sent.flatMap((target) => (target.id ? [target.id] : [])))]
+}
+
+/* Puts right what the studio holds about the posts sent to an account,
+   once the network has been asked about them again
+   (lib/publish/recheck.ts). A post the network no longer has (`gone`: a
+   video deleted there) keeps its place in the studio and loses the id and
+   link that now lead nowhere. And the handle of an upload, which has no
+   use once the upload has ended, is dropped from the account's settled
+   posts. */
+export async function forgetLostPosts(tx: Tx, accountId: string, gone: string[]) {
+  const here = eq(postTargets.socialAccountId, accountId)
+  if (gone.length > 0) await unlinkTargets(tx, and(here, inArray(postTargets.externalPostId, gone)))
+  await tx
+    .update(postTargets)
+    .set({ remoteHandle: null })
+    .where(and(here, inArray(postTargets.status, ["published", "failed", "uncertain"]), isNotNull(postTargets.remoteHandle)))
+}
+
 /* Disconnects an account. On most networks that only forgets its sign-in
    (forgetAccount), and its posts stay as they are. On a network whose
    rules ask for more (YouTube; NetworkRules.forgetsOnDisconnect) the
@@ -459,7 +498,11 @@ export async function deletePost(db: Db, userId: string, postId: string) {
 
    Then the network is told the studio's access is over, where it has a
    call for that. Nothing changes on the network: what was published
-   there stays there. */
+   there stays there.
+
+   The creator's Disconnect button calls this, and so does the studio
+   itself for a YouTube channel it has lost its access to
+   (lib/publish/recheck.ts). */
 export async function disconnectAccount(db: Db, userId: string, accountId: string) {
   let files: string[] = []
   const revoke = await db.transaction((tx) =>
@@ -495,11 +538,7 @@ export async function disconnectAccount(db: Db, userId: string, accountId: strin
         }
       }
 
-      await tx
-        .update(postTargetEvents)
-        .set({ detail: sql`${postTargetEvents.detail} - 'externalPostId'` })
-        .where(inArray(postTargetEvents.postTargetId, tx.select({ id: postTargets.id }).from(postTargets).where(here)))
-      await tx.update(postTargets).set({ externalPostId: null, externalUrl: null, remoteHandle: null }).where(here)
+      await unlinkTargets(tx, here)
     }),
   )
   // As in deletePost: only the files no other post uses leave the bucket.

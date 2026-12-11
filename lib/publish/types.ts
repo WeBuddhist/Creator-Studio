@@ -188,6 +188,14 @@ export type ConnectedAccount = {
   tokens: TokenSet
 }
 
+/** What a network says about an account when asked again (NetworkAdapter.recheck). */
+export type AccountCheck = {
+  /** The account as it is now; null when the network no longer has it. */
+  account: Pick<ConnectedAccount, "handle" | "displayName" | "avatarUrl" | "profileUrl"> | null
+  /** Of the posts asked about, the ids of those the network still has. */
+  postIds: string[]
+}
+
 /** A file to send with a post, as handed to an adapter. */
 export type JobMedia = DraftMedia & {
   id: string
@@ -257,6 +265,14 @@ export type NetworkAdapter = {
       or its rules do not ask for one. The studio has already forgotten the
       tokens by then, so a failure here is logged and nothing more. */
   revoke?(tokens: { accessToken: string | null; refreshToken: string | null }): Promise<void>
+  /** Asks the network what it says now about a connected account and
+      about the posts the studio sent there. Present on a network whose
+      rules let the studio keep what it was told only while that is read
+      again on a schedule, and have it deleted once access is gone
+      (YouTube). The studio asks once a day (lib/publish/recheck.ts), and
+      such a network also sets NetworkRules.forgetsOnDisconnect. Throws
+      ReauthError when the network no longer accepts the sign-in. */
+  recheck?(account: { accessToken: string | null; externalId: string; postIds: string[] }): Promise<AccountCheck>
   publish(job: PublishJob): Promise<PublishResult>
   /** Asks how a `processing` post is going. Must be safe to call twice. */
   checkStatus(job: PublishJob, handle: unknown): Promise<PublishResult>

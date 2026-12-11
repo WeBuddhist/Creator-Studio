@@ -169,3 +169,35 @@ describe("disconnecting a YouTube channel", () => {
     await expect(youtubeAdapter.revoke?.({ accessToken: "a", refreshToken: "r" })).rejects.toThrow(/did not confirm/)
   })
 })
+
+describe("asking YouTube again about a channel", () => {
+  const channels = (items: object[]) => ["youtube/v3/channels", json({ items })] as [string, Response]
+  const mine = { id: "UC123", snippet: { title: "Dharma Talks", customUrl: "@dharmatalks", thumbnails: { default: { url: "https://yt.example/a.jpg" } } } }
+
+  it("reads the channel as it is now, and which of the videos sent there are left", async () => {
+    const ids = Array.from({ length: 60 }, (_, index) => `vid${index}`)
+    const seen = stubFetch([
+      channels([mine]),
+      // All but the first of each request are still there.
+      ["youtube/v3/videos", (request) => json({ items: request.url.searchParams.get("id")!.split(",").slice(1).map((id) => ({ id })) })],
+    ])
+    const said = await youtubeAdapter.recheck!({ accessToken: "a", externalId: "UC123", postIds: ids })
+    expect(said.account).toEqual({ handle: "dharmatalks", displayName: "Dharma Talks", avatarUrl: "https://yt.example/a.jpg", profileUrl: "https://www.youtube.com/channel/UC123" })
+    expect(said.postIds).toEqual(ids.filter((id) => id !== "vid0" && id !== "vid50"))
+    // Fifty ids to a request, each under the channel's own token.
+    expect(seen.map((request) => request.url.searchParams.get("id")?.split(",").length)).toEqual([undefined, 50, 10])
+    expect(seen.every((request) => request.headers.get("authorization") === "Bearer a")).toBe(true)
+  })
+
+  it("says so when the channel is no longer there, and asks about no videos", async () => {
+    const seen = stubFetch([channels([{ ...mine, id: "UC999" }])])
+    expect(await youtubeAdapter.recheck!({ accessToken: "a", externalId: "UC123", postIds: ["vid1"] })).toEqual({ account: null, postIds: [] })
+    expect(seen).toHaveLength(1)
+  })
+
+  it("does not take a failed answer for an empty one", async () => {
+    stubFetch([channels([mine]), ["youtube/v3/videos", new Response(null, { status: 503 })]])
+    await expect(youtubeAdapter.recheck!({ accessToken: "a", externalId: "UC123", postIds: ["vid1"] })).rejects.toThrow(/YouTube had an error/)
+    await expect(youtubeAdapter.recheck!({ accessToken: null, externalId: "UC123", postIds: [] })).rejects.toThrow(ReauthError)
+  })
+})

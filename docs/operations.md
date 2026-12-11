@@ -93,9 +93,11 @@ turns away anyone who is not a tester of the developer app.
 
 ## Deleting someone's data
 
-The studio's `/data-deletion` page promises
-that a request sent to the contact address is carried out within seven
-days. That is also the limit YouTube's rules set.
+The studio's `/data-deletion` page and its privacy policy promise
+that a request sent to the contact address is carried out as soon as
+possible and within seven calendar days. That is also the limit YouTube's
+rules set (Developer Policies III.E.4.g), and Google's reviewers read the
+promise, so answer a request the day it arrives.
 
 1. Check the request came from the address the person signs in with. If it came from another, ask them to write from that one.
 2. See what would go: `npm run user:delete -- their@address`
@@ -119,6 +121,18 @@ Google to revoke the grant. Posts already sent stay, shown as
 disconnected. A draft or scheduled post loses the channel, and is deleted
 if it was going only there. For every other network it only forgets the
 sign-in; the account's name, its posts and their links stay.
+
+The studio also disconnects a YouTube channel by itself, the same way,
+when Google no longer accepts its sign-in: most often because the creator
+removed the studio at security.google.com. It finds out by asking Google
+about every connected channel once a day, and the same visit reads the
+channel's name and picture again ([architecture.md](architecture.md),
+"Accounts and tokens"). The privacy policy promises this to Google's
+reviewers: deletion within 30 days of access being removed, and nothing
+from YouTube kept past 30 days without being read again. It depends on
+the worker running. If the worker is off for more than four weeks, a
+channel whose first check afterwards fails is disconnected at once.
+The log line is `[accounts] disconnected youtube account <id>: <why>`.
 
 ## Running a migration
 
@@ -157,7 +171,8 @@ anything that changed in between.
 | Instagram, Facebook or Threads fail with a download error | The network could not fetch the file from the signed link | See "Networks that fetch files" |
 | YouTube: "used up today's upload allowance" | The project's daily quota (about six uploads until Google raises it) | Wait for midnight Pacific time; ask Google for more quota after the audit |
 | YouTube videos are private whatever was chosen | Google has not audited the API project | Complete the audit ([platform-setup.md](platform-setup.md)) |
-| A connected YouTube channel stops working after a week | The Google app is still in "Testing" | Publish the OAuth app in Google Cloud |
+| A connected YouTube channel disappears from Accounts | Google stopped accepting its sign-in (the creator removed the studio in their Google account, or the grant ended), and the daily check disconnected it | Nothing to fix; the creator connects it again. `[accounts] disconnected youtube account` in the logs says why |
+| Every connected YouTube channel disappears after a week | The Google app is still in "Testing", where every sign-in ends after seven days | Publish the OAuth app in Google Cloud |
 
 The logs say what the worker did on each pass that did anything:
 `[publish] released 1 scheduled, recovered 0, ran 2`.

@@ -1,0 +1,1 @@
+ALTER TABLE "social_accounts" ADD COLUMN "checked_at" timestamp with time zone DEFAULT now() NOT NULL;

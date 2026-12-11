@@ -2,6 +2,7 @@ import "server-only"
 
 import { db } from "@/lib/db"
 import { cleanUpMedia } from "@/lib/media"
+import { recheckAccounts } from "@/lib/publish/recheck"
 import { runDueWork } from "@/lib/publish/worker"
 import { refreshExpiringTokens } from "@/lib/social-accounts"
 
@@ -43,6 +44,8 @@ export async function tick() {
       if (removed) console.log(`[publish] removed ${removed} abandoned files`)
       const renewed = await refreshExpiringTokens(db())
       if (renewed) console.log(`[publish] renewed ${renewed} account sign-ins`)
+      const { checked, forgotten } = await recheckAccounts(db())
+      if (checked || forgotten) console.log(`[publish] checked ${checked} accounts with their network, disconnected ${forgotten}`)
     }
   } catch (error) {
     // The next pass tries again; a pass that throws must not stop the clock.

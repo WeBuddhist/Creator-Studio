@@ -1,6 +1,6 @@
 # To do
 
-Updated 10 December 2026.
+Updated 11 December 2026.
 
 ## Meta: App Review for Facebook, Instagram and Threads
 
@@ -35,7 +35,7 @@ dashboard before the review request is ready.
       who has no Meta business portfolio (Meta's screen offers to create
       one; not yet seen).
 
-## YouTube: two policy fixes, before the quota audit
+## YouTube: reply to Google, then the quota audit
 
 Google's OAuth verification for WeBuddhist Create was submitted on
 10 December 2026 (project `buddhist-creators-studio`, scopes
@@ -45,20 +45,27 @@ accounts can connect YouTube; everyone else sees "This app is blocked".
 Do not change the publishing status, user type, scopes or branding while
 the review is open.
 
-Meanwhile the two policy fixes are worth doing now, since the reviewers may
-test the revoke path and the quota audit will ask about data refresh. Tell
-Claude when to start on them.
+On 11 December 2026 the reviewers wrote back with two things to fix
+before they continue: delete a channel's data when its owner removes
+access at Google (Developer Policies III.D.2.3), and state the 30-day
+refresh and 7-day deletion limits in the privacy policy (III.E.4.c and
+III.E.4.g). Both are written (`lib/publish/recheck.ts`, the privacy,
+terms and data deletion pages).
 
-- [ ] **Revocation from Google's side.** When Google answers `invalid_grant`
-      (the creator removed the studio at security.google.com), run the same
-      forget path as Disconnect instead of only marking the account "needs
-      reauth". YouTube API Services Developer Policies III.D.2 item 2:
-      delete within 30 days. Then correct the privacy page, which says the
-      data stays until the creator disconnects.
-- [ ] **30-day refresh.** A cron that, for every connected YouTube channel,
-      refreshes the token and re-reads the channel snippet (name, handle,
-      picture) at least every 30 days. Policy III.E.4.c, and the
-      "periodically reconfirm tokens" line of III.D.2.
-- [ ] After both are live: **YouTube API quota extension / compliance
-      audit** (`support.google.com/youtube/contact/yt_api_form`). Default
-      quota allows about six uploads a day for the whole studio.
+- [ ] **Deploy it.** Push to `main`; the deploy adds
+      `social_accounts.checked_at`. Then check the logs an hour or two
+      later for `[publish] checked N accounts with their network`.
+- [ ] **Confirm the Google app is "In production"**, not "Testing"
+      (Google Cloud, **Google Auth Platform, Audience**). In Testing every
+      sign-in ends after seven days, and the studio now disconnects a
+      channel whose sign-in has ended, YouTube-only drafts included.
+- [ ] **Try it once**: connect a channel, then remove WeBuddhist Create at
+      security.google.com/settings/security/permissions. The channel
+      should leave the Accounts page within about a day (a channel is
+      checked 24 hours after it was connected or last checked), or within
+      the hour if a post is sent to it meanwhile.
+- [ ] **Reply to Google's email** once create.webuddhist.com/privacy shows
+      the new text, saying what changed (ask Claude for the reply).
+- [ ] After the verification passes: **YouTube API quota extension /
+      compliance audit** (`support.google.com/youtube/contact/yt_api_form`).
+      Default quota allows about six uploads a day for the whole studio.

@@ -13,12 +13,18 @@ export const metadata: Metadata = {
 /* What this page says must stay true of the code. The places it describes:
    lib/db/schema.ts (what is kept), lib/social-accounts.ts (keys, forgetting an account),
    lib/media.ts and lib/posts.ts (deleting, disconnecting), lib/session.ts (the cookie),
-   lib/publish/networks/youtube/adapter.ts (what is asked of YouTube).
+   lib/publish/networks/youtube/adapter.ts (what is asked of YouTube),
+   lib/publish/recheck.ts (the daily check of each channel, and the times
+   promised here: a day, 30 days).
 
-   The YouTube section is read by Google's reviewers. Three things in it are
-   required by the YouTube API Services policies and are tested for in
+   The YouTube section is read by Google's reviewers. These things in it
+   are required by the YouTube API Services policies and are tested for in
    legal.test.tsx: that the studio uses YouTube API Services, the link to
-   Google's privacy policy, and how to remove the studio's access. */
+   Google's privacy policy, how to remove the studio's access, that
+   removing it at Google is enough for the studio to delete what it holds
+   (Developer Policies III.D.2.3), that nothing from YouTube is kept past
+   30 calendar days without being refreshed (III.E.4.c), and that a
+   deletion request is carried out within 7 calendar days (III.E.4.g). */
 export default function PrivacyPage() {
   return (
     <LegalPage
@@ -113,6 +119,13 @@ export default function PrivacyPage() {
         comments or your channel’s statistics.
       </p>
       <p>
+        The studio does not keep this information for more than 30 calendar days without refreshing it. Once a day it
+        asks Google whether its access to each connected channel still stands, and reads the channel information and
+        the uploaded videos again. What has changed is updated; what YouTube no longer has, such as a video you deleted
+        there, is deleted from the studio. If the studio has not been able to refresh what it holds about a channel
+        for 30 calendar days, it deletes it.
+      </p>
+      <p>
         The studio’s use of information received from Google APIs adheres to the{" "}
         <Out href="https://developers.google.com/terms/api-services-user-data-policy">
           Google API Services User Data Policy
@@ -122,7 +135,7 @@ export default function PrivacyPage() {
         requires.
       </p>
       <h3>Removing the studio’s access to YouTube</h3>
-      <p>You can do this at any time, in either place or both:</p>
+      <p>You can do this at any time, in either place. Each is enough on its own:</p>
       <ul>
         <li>
           In the studio, open Publish, then Accounts, and choose Disconnect on the channel. The studio tells Google to
@@ -135,14 +148,18 @@ export default function PrivacyPage() {
           <Out href="https://security.google.com/settings/security/permissions">
             security.google.com/settings/security/permissions
           </Out>
-          , choose {site.name} and remove its access.
+          , choose {site.name} and remove its access. You do not need to disconnect the channel in the studio as
+          well, or to write to us. The studio’s daily check finds that its access is gone, and the studio then
+          disconnects the channel itself and deletes the same things as above: the access keys, the channel
+          information, and the ids and links of the videos it uploaded to the channel. This happens as soon as
+          possible, normally within a day, and always within 30 calendar days of your removing access.
         </li>
       </ul>
       <p>
-        If you remove access in your Google account only, the studio still holds the channel information until you
-        disconnect the channel in the studio or ask us to delete it: see the{" "}
-        <Link href="/data-deletion">data deletion instructions</Link>. Deleting what the studio holds does not affect
-        anything stored by YouTube: your channel and your videos stay as they are.
+        You can also ask us to delete what the studio holds: see the{" "}
+        <Link href="/data-deletion">data deletion instructions</Link>. We do it as soon as possible, and within{" "}
+        {legal.deletionDays} calendar days of your request. Deleting what the studio holds does not affect anything
+        stored by YouTube: your channel and your videos stay as they are.
       </p>
 
       <h2 id="other-networks">Other networks</h2>
@@ -178,15 +195,33 @@ export default function PrivacyPage() {
 
       <h2 id="how-long">How long we keep it</h2>
       <ul>
-        <li>Your account, connected accounts, posts and files stay until you delete them or ask us to.</li>
+        <li>
+          Your account, your posts and files, and the accounts you connected on networks other than YouTube stay until
+          you delete them or ask us to.
+        </li>
+        <li>
+          What the studio holds from YouTube (the channel information, and the ids and links of the videos it
+          uploaded) is refreshed from YouTube once a day, and is never kept for more than 30 calendar days without
+          being refreshed or deleted. The access keys for a channel are kept only while the channel is connected.
+        </li>
+        <li>
+          If you remove the studio’s access to YouTube in your Google account, the studio deletes what it holds from
+          YouTube about that channel as soon as its daily check finds out, and always within 30 calendar days. You do
+          not have to ask.
+        </li>
+        <li>
+          When you ask us to delete your information, by email or by asking for your account to be deleted, we delete
+          it as soon as possible, and within {legal.deletionDays} calendar days of your request.
+        </li>
         <li>Deleting a post removes it, its history and the files only it used, at once.</li>
         <li>A file you uploaded and then left off every post is removed automatically after a day.</li>
         <li>
           Disconnecting a social account deletes its access keys at once. For a YouTube channel it also deletes, at
           once, everything YouTube told us about the channel and the ids and links of the videos published there;
           posts already sent stay in the studio until you delete them, and drafts and scheduled posts going only to
-          the channel are deleted. For other networks, the account’s name and
-          the links to what you published there stay with the history of your posts until you ask us to delete them.
+          the channel are deleted. The same happens when the studio disconnects a channel itself, because its access
+          was removed at Google. For other networks, the account’s name and the links to what you published there
+          stay with the history of your posts until you ask us to delete them.
         </li>
         <li>Backups may hold a copy for a short time after deletion, until they are overwritten.</li>
       </ul>
@@ -201,7 +236,8 @@ export default function PrivacyPage() {
       <h2 id="your-choices">Your choices</h2>
       <p>
         You can delete posts and files and disconnect accounts yourself in the studio. You can also ask us for a copy
-        of what we hold about you, to correct it, or to delete all of it: write to <ContactEmail />. Depending on where
+        of what we hold about you, to correct it, or to delete all of it: write to <ContactEmail />. A request to
+        delete is carried out as soon as possible, and within {legal.deletionDays} calendar days. Depending on where
         you live, the law may give you further rights over your information; we will honour them. The steps are on the{" "}
         <Link href="/data-deletion">data deletion</Link> page.
       </p>
