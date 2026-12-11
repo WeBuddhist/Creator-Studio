@@ -1,41 +1,33 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { Suspense } from "react"
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
+import { DOCS_CONNECT_PATH } from "@/components/docs/networks"
 import { AccountsManager, type ConnectableNetwork } from "@/components/publish/accounts-manager"
 import { ConnectedToast } from "@/components/publish/connected-toast"
 import { requireUser } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { isNetworkAvailable } from "@/lib/publish/adapters"
+import { connectProblemMessage } from "@/lib/publish/connect-problems"
 import { allRules, networkName } from "@/lib/publish/registry"
 import { listAccounts } from "@/lib/social-accounts"
 
 export const metadata: Metadata = { title: "Accounts" }
-
-/* What came of a visit to a network's sign-in page, by the code the
-   callback put in the address. The words are all here: nothing a link
-   could carry is shown as it stands. */
-const problems: Record<string, string> = {
-  unavailable: "That network cannot be connected here.",
-  declined: "You left the network's sign-in page without allowing the studio, so nothing was connected.",
-  expired: "The sign-in took too long, or was started in another window. Try again.",
-  failed: "The network did not complete the sign-in. Try again.",
-  no_ongoing_access: "Google did not grant ongoing access. Remove the studio under your Google account's third-party access, then connect again.",
-  permission_missing: "The studio needs permission to upload videos. Connect again and leave that box ticked.",
-  no_channel: "That Google account has no YouTube channel. Create one on YouTube, then connect again.",
-  no_pages: "No Facebook Page was shared with the studio. Connect again and choose at least one Page you can post to.",
-  no_instagram:
-    "No Instagram account was shared with the studio. Connect again and choose a professional account (Business or Creator); a personal account can be switched in Instagram's settings.",
-}
 
 export default function AccountsPage({ searchParams }: PageProps<"/studio/publish/accounts">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8 sm:px-8">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-heading font-semibold tracking-tight">Accounts</h1>
-        <p className="text-sm text-muted-foreground">The social accounts the studio can publish to for you. Their sign-ins are stored encrypted.</p>
+        <p className="text-sm text-muted-foreground">
+          The social accounts the studio can publish to for you. Their sign-ins are stored encrypted.{" "}
+          <Link href={DOCS_CONNECT_PATH} className="underline underline-offset-4 outline-offset-4 outline-primary hover:text-foreground focus-visible:outline-2">
+            What each network needs
+          </Link>
+        </p>
       </div>
       <Suspense fallback={<AccountsSkeleton />}>
         <Accounts searchParams={searchParams} />
@@ -57,7 +49,7 @@ async function Accounts({ searchParams }: Pick<PageProps<"/studio/publish/accoun
   }
 
   const joined = typeof connected === "string" && allRules.some((rules) => rules.id === connected) ? connected : null
-  const failure = typeof problem === "string" ? (problems[problem] ?? problems.failed) : null
+  const failure = typeof problem === "string" ? connectProblemMessage(problem) : null
 
   return (
     <>
