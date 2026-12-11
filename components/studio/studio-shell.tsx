@@ -16,7 +16,10 @@ import { legal, site } from "@/lib/site"
 
    The header, the page and the footer share one column, the widest the
    studio uses, so the logo and the body have the same left edge on every
-   page. */
+   page. It is the column of the home page and of the docs
+   (components/home/hero.tsx, app/docs/layout.tsx), and the header has their
+   height and their gap before the last button, so the logo and the
+   appearance stay where they were on the way in and out of the studio. */
 type Props = {
   /** Who is signed in, for the header. Rendered on the server, behind its own boundary. */
   account: ReactNode
@@ -26,7 +29,7 @@ type Props = {
 export function StudioShell({ account, children }: Props) {
   return (
     <div className="flex min-h-svh flex-1 flex-col bg-background">
-      <header className="mx-auto flex h-20 w-full max-w-6xl shrink-0 items-center justify-between gap-4 px-5 sm:px-8">
+      <header className="mx-auto flex h-16 w-full max-w-6xl shrink-0 items-center justify-between gap-4 px-5 sm:px-8">
         <Link
           href={site.studioHref}
           aria-label={`${site.name} home`}
@@ -40,18 +43,20 @@ export function StudioShell({ account, children }: Props) {
             session is read, never moves the controls after it. */}
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           {account}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-3">
             <Appearance />
             {/* Below `md` the label does not fit beside the rest of the
                 header: the icon stands for it there, and the label stays
                 for screen readers. The padding is forced to nothing, or the
                 button's own padding for a leading icon pushes the icon off
-                centre. */}
+                centre. With its label the button is as wide as "Open the
+                studio" on the home page and the docs, so the appearance
+                beside it is in the same place on all three. */}
             <Button
               variant="outline"
               render={<Link href={site.docsHref} />}
               nativeButton={false}
-              className="max-md:size-8 max-md:px-0!"
+              className="max-md:size-8 max-md:px-0! md:w-28"
             >
               <BookOpenIcon data-icon="inline-start" />
               <span className="max-md:sr-only">Docs</span>

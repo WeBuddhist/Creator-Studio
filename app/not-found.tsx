@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: `Page not found · ${site.name}` }
 export default function NotFound() {
   return (
     <>
-      <header className="flex h-16 shrink-0 items-center px-5 sm:px-8">
+      <header className="mx-auto flex h-16 w-full max-w-6xl shrink-0 items-center px-5 sm:px-8">
         <Link href="/" aria-label={`${site.name} home`} className="outline-offset-4 outline-primary focus-visible:outline-2">
           <Logo />
         </Link>

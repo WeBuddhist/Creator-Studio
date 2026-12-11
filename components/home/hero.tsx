@@ -27,7 +27,11 @@ const navLinks = [{ href: site.docsHref, label: "Docs" }]
 function HeroCard() {
   return (
     <>
-      <header className="flex h-16 shrink-0 items-center gap-3 px-5 sm:gap-6 sm:px-8">
+      {/* The column every page of the site uses, the docs and the studio
+          too (app/docs/layout.tsx, components/studio/studio-shell.tsx), so
+          the logo and the controls do not jump on the way between them.
+          The gap is the docs' too; the links keep their own wider margin. */}
+      <header className="mx-auto flex h-16 w-full max-w-6xl shrink-0 items-center gap-3 px-5 sm:px-8">
         <Link
           href="/"
           aria-label={`${site.name} home`}
@@ -35,7 +39,7 @@ function HeroCard() {
         >
           <Logo />
         </Link>
-        <nav aria-label="Main" className="ml-auto hidden sm:block">
+        <nav aria-label="Main" className="mr-3 ml-auto hidden sm:block">
           <ul className="flex items-center gap-6 text-sm text-muted-foreground">
             {navLinks.map((link) => (
               <li key={link.href}>
@@ -57,7 +61,9 @@ function HeroCard() {
           nativeButton={false}
           // On a phone the label does not fit beside the logo: the arrow
           // stands for it there, and the label stays for screen readers.
-          className="max-sm:size-8 max-sm:px-0"
+          // The width is fixed, and "Docs" in the studio has the same
+          // (components/studio/studio-shell.tsx), so the appearance does not move.
+          className="max-sm:size-8 max-sm:px-0 sm:w-28"
         >
           <span className="max-sm:sr-only">Open the studio</span>
           <ArrowRightIcon className="sm:hidden" aria-hidden />
