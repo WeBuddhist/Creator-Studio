@@ -5,6 +5,8 @@ text to every screen. It is a separate app from
 [buddhistcreators.com](https://buddhistcreators.com). People sign in with
 Firebase Authentication, in the Firebase project the WeBuddhist apps share.
 
+[![The WeBuddhist Create home page](docs/images/home.png)](https://create.webuddhist.com)
+
 The first tool is **Publish**: write one post, tailor it for each network,
 and send it now or on a schedule to Instagram, Facebook Pages, Threads,
 YouTube, LinkedIn and Bluesky.
