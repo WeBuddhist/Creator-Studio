@@ -104,7 +104,7 @@ describe("what may be imported where", () => {
   it("reads the session only through lib/auth.ts", async () => {
     await refuses("app/studio/page.tsx", `import { getAuth } from "firebase-admin/auth"\nexport const x = getAuth\n`, /one place that says who is calling/)
     await refuses("lib/posts.ts", `import { readSession } from "@/lib/session"\nexport const x = readSession\n`, /one place that says who is calling/)
-    await allows("components/studio/account.tsx", `import { LOGOUT_PATH } from "@/lib/sign-in"\nexport const x = LOGOUT_PATH\n`)
+    await allows("components/studio/account-menu.tsx", `import { LOGOUT_PATH } from "@/lib/sign-in"\nexport const x = LOGOUT_PATH\n`)
     await allows("lib/auth.ts", `import { readSession } from "@/lib/session"\nexport const x = readSession\n`)
     await allows("app/api/session/route.ts", `import { startSession } from "@/lib/session"\nexport const x = startSession\n`)
   })

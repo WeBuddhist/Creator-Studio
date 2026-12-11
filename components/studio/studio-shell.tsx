@@ -1,16 +1,18 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
+import { BookOpenIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { LogoMark } from "@/components/home/logo"
-import { SignOut } from "@/components/studio/account"
 import { Appearance } from "@/components/studio/appearance"
 import { Dock } from "@/components/studio/dock"
+import { Button } from "@/components/ui/button"
 import { legal, site } from "@/lib/site"
 
 /* The studio's frame, from the top: a header with the name on one side and,
-   on the other, who is signed in, the appearance and the way out; the page;
-   a footer with the legal pages; and the dock, the way around, floating over
-   the foot of it all (components/studio/dock.tsx).
+   on the other, who is signed in, the appearance and the docs; the page; a
+   footer with the legal pages; and the dock, the way around, floating over
+   the foot of it all (components/studio/dock.tsx). The way out is in the
+   menu the account opens (components/studio/account-menu.tsx).
 
    The header, the page and the footer share one column, the widest the
    studio uses, so the logo and the body have the same left edge on every
@@ -40,7 +42,20 @@ export function StudioShell({ account, children }: Props) {
           {account}
           <div className="flex shrink-0 items-center gap-2">
             <Appearance />
-            <SignOut />
+            {/* Below `md` the label does not fit beside the rest of the
+                header: the icon stands for it there, and the label stays
+                for screen readers. The padding is forced to nothing, or the
+                button's own padding for a leading icon pushes the icon off
+                centre. */}
+            <Button
+              variant="outline"
+              render={<Link href={site.docsHref} />}
+              nativeButton={false}
+              className="max-md:size-8 max-md:px-0!"
+            >
+              <BookOpenIcon data-icon="inline-start" />
+              <span className="max-md:sr-only">Docs</span>
+            </Button>
           </div>
         </div>
       </header>
