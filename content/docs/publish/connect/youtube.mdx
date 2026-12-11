@@ -1,0 +1,61 @@
+---
+title: Connect YouTube
+description: You connect a YouTube channel by signing in with the Google account that owns it.
+---
+
+<Fits>
+  <Fit title="A Google account without a channel">Signing in to YouTube is not the same as having a channel. Create one first.</Fit>
+  <Fit title="A channel you were invited to">People added through a channel's permissions in YouTube Studio cannot connect it to apps. YouTube allows only the owner.</Fit>
+  <Fit ok title="A channel you own">Your own channel, or one on a Brand Account you own.</Fit>
+</Fits>
+
+## If you do not have a channel
+
+On youtube.com, in a browser:
+
+<Path steps="Profile picture > Settings > Add or manage channel(s) > Create a channel" />
+
+Give it a name and a handle, then choose **Create channel**.
+
+## Connect it
+
+YouTube's sign-in belongs to Google, so the page you are sent to says Google.
+
+<Flow network="youtube" on="Google" caption="Google asks which account, then which permissions.">
+  <Hop at="studio" title="Press Connect YouTube">On the Accounts page, on the YouTube card.</Hop>
+  <Hop at="Google" title="Choose the account">The Google account that owns the channel. With several channels, Google asks which one.</Hop>
+  <Hop at="Google" title="Allow both permissions">To upload videos, and to see the channel's name and picture. Leave both boxes ticked.</Hop>
+  <Hop at="studio" title="The channel appears">On the YouTube card, with its name and picture.</Hop>
+</Flow>
+
+## If it does not connect
+
+<Message code="no_channel" />
+
+The Google account you chose has no YouTube channel. [Create one](#if-you-do-not-have-a-channel), or connect again and choose a different Google account.
+
+<Message code="permission_missing" />
+
+Google lets you untick each permission, and the one for uploading was unticked. Connect again and leave every box ticked.
+
+<Message code="no_ongoing_access" />
+
+Google signed you in but did not give the studio a way to stay signed in. It is rare, and usually means the studio was connected to this Google account before and never fully removed. Open [your Google account's third-party access](https://security.google.com/settings/security/permissions), remove **WeBuddhist Create**, then connect again.
+
+For every other message, see [If connecting fails](/docs/publish/connect/troubleshooting).
+
+## What you can post
+
+A YouTube post is one video. The post's text becomes the video's description.
+
+<Limits network="youtube" />
+
+- Every video needs a **title**, up to 100 characters.
+- You choose who can see it: **Public**, **Unlisted** (anyone with the link) or **Private**.
+- Neither the title nor the description can contain angle brackets (`<` and `>`). YouTube refuses them.
+- YouTube decides by itself whether a short vertical video is shown as a Short.
+- YouTube accepts videos longer than 15 minutes only from a verified channel. Verify yours at [youtube.com/verify](https://www.youtube.com/verify).
+
+## Disconnecting is different here
+
+YouTube's rules ask apps to forget a channel completely once access ends. When you disconnect a channel, the studio does that: see [Reconnect or disconnect](/docs/publish/connect/manage#disconnecting-youtube).

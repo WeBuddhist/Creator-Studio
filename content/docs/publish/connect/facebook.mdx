@@ -1,0 +1,54 @@
+---
+title: Connect Facebook
+description: Facebook lets apps publish to Pages, never to personal profiles. You connect the Pages you manage.
+---
+
+<Fits>
+  <Fit title="Your personal profile">Facebook does not let any app post to a profile's timeline.</Fit>
+  <Fit ok title="A Page you manage">A public Page for a teacher, a centre or a project. One sign-in can share several.</Fit>
+</Fits>
+
+You still sign in with your own Facebook account. It is how Facebook knows which Pages are yours to share.
+
+## If you do not have a Page
+
+A Page is free and takes a few minutes. On facebook.com:
+
+<Path steps="Pages > Create page > Public page" />
+
+Give it a name and a category, then choose **Create Page**. In the Facebook app, it is under **Menu**, then **Pages**, then **Create**.
+
+## Check your access to the Page
+
+To share a Page with the studio, you have to be able to create content on it and manage it. If you made the Page, you can. If someone else gave you access, it depends on what they gave:
+
+- **Facebook access**, with full or partial control: enough.
+- **Task access** alone: often not enough, and the Page may be missing from Facebook's list. Ask someone with full control of the Page to give you Facebook access.
+
+## Connect it
+
+<Flow network="facebook" on="Facebook" caption="Each Page you choose becomes its own account in the studio.">
+  <Hop at="studio" title="Press Connect Facebook">On the Accounts page, on the Facebook card.</Hop>
+  <Hop at="Facebook" title="Sign in">With your own Facebook account.</Hop>
+  <Hop at="Facebook" title="Choose your Pages">Facebook lists the Pages you manage. Tick each one the studio may publish to.</Hop>
+  <Hop at="Facebook" title="Allow the studio">Facebook shows what the studio is asking for: to see your list of Pages and to create posts on them.</Hop>
+  <Hop at="studio" title="The Pages appear">Each one on the Facebook card, ready to choose when you write a post.</Hop>
+</Flow>
+
+## If it does not connect
+
+<Message code="no_pages" />
+
+Facebook's page finished, but no Page came back with it. Connect again and, on the screen that lists your Pages, tick at least one. If the list is empty, either you have [no Page yet](#if-you-do-not-have-a-page) or your [access to it](#check-your-access-to-the-page) is too narrow.
+
+**A Page is missing from Facebook's list.** Facebook remembers what you chose the last time. Change it on facebook.com:
+
+<Path steps="Settings and privacy > Settings > Business integrations > WeBuddhist Create > View and edit" />
+
+Tick the Page there, then connect again in the studio.
+
+For every other message, see [If connecting fails](/docs/publish/connect/troubleshooting).
+
+## What you can post
+
+<Limits network="facebook" />

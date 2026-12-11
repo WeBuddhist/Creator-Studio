@@ -1,0 +1,36 @@
+---
+title: Connect LinkedIn
+description: The studio posts to your own LinkedIn profile. LinkedIn asks you to allow it again about every two months.
+---
+
+<Fits>
+  <Fit ok title="Your own profile">Posts appear as yours, as if you had written them on LinkedIn.</Fit>
+  <Fit title="A company page" status="Not offered">LinkedIn keeps posting to company pages for apps it approves separately. The studio does not have that.</Fit>
+</Fits>
+
+## Connect it
+
+<Flow network="linkedin" on="LinkedIn" caption="One screen on LinkedIn, then straight back.">
+  <Hop at="studio" title="Press Connect LinkedIn">On the Accounts page, on the LinkedIn card.</Hop>
+  <Hop at="LinkedIn" title="Sign in and allow">LinkedIn shows what the studio is asking for: your name and picture, and to create posts for you.</Hop>
+  <Hop at="studio" title="Your profile appears">On the LinkedIn card, with your name and picture.</Hop>
+</Flow>
+
+## Every two months, allow it again
+
+LinkedIn's permission lasts 60 days, and LinkedIn gives apps like the studio no way to renew it for you. When it runs out:
+
+- Your profile is marked **Needs reconnecting** on the Accounts page.
+- Posts scheduled for LinkedIn do not go out until you reconnect.
+
+Press **Reconnect** on the Accounts page. It is the same round trip as connecting, and usually one click.
+
+<Callout title="Scheduling far ahead?">
+A post scheduled for after the 60 days are up will wait for you to reconnect. If you plan weeks ahead, reconnect before you go: it starts a fresh 60 days.
+</Callout>
+
+## What you can post
+
+<Limits network="linkedin" />
+
+- A video must be at least 3 seconds long.

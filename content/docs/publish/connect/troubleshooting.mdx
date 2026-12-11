@@ -1,0 +1,83 @@
+---
+title: If connecting fails
+description: Every message the studio can show when an account does not connect, what it means, and what to do next.
+---
+
+When a sign-in does not end with a connected account, the [Accounts page](/studio/publish/accounts) says why in a red box headed **Not connected**. Find the message below.
+
+Nothing is ever half-connected. If you see one of these, the studio stored nothing, and it is safe to try again.
+
+## You left before allowing
+
+<Message code="declined" />
+
+You pressed **Cancel** on the network's page, or closed it. Press **Connect** again and go through to the end. The studio can only publish to an account whose network you told to allow it.
+
+## The sign-in took too long
+
+<Message code="expired" />
+
+A sign-in has to finish in the same browser window it started in, within a few minutes. This message appears when:
+
+- you left the network's page open for a long while before finishing,
+- you started connecting in two tabs, and finished in the older one, or
+- the browser blocked the studio's cookies.
+
+Start again from the Accounts page and finish in one go.
+
+## The network did not finish
+
+<Message code="failed" />
+
+The network sent you back without what the studio needs, and did not say more. It is usually passing. Try again; if it keeps happening, wait a few minutes, since the network itself may be having trouble.
+
+## The network is not open here
+
+<Message code="unavailable" />
+
+The studio is not set up to connect that network at the moment. There is nothing to fix on your side.
+
+## Instagram: no account was shared
+
+<Message code="no_instagram" />
+
+Most often the account is a personal one. See [Connect Instagram](/docs/publish/connect/instagram#if-it-does-not-connect) for all three causes.
+
+## Facebook: no Page was shared
+
+<Message code="no_pages" />
+
+No Page was ticked, or you have no Page you can post to. See [Connect Facebook](/docs/publish/connect/facebook#if-it-does-not-connect).
+
+## YouTube: no channel
+
+<Message code="no_channel" />
+
+The Google account you chose has no YouTube channel. See [Connect YouTube](/docs/publish/connect/youtube#if-you-do-not-have-a-channel).
+
+## A permission was left out
+
+<Message code="permission_missing" />
+
+The network let you choose what to allow, and what the studio needs to publish was left out. Connect again and allow everything it asks for. On Google's page, that means leaving every box ticked.
+
+## Google did not grant ongoing access
+
+<Message code="no_ongoing_access" />
+
+See [Connect YouTube](/docs/publish/connect/youtube#if-it-does-not-connect).
+
+## Bluesky
+
+Bluesky has no sign-in page, so its messages appear under the form on its card. [Connect Bluesky](/docs/publish/connect/bluesky#if-it-does-not-connect) covers them.
+
+## The network's own page refuses
+
+Sometimes the refusal comes from the network, before the studio hears anything.
+
+- **Google: "This app is blocked", or Meta: the app is not available.** Instagram, Facebook, Threads and YouTube are still in review. Until Meta and Google approve the studio, only the WeBuddhist team's accounts and testers can connect them.
+- **The wrong account is offered.** Networks sign you in as whoever the browser is already signed in as. Sign out on the network's own site, then connect again.
+
+## Still stuck
+
+Write to [contact@dharmaduta.in](mailto:contact@dharmaduta.in) with the network's name and the message you see.

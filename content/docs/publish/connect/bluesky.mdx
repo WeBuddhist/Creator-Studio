@@ -1,0 +1,60 @@
+---
+title: Connect Bluesky
+description: Bluesky connects with an app password, a separate password you make for the studio and can take back at any time.
+---
+
+<Fits>
+  <Fit title="Your main password" status="Never used">The studio refuses it. Nothing outside Bluesky should hold it.</Fit>
+  <Fit ok title="An app password" status="What you paste">Made for one app. It can post for you, but it cannot change your account, and deleting it ends the studio's access.</Fit>
+</Fits>
+
+## Make an app password
+
+<Steps>
+  <Step title="Open App passwords in Bluesky">
+    In the Bluesky app or at bsky.app, or go straight to [bsky.app/settings/app-passwords](https://bsky.app/settings/app-passwords).
+
+    <Path steps="Settings > Privacy and security > App passwords" />
+  </Step>
+  <Step title="Add one for the studio">
+    Choose **Add App Password** and give it a name you will recognise later, such as `webuddhist-create`.
+
+    Leave **Allow access to your direct messages** unticked. The studio only posts.
+  </Step>
+  <Step title="Copy it now">
+    Bluesky shows the password once. It looks like `xxxx-xxxx-xxxx-xxxx`. Copy it before you close the window; if you lose it, delete it and make another.
+  </Step>
+</Steps>
+
+## Connect it
+
+<Flow network="bluesky" on="Bluesky" caption="The only network where you bring something back yourself.">
+  <Hop at="Bluesky" title="Make an app password">In Settings, under Privacy and security. Copy it.</Hop>
+  <Hop at="studio" title="Enter your handle">On the Accounts page, on the Bluesky card. For example, you.bsky.social.</Hop>
+  <Hop at="studio" title="Paste the app password">Then press Connect.</Hop>
+  <Hop at="studio" title="The account appears">On the Bluesky card, with its name and picture.</Hop>
+</Flow>
+
+Your **handle** is the name after the @ on your profile. Type it with or without the @. If your handle ends in .bsky.social you can leave that part off; if you use your own domain as a handle, type the whole domain.
+
+## If it does not connect
+
+<Message>That is not an app password. Create one in Bluesky's settings (it looks like xxxx-xxxx-xxxx-xxxx) and paste it here; do not use your main password.</Message>
+
+What you pasted is not in the shape of an app password. Usually it is the main password, or part of the app password was missed when copying. Make sure all four groups and the three hyphens are there.
+
+<Message>Bluesky did not accept that handle and app password. Check both and try again.</Message>
+
+The shape was right but Bluesky refused the pair. Check the handle for typing mistakes, and check that the app password still exists in Bluesky's list. An app password belongs to one account: it does not work with another handle.
+
+## When it stops working
+
+If you delete the app password in Bluesky, the studio can no longer post there, and the account is marked **Needs reconnecting** the next time the studio tries. Make a new app password and enter it in the form that appears under the account on the Accounts page.
+
+## What you can post
+
+<Limits network="bluesky" />
+
+<Callout title="Video needs a confirmed email">
+Bluesky accepts video only from an account whose email address is confirmed. Confirm yours in Bluesky under **Settings**, then **Account**. Text and images do not need it.
+</Callout>

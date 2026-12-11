@@ -1,0 +1,61 @@
+---
+title: Connect your accounts
+description: The studio publishes to the social accounts you connect to it. Here is how connecting works, and what each network needs from you first.
+---
+
+You connect accounts on the [Accounts page](/studio/publish/accounts), under **Publish**. Each network has a card there. Once an account is connected, you can choose it whenever you write a post.
+
+<Networks caption="You write a post once. The studio sends it to each account you chose, in the form that network accepts." />
+
+<Callout title="Four networks are still in review">
+Meta and Google review every app before it may publish for the public. Until they approve the studio, Instagram, Facebook, Threads and YouTube connect only for the WeBuddhist team's own accounts and testers. If Google shows "This app is blocked", or Meta says the app is not available, that is why. LinkedIn and Bluesky are open to everyone now.
+</Callout>
+
+## How connecting works
+
+For five of the six networks, you never type a password into the studio. You are sent to the network's own sign-in page, you allow the studio to publish for you there, and the network sends you back.
+
+<Flow network="any" on="the network" caption="The same round trip for Instagram, Facebook, Threads, YouTube and LinkedIn. Only the network's own page differs.">
+  <Hop at="studio" title="Press Connect">On the Accounts page, on the network's card.</Hop>
+  <Hop at="the network" title="Sign in">On the network's own page. The studio never sees your password.</Hop>
+  <Hop at="the network" title="Choose and allow">Pick the account, Page or channel, and allow the studio to publish to it.</Hop>
+  <Hop at="studio" title="The account appears">It is on its card, and in the list when you write a post.</Hop>
+</Flow>
+
+Bluesky works differently. It has no sign-in page for apps, so you make an **app password** in Bluesky and paste it into the studio. [Connect Bluesky](/docs/publish/connect/bluesky) explains it.
+
+## What each network needs
+
+Most trouble with connecting comes from the kind of account, not from the sign-in. Check this before you start.
+
+| Network | What you connect | Before you start |
+| --- | --- | --- |
+| [Instagram](/docs/publish/connect/instagram) | A professional account | Switch a personal account to Creator or Business. It takes a minute and is done in Instagram. |
+| [Facebook](/docs/publish/connect/facebook) | A Page | Have a Page you manage. Facebook does not let apps post to personal profiles. |
+| [Threads](/docs/publish/connect/threads) | Your Threads profile | Nothing. |
+| [YouTube](/docs/publish/connect/youtube) | A channel | Sign in with the Google account that owns the channel. |
+| [LinkedIn](/docs/publish/connect/linkedin) | Your own profile | Nothing. Company pages cannot be connected. |
+| [Bluesky](/docs/publish/connect/bluesky) | Your account | Make an app password in Bluesky's settings. |
+
+## What the studio keeps
+
+When you connect an account, the network gives the studio a sign-in for it: a key that lets the studio publish to that account and nothing more. The studio stores it encrypted, along with the account's name and picture so you can recognise it.
+
+The studio asks each network only for what publishing needs. It cannot read your messages, and it cannot change your password or your account's settings. The [Privacy Policy](/privacy) lists what is kept for each network.
+
+## One account at a time
+
+A network's card offers **Connect** while no account of that network is connected. Facebook and Instagram let you choose several Pages or accounts in one sign-in, and each one you choose appears on the card.
+
+To connect a different account, [disconnect](/docs/publish/connect/manage) the one that is there first.
+
+## Next
+
+<Cards>
+  <Card href="/docs/publish/connect/instagram" title="Instagram" network="instagram">Professional accounts only, and how to switch.</Card>
+  <Card href="/docs/publish/connect/facebook" title="Facebook" network="facebook">Pages, not profiles.</Card>
+  <Card href="/docs/publish/connect/threads" title="Threads" network="threads">Any Threads profile.</Card>
+  <Card href="/docs/publish/connect/youtube" title="YouTube" network="youtube">The channel's owner connects it.</Card>
+  <Card href="/docs/publish/connect/linkedin" title="LinkedIn" network="linkedin">Your own profile, renewed every two months.</Card>
+  <Card href="/docs/publish/connect/bluesky" title="Bluesky" network="bluesky">An app password, never your main one.</Card>
+</Cards>
