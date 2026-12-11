@@ -21,8 +21,13 @@ npm run dev
 With `PUBLISH_WORKER=on`, posts are really sent, to the real accounts you
 connect under Publish, Accounts.
 
-`npm run check` runs what CI runs: lint, types, tests and the migration
-check. The tests make their own database and refuse to reach a real network.
+`npm run check` runs what CI runs: lint, formatting, types, tests and the
+migration check. The tests make their own database and refuse to reach a real
+network.
+
+Code is formatted with Prettier (`.prettierrc.json`). A pre-commit hook
+formats the files you are committing; `npm install` turns it on. `npm run
+format` formats everything.
 
 ## Where things are
 

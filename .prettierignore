@@ -1,0 +1,19 @@
+# Build output and dependencies
+.next
+node_modules
+
+# Migrations already on main are never edited (scripts/check-migrations.mjs)
+drizzle
+
+# Installed agent skills: not our code
+.agents
+.claude
+skills-lock.json
+
+# Written by tools
+next-env.d.ts
+AGENTS.md
+
+# Prose. Prettier's MDX parser is older than the MDX the docs use.
+*.md
+*.mdx
