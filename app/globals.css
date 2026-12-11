@@ -237,6 +237,12 @@ body {
   html:has([data-studio-dock]) {
     scroll-padding-block-end: 5rem;
   }
+  /* The docs' header stays at the top of the screen (app/docs/layout.tsx).
+     A heading that is linked to, or a link the keyboard reaches, stops
+     below it and not underneath. */
+  html:has([data-docs]) {
+    scroll-padding-block-start: 5rem;
+  }
 }
 
 /*

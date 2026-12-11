@@ -1,0 +1,32 @@
+"use client"
+
+import { useState } from "react"
+import { ListIcon } from "@phosphor-icons/react"
+
+import { DocsNav } from "@/components/docs/docs-nav"
+import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import type { DocsNavNode } from "@/lib/docs"
+
+/* The menu where there is no room for it beside the page: a button in the
+   header that slides it in from the left. Following a link closes it. */
+export function DocsMenu({ nodes }: { nodes: DocsNavNode[] }) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger render={<Button variant="outline" size="icon" className="lg:hidden" />}>
+        <ListIcon aria-hidden />
+        <span className="sr-only">Open the docs menu</span>
+      </SheetTrigger>
+      <SheetContent side="left" className="overflow-y-auto overscroll-contain">
+        <SheetHeader>
+          <SheetTitle>Docs</SheetTitle>
+        </SheetHeader>
+        <div className="px-2 pb-6">
+          <DocsNav nodes={nodes} onNavigate={() => setOpen(false)} />
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}
