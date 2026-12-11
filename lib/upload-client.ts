@@ -109,7 +109,10 @@ export async function uploadFile(file: File, onProgress: (fraction: number) => v
                 { method: "POST", signal, body: JSON.stringify({ partNumbers: [partNumber] }) },
               )
               const etag = await put(signed[0].url, slice, null, (bytes) => ((sent[partNumber - 1] = bytes), report()), signal)
-              if (!etag) throw new UploadError("Storage did not confirm a part of the upload. (The bucket's CORS settings must expose the ETag header.)")
+              if (!etag)
+                throw new UploadError(
+                  "Storage did not confirm a part of the upload. (The bucket's CORS settings must expose the ETag header.)",
+                )
               parts!.push({ partNumber, etag })
               break
             } catch (error) {

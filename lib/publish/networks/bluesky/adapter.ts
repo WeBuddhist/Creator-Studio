@@ -79,7 +79,12 @@ async function xrpc<T>(base: string, method: string, call: Call = {}): Promise<T
   // about the video or the account's standing, never the sign-in.
   if (base === VIDEO_SERVICE && response.status >= 400 && response.status < 500 && response.status !== 429) throw videoRefusal(said)
   if (detail.error === "ExpiredToken") throw new RetryableError("Bluesky sign-in had expired.", { code: "token_expired", retryAfterMs: 0 })
-  if (detail.error === "InvalidToken" || detail.error === "AccountTakedown" || detail.error === "AccountDeactivated" || response.status === 401) {
+  if (
+    detail.error === "InvalidToken" ||
+    detail.error === "AccountTakedown" ||
+    detail.error === "AccountDeactivated" ||
+    response.status === 401
+  ) {
     throw new ReauthError(`Bluesky no longer accepts this account's sign-in (${said}).`)
   }
   if (response.status === 429) {
@@ -126,9 +131,12 @@ const VIDEO_REFUSALS: { says: RegExp; code: string; message: string }[] = [
 
 function videoRefusal(said: string): FatalError | RetryableError {
   // The one answer that is about the service's own trouble, not the account.
-  if (/upload stats/i.test(said)) return new RetryableError("Bluesky could not tell whether this account may post video.", { code: "video_limits" })
+  if (/upload stats/i.test(said))
+    return new RetryableError("Bluesky could not tell whether this account may post video.", { code: "video_limits" })
   const known = VIDEO_REFUSALS.find((refusal) => refusal.says.test(said))
-  return known ? new FatalError(known.message, { code: known.code }) : new FatalError(`Bluesky would not take the video: ${said}`, { code: "video_refused" })
+  return known
+    ? new FatalError(known.message, { code: known.code })
+    : new FatalError(`Bluesky would not take the video: ${said}`, { code: "video_refused" })
 }
 
 /** When a token says it stops working, read from the token itself. */
@@ -203,8 +211,7 @@ const pdsOf = (meta: Record<string, unknown>) => (typeof meta.pds === "string" ?
 type Blob = { $type: "blob"; ref: { $link: string }; mimeType: string; size: number }
 type JobStatus = { jobId: string; state: string; blob?: Blob; error?: string; message?: string }
 
-const aspectRatio = (media: JobMedia) =>
-  media.width && media.height ? { aspectRatio: { width: media.width, height: media.height } } : {}
+const aspectRatio = (media: JobMedia) => (media.width && media.height ? { aspectRatio: { width: media.width, height: media.height } } : {})
 
 function need(token: string | null): string {
   if (!token) throw new ReauthError("This Bluesky account has no sign-in stored.")
@@ -346,7 +353,8 @@ export const blueskyAdapter: NetworkAdapter = {
       return tokensOf(await xrpc<Session>(pdsOf(meta), "com.atproto.server.refreshSession", { token: refreshToken, post: true }))
     } catch (error) {
       // An expired refresh token is the end of the line: only the creator can sign in again.
-      if (error instanceof RetryableError && error.code === "token_expired") throw new ReauthError("Bluesky's sign-in for this account has run out.")
+      if (error instanceof RetryableError && error.code === "token_expired")
+        throw new ReauthError("Bluesky's sign-in for this account has run out.")
       throw error
     }
   },

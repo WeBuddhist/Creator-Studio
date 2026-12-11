@@ -1,7 +1,14 @@
 import type { ComponentProps, ReactNode } from "react"
 import Link from "next/link"
 import type { MDXComponents } from "mdx/types"
-import { ArrowRightIcon, ArrowSquareOutIcon, CaretRightIcon, InfoIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react/dist/ssr"
+import {
+  ArrowRightIcon,
+  ArrowSquareOutIcon,
+  CaretRightIcon,
+  InfoIcon,
+  WarningCircleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/dist/ssr"
 
 import { Fit, Fits, Flow, Hop, Networks } from "@/components/docs/diagrams"
 import { Limits } from "@/components/docs/limits"
@@ -36,7 +43,10 @@ function heading(Tag: "h2" | "h3" | "h4", className: string) {
         {id ? (
           <a href={`#${id}`} className={cn("group", focus)}>
             {children}
-            <span aria-hidden className="ml-2 font-normal text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+            <span
+              aria-hidden
+              className="ml-2 font-normal text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
               #
             </span>
           </a>
@@ -79,7 +89,12 @@ function Anchor({ href = "", children, className, ...props }: ComponentProps<"a"
     page; the frame can be reached and scrolled from the keyboard. */
 function Table({ className, ...props }: ComponentProps<"table">) {
   return (
-    <div role="region" aria-label="Table" tabIndex={0} className="mt-6 overflow-x-auto border -outline-offset-2 outline-primary first:mt-0 focus-visible:outline-2">
+    <div
+      role="region"
+      aria-label="Table"
+      tabIndex={0}
+      className="mt-6 overflow-x-auto border -outline-offset-2 outline-primary first:mt-0 focus-visible:outline-2"
+    >
       <table className={cn("w-full min-w-[32rem] border-collapse text-left text-sm", className)} {...props} />
     </div>
   )
@@ -114,7 +129,10 @@ export function Steps({ children }: { children: ReactNode }) {
 export function Step({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <li className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-4 pb-8 [counter-increment:step] before:absolute before:top-7 before:bottom-0 before:left-[calc(0.875rem-0.5px)] before:w-px before:bg-border last:pb-0 last:before:hidden">
-      <span aria-hidden className="flex size-7 items-center justify-center border bg-background text-xs font-medium tabular-nums before:content-[counter(step)]" />
+      <span
+        aria-hidden
+        className="flex size-7 items-center justify-center border bg-background text-xs font-medium tabular-nums before:content-[counter(step)]"
+      />
       <div className="min-w-0 pt-0.5">
         <h3 className="font-heading leading-snug font-semibold">{title}</h3>
         {children ? <div className="mt-2">{children}</div> : null}
@@ -177,7 +195,10 @@ export function Card({ href, title, network, children }: { href: string; title: 
         <span className="flex items-center gap-2 font-medium">
           {network ? <NetworkMark network={network} className="size-4" /> : null}
           {title}
-          <ArrowRightIcon aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground" />
+          <ArrowRightIcon
+            aria-hidden
+            className="ml-auto size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground"
+          />
         </span>
         {children ? <span className="text-sm leading-normal text-pretty text-muted-foreground">{children}</span> : null}
       </Link>
@@ -198,7 +219,9 @@ export const mdxComponents: MDXComponents = {
   hr: () => <hr className="mt-12" />,
   table: Table,
   th: ({ className, ...props }) => <th className={cn("border-b bg-muted/50 px-3 py-2 align-bottom font-medium", className)} {...props} />,
-  td: ({ className, ...props }) => <td className={cn("border-b px-3 py-2.5 align-top leading-normal [tr:last-child>&]:border-b-0", className)} {...props} />,
+  td: ({ className, ...props }) => (
+    <td className={cn("border-b px-3 py-2.5 align-top leading-normal [tr:last-child>&]:border-b-0", className)} {...props} />
+  ),
   code: ({ className, ...props }) => <code className={cn("bg-muted px-1 py-0.5 font-mono text-[0.875em]", className)} {...props} />,
   Callout,
   Steps,

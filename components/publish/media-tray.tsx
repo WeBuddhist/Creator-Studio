@@ -76,7 +76,9 @@ export function MediaTray({ items, storageReady, onAdd, onRemove, onAltText }: P
                   maxLength={2000}
                 />
               ) : (
-                <p className="truncate text-xs text-muted-foreground">{item.media ? item.name : `Uploading ${Math.round(item.progress * 100)}%`}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {item.media ? item.name : `Uploading ${Math.round(item.progress * 100)}%`}
+                </p>
               )}
             </li>
           ))}

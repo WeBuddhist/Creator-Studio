@@ -20,7 +20,8 @@ const number = new Intl.NumberFormat("en")
 const list = new Intl.ListFormat("en", { type: "disjunction" })
 
 const formats = (mimes: string[]) => list.format(mimes.map((mime) => FORMATS[mime] ?? mime))
-const size = (bytes: number) => (bytes >= 1_000_000_000 ? `${number.format(bytes / 1_000_000_000)} GB` : `${number.format(Math.round(bytes / 1_000_000))} MB`)
+const size = (bytes: number) =>
+  bytes >= 1_000_000_000 ? `${number.format(bytes / 1_000_000_000)} GB` : `${number.format(Math.round(bytes / 1_000_000))} MB`
 
 function rows({ maxChars, textOnly, media }: NetworkRules): [string, string][] {
   const images = media.maxImages > 0

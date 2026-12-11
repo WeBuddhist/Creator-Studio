@@ -86,12 +86,19 @@ export function Composer(props: Props) {
   return <ComposerForm key={round} {...props} onPostLeft={startOver} />
 }
 
-function ComposerForm({ post, accounts, storageReady, onPostLeft }: Props & { /** The post was sent or deleted. */ onPostLeft: () => void }) {
+function ComposerForm({
+  post,
+  accounts,
+  storageReady,
+  onPostLeft,
+}: Props & { /** The post was sent or deleted. */ onPostLeft: () => void }) {
   const [body, setBody] = useState(post?.body ?? "")
   const [selected, setSelected] = useState(() => new Set(post?.targets.map((target) => target.accountId)))
   // Both keyed by network; seeded from what the draft's targets were saved with.
   const [overrides, setOverrides] = useState<Record<string, string>>(() =>
-    Object.fromEntries((post?.targets ?? []).flatMap((target) => (target.bodyOverride === null ? [] : [[target.network, target.bodyOverride]]))),
+    Object.fromEntries(
+      (post?.targets ?? []).flatMap((target) => (target.bodyOverride === null ? [] : [[target.network, target.bodyOverride]])),
+    ),
   )
   const [options, setOptions] = useState<Record<string, Record<string, unknown>>>(() =>
     Object.fromEntries((post?.targets ?? []).map((target) => [target.network, target.options])),

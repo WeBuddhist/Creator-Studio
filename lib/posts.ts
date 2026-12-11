@@ -199,7 +199,10 @@ export async function scheduleSummary(db: Db, userId: string): Promise<ScheduleS
 }
 
 export async function getPost(db: Db, userId: string, postId: string): Promise<PostView | null> {
-  const rows = await db.select().from(posts).where(and(eq(posts.id, postId), eq(posts.userId, userId)))
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(and(eq(posts.id, postId), eq(posts.userId, userId)))
   const [view] = await loadViews(db, rows)
   return view ?? null
 }
@@ -218,10 +221,7 @@ type Resolved = {
 async function resolve(db: Db, userId: string, input: DraftInput): Promise<Resolved> {
   if (input.media.length > MAX_MEDIA_PER_POST) throw new PostError(`A post can have up to ${MAX_MEDIA_PER_POST} files.`)
   const mediaIds = [...new Set(input.media.map((item) => item.id))]
-  const [accounts, assets] = await Promise.all([
-    postableAccounts(db, userId, input.accountIds),
-    readyAssets(db, userId, mediaIds),
-  ])
+  const [accounts, assets] = await Promise.all([postableAccounts(db, userId, input.accountIds), readyAssets(db, userId, mediaIds)])
   if (assets.length !== mediaIds.length) throw new PostError("One of the files is no longer there. Remove it and try again.")
   return { accounts, assets }
 }
@@ -268,7 +268,11 @@ async function writeContent(tx: Tx, postId: string, input: DraftInput, resolved:
         postId,
         mediaAssetId: asset.id,
         position,
-        altText: input.media.find((item) => item.id === asset.id)?.altText?.trim().slice(0, 2000) || null,
+        altText:
+          input.media
+            .find((item) => item.id === asset.id)
+            ?.altText?.trim()
+            .slice(0, 2000) || null,
       })),
     )
   }
@@ -318,7 +322,10 @@ export async function publishNow(db: Db, userId: string, postId: string, input: 
       .returning({ id: posts.id })
     if (!post) throw new PostError("This post has already been sent or no longer exists.")
     const created = await writeContent(tx, postId, input, resolved, "queued", now)
-    await logEvents(tx, created.map((target) => ({ id: target.id, from: null, to: "queued", detail: { reason: "publish now" } })))
+    await logEvents(
+      tx,
+      created.map((target) => ({ id: target.id, from: null, to: "queued", detail: { reason: "publish now" } })),
+    )
   })
 }
 
@@ -357,7 +364,13 @@ export async function schedulePost(
 }
 
 /** Moves a scheduled post to another time. Refused once it has started. */
-export async function reschedulePost(db: Db, userId: string, postId: string, when: { at: Date; timezone: string | null }, now = new Date()) {
+export async function reschedulePost(
+  db: Db,
+  userId: string,
+  postId: string,
+  when: { at: Date; timezone: string | null },
+  now = new Date(),
+) {
   assertSchedulable(when.at, now)
   const moved = await db
     .update(posts)
@@ -440,7 +453,11 @@ export async function deletePost(db: Db, userId: string, postId: string) {
   if (deleted.length === 0) throw new PostError("This post is being published and cannot be deleted yet.")
   // Asks again which of them are on no post, and whose they are, so a file
   // shared with another post, or someone else's, is never touched.
-  await discardUnused(db, userId, files.map((file) => file.id))
+  await discardUnused(
+    db,
+    userId,
+    files.map((file) => file.id),
+  )
 }
 
 /* Takes from the targets chosen what a network said about the posts sent
@@ -528,12 +545,19 @@ export async function disconnectAccount(db: Db, userId: string, accountId: strin
           .where(
             and(
               inArray(posts.id, unsentIds),
-              notExists(tx.select({ one: sql`1` }).from(postTargets).where(eq(postTargets.postId, posts.id))),
+              notExists(
+                tx
+                  .select({ one: sql`1` })
+                  .from(postTargets)
+                  .where(eq(postTargets.postId, posts.id)),
+              ),
             ),
           )
         const gone = emptied.map((post) => post.id)
         if (gone.length > 0) {
-          files = (await tx.select({ id: postMedia.mediaAssetId }).from(postMedia).where(inArray(postMedia.postId, gone))).map((file) => file.id)
+          files = (await tx.select({ id: postMedia.mediaAssetId }).from(postMedia).where(inArray(postMedia.postId, gone))).map(
+            (file) => file.id,
+          )
           await tx.delete(posts).where(inArray(posts.id, gone))
         }
       }

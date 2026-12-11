@@ -71,11 +71,10 @@ const target = (key: string) => {
 /** An address the browser can PUT exactly this file to: the type and the
     size are part of the signature, so nothing else will be accepted. */
 export function presignPut(key: string, mime: string, bytes: number, expiresIn = 15 * 60) {
-  return getSignedUrl(
-    config().client,
-    new PutObjectCommand({ ...target(key), ContentType: mime, ContentLength: bytes }),
-    { expiresIn, signableHeaders: new Set(["content-type", "content-length"]) },
-  )
+  return getSignedUrl(config().client, new PutObjectCommand({ ...target(key), ContentType: mime, ContentLength: bytes }), {
+    expiresIn,
+    signableHeaders: new Set(["content-type", "content-length"]),
+  })
 }
 
 export async function createMultipart(key: string, mime: string) {

@@ -60,9 +60,12 @@ export async function graph<T>(name: string, url: string, call: Call = {}): Prom
     throw new RetryableError(`${name} is limiting how fast the studio can post.`, { code: "rate_limited", retryAfterMs: 5 * 60_000 })
   }
   if (error.code === 200 || error.code === 10) {
-    throw new FatalError(`${name} says the studio is not allowed to do this for the account (${said}). Connect the account again and allow everything it asks for.`, {
-      code: "permission",
-    })
+    throw new FatalError(
+      `${name} says the studio is not allowed to do this for the account (${said}). Connect the account again and allow everything it asks for.`,
+      {
+        code: "permission",
+      },
+    )
   }
   if (response.status >= 500 || error.is_transient) {
     if (call.createsPost) throw new UnknownOutcomeError(`${name} failed while taking the post (${said}).`)

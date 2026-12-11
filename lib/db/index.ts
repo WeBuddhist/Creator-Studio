@@ -19,9 +19,7 @@ function createPool() {
     throw new Error("DATABASE_URL is not set (see .env.example)")
   }
   const ssl =
-    process.env.DATABASE_SSL === "false" || /localhost|127\.0\.0\.1/.test(connectionString)
-      ? undefined
-      : { rejectUnauthorized: false }
+    process.env.DATABASE_SSL === "false" || /localhost|127\.0\.0\.1/.test(connectionString) ? undefined : { rejectUnauthorized: false }
   return new Pool({ connectionString, ssl, max: 5 })
 }
 

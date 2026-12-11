@@ -132,13 +132,31 @@ export function CalendarGrid({ month, posts }: Props) {
         )}
       </div>
 
-      <DaySheet day={sheetDay} open={sheetOpen} onClose={() => setSheetOpen(false)} posts={sheetDay ? (byDay.get(dayKey(sheetDay)) ?? []) : []} today={today} />
+      <DaySheet
+        day={sheetDay}
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        posts={sheetDay ? (byDay.get(dayKey(sheetDay)) ?? []) : []}
+        today={today}
+      />
     </>
   )
 }
 
 /** One day in full, at the side of the grid: every post on it, in order. */
-function DaySheet({ day, open, onClose, posts, today }: { day: Date | null; open: boolean; onClose: () => void; posts: PostView[]; today: string | null }) {
+function DaySheet({
+  day,
+  open,
+  onClose,
+  posts,
+  today,
+}: {
+  day: Date | null
+  open: boolean
+  onClose: () => void
+  posts: PostView[]
+  today: string | null
+}) {
   const isToday = day !== null && dayKey(day) === today
   return (
     <Sheet
@@ -219,7 +237,11 @@ function PostChip({ post, spelled = false }: { post: PostView; spelled?: boolean
 /** The month on a phone: only the days with something on them, in order. */
 function Agenda({ days, byDay, today }: { days: Date[]; byDay: Map<string, PostView[]>; today: string | null }) {
   if (days.length === 0) {
-    return <p className="border border-dashed p-4 text-sm text-muted-foreground">Nothing is scheduled for this month, and nothing went out in it.</p>
+    return (
+      <p className="border border-dashed p-4 text-sm text-muted-foreground">
+        Nothing is scheduled for this month, and nothing went out in it.
+      </p>
+    )
   }
   return (
     <ol className="flex flex-col border">

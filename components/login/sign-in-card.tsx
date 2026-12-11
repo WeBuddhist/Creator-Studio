@@ -117,10 +117,7 @@ export function SignInCard({
 
   return (
     <div className="w-full">
-      <h1
-        id="login-title"
-        className="text-3xl leading-[1.1] font-heading font-semibold tracking-tight text-balance sm:text-4xl"
-      >
+      <h1 id="login-title" className="text-3xl leading-[1.1] font-heading font-semibold tracking-tight text-balance sm:text-4xl">
         Sign in to {site.name}
       </h1>
       <p className="mt-4 text-base leading-relaxed text-pretty text-muted-foreground">
@@ -130,11 +127,7 @@ export function SignInCard({
       <div role="alert">
         {problem ? (
           <p className="mt-6 flex items-start gap-2.5 border bg-muted px-3.5 py-3 text-sm leading-normal">
-            <WarningCircleIcon
-              weight="fill"
-              aria-hidden="true"
-              className="mt-px size-4.5 shrink-0 text-destructive"
-            />
+            <WarningCircleIcon weight="fill" aria-hidden="true" className="mt-px size-4.5 shrink-0 text-destructive" />
             {problem}
           </p>
         ) : null}

@@ -1,13 +1,13 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import { defineConfig, globalIgnores } from "eslint/config"
+import nextVitals from "eslint-config-next/core-web-vitals"
+import nextTs from "eslint-config-next/typescript"
 
-import studio from "./eslint/studio.mjs";
+import studio from "./eslint/studio.mjs"
 
 /* Files that are tests or belong to them. The design rules below are about
    the app; a test may reach wherever it needs to. */
-const TESTS = ["**/*.test.ts", "**/*.test.tsx", "tests/**"];
-const TEST_FILES = ["\\.test\\.tsx?$", "^tests/"];
+const TESTS = ["**/*.test.ts", "**/*.test.tsx", "tests/**"]
+const TEST_FILES = ["\\.test\\.tsx?$", "^tests/"]
 
 /* Only runDueWork sends a post to a network, and only lib/posts.ts and the
    worker change a post or its targets (each change of a target's status is
@@ -15,12 +15,12 @@ const TEST_FILES = ["\\.test\\.tsx?$", "^tests/"];
 const SENDS = {
   selector: "CallExpression[callee.type='MemberExpression'][callee.property.name=/^(publish|checkStatus)$/]",
   message: "Only the worker (runDueWork in lib/publish/worker.ts) hands a post to a network's adapter.",
-};
+}
 const WRITES = {
   selector: "CallExpression[callee.property.name=/^(insert|update|delete)$/][arguments.0.name=/^(posts|postTargets|postTargetEvents)$/]",
   message:
     "Posts and their targets are written only in lib/posts.ts and lib/publish/worker.ts, which keep a post's status in step with its targets and log every change.",
-};
+}
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -60,13 +60,21 @@ const eslintConfig = defineConfig([
             from: "^server-only$|^node:|^pg$|^drizzle-orm|^@/lib/(db|storage|crypto|media|posts|social-accounts|auth|api)(/|$)|^@/lib/publish/(adapters|worker|ticker|oauth)$|/adapter$",
             notIn: ["^lib/publish/networks/[^/]+/rules\\.ts$", "^lib/publish/(registry|types)\\.ts$", "^lib/media-rules\\.ts$"],
             types: true,
-            message: "This file is imported by the browser as well as the server: nothing server-only in it. Put that in the network's adapter.ts.",
+            message:
+              "This file is imported by the browser as well as the server: nothing server-only in it. Put that in the network's adapter.ts.",
           },
           {
             from: "^@/lib/publish/adapters$",
             names: ["getAdapter"],
-            onlyIn: ["^lib/publish/worker\\.ts$", "^lib/social-accounts\\.ts$", "^app/studio/publish/accounts/actions\\.ts$", "^app/api/connect/", ...TEST_FILES],
-            message: "An adapter signs in and posts. Only the worker, the token store (lib/social-accounts.ts) and the connect flow hold one.",
+            onlyIn: [
+              "^lib/publish/worker\\.ts$",
+              "^lib/social-accounts\\.ts$",
+              "^app/studio/publish/accounts/actions\\.ts$",
+              "^app/api/connect/",
+              ...TEST_FILES,
+            ],
+            message:
+              "An adapter signs in and posts. Only the worker, the token store (lib/social-accounts.ts) and the connect flow hold one.",
           },
           {
             from: "^@/lib/crypto$",
@@ -89,7 +97,8 @@ const eslintConfig = defineConfig([
           {
             from: "^firebase(/|$)|^@/lib/firebase-client$",
             onlyIn: ["^lib/firebase-client\\.ts$", "^components/login/"],
-            message: "Firebase runs in the browser only on the sign-in page. After that the session is the server's cookie (lib/session.ts).",
+            message:
+              "Firebase runs in the browser only on the sign-in page. After that the session is the server's cookie (lib/session.ts).",
           },
         ],
       ],
@@ -113,6 +122,6 @@ const eslintConfig = defineConfig([
     ],
     rules: { "studio/route-identifies-caller": "off" },
   },
-]);
+])
 
-export default eslintConfig;
+export default eslintConfig

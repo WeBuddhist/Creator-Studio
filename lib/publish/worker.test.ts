@@ -156,7 +156,9 @@ describe("the worker", () => {
     const due = new Date(clock.getTime() + 60_000)
     await db().update(posts).set({ body: "Later", status: "scheduled", scheduledAt: due }).where(eq(posts.id, postId))
     const accounts = await db().select().from(socialAccounts).where(eq(socialAccounts.userId, userId))
-    await db().insert(postTargets).values(accounts.map((a) => ({ postId, socialAccountId: a.id, network: a.network })))
+    await db()
+      .insert(postTargets)
+      .values(accounts.map((a) => ({ postId, socialAccountId: a.id, network: a.network })))
 
     expect(await runDueWork(db(), now)).toMatchObject({ released: 0, ran: 0 })
     expect((await view(postId)).status).toBe("scheduled")
@@ -171,7 +173,14 @@ describe("a worker that vanished", () => {
   async function abandon(postId: string, remoteHandle: unknown) {
     await db()
       .update(postTargets)
-      .set({ status: "publishing", runAt: null, lockedUntil: new Date(clock.getTime() - 1_000), remoteHandle, attemptCount: 1, lastAttemptAt: clock })
+      .set({
+        status: "publishing",
+        runAt: null,
+        lockedUntil: new Date(clock.getTime() - 1_000),
+        remoteHandle,
+        attemptCount: 1,
+        lastAttemptAt: clock,
+      })
       .where(eq(postTargets.postId, postId))
   }
 
@@ -236,9 +245,7 @@ describe("retrying", () => {
       .from(postTargetEvents)
       .where(eq(postTargetEvents.postTargetId, target.id))
       .orderBy(asc(postTargetEvents.createdAt), asc(postTargetEvents.id))
-    expect(history.map((event) => event.to)).toEqual(
-      expect.arrayContaining(["queued", "publishing", "published"]),
-    )
+    expect(history.map((event) => event.to)).toEqual(expect.arrayContaining(["queued", "publishing", "published"]))
     expect(history.filter((event) => event.to === "publishing")).toHaveLength(3)
   })
 })

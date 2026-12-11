@@ -184,7 +184,10 @@ export async function markNeedsReauth(db: Executor, accountId: string, reason: s
 
 /** Makes the next getFreshAccessToken refresh, whatever the stored expiry says. */
 export async function expireAccessToken(db: Executor, accountId: string) {
-  await db.update(socialAccounts).set({ accessTokenExpiresAt: new Date(0) }).where(eq(socialAccounts.id, accountId))
+  await db
+    .update(socialAccounts)
+    .set({ accessTokenExpiresAt: new Date(0) })
+    .where(eq(socialAccounts.id, accountId))
 }
 
 /** A token is renewed this long before it runs out, so it cannot expire
@@ -354,7 +357,14 @@ export async function askNetworkAgain(db: Db, account: AccountToRecheck, postIds
 export async function saveAccountCheck(tx: Tx, accountId: string, account: NonNullable<AccountCheck["account"]>, now = new Date()) {
   const kept = await tx
     .update(socialAccounts)
-    .set({ handle: account.handle, displayName: account.displayName, avatarUrl: account.avatarUrl, profileUrl: account.profileUrl, checkedAt: now, updatedAt: now })
+    .set({
+      handle: account.handle,
+      displayName: account.displayName,
+      avatarUrl: account.avatarUrl,
+      profileUrl: account.profileUrl,
+      checkedAt: now,
+      updatedAt: now,
+    })
     .where(and(eq(socialAccounts.id, accountId), ne(socialAccounts.status, "disconnected")))
     .returning({ id: socialAccounts.id })
   return kept.length > 0

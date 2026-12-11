@@ -88,7 +88,9 @@ export function Hop({ at, title, children }: { at: string; title: string; childr
             screen reader and a phone are told in words. */}
         <p className="text-xs text-muted-foreground sm:sr-only">{studio ? "In the studio" : `On ${at}`}</p>
         <p className="text-sm font-medium">{title}</p>
-        {children ? <div className="mt-1 text-sm leading-normal text-pretty text-muted-foreground [&_p]:mt-0 [&_p]:text-sm">{children}</div> : null}
+        {children ? (
+          <div className="mt-1 text-sm leading-normal text-pretty text-muted-foreground [&_p]:mt-0 [&_p]:text-sm">{children}</div>
+        ) : null}
       </div>
     </li>
   )
@@ -112,7 +114,9 @@ export function Fit({ ok = false, status, title, children }: { ok?: boolean; sta
         {status ?? (ok ? "Can be connected" : "Cannot be connected")}
       </p>
       <p className={cn("mt-1 font-medium", !ok && "text-muted-foreground")}>{title}</p>
-      {children ? <div className="text-sm leading-normal text-pretty text-muted-foreground [&_p]:mt-0 [&_p]:text-sm">{children}</div> : null}
+      {children ? (
+        <div className="text-sm leading-normal text-pretty text-muted-foreground [&_p]:mt-0 [&_p]:text-sm">{children}</div>
+      ) : null}
     </li>
   )
 }
@@ -168,9 +172,14 @@ export function Networks({ caption }: { caption?: ReactNode }) {
               <NetworkMark network={rules.id} className="size-5" />
               <span className="flex min-w-0 flex-1 flex-col text-sm leading-snug">
                 <span className="font-medium">{rules.name}</span>
-                {connects[rules.id] ? <span className="text-xs leading-tight text-pretty text-muted-foreground sm:line-clamp-2">{connects[rules.id]}</span> : null}
+                {connects[rules.id] ? (
+                  <span className="text-xs leading-tight text-pretty text-muted-foreground sm:line-clamp-2">{connects[rules.id]}</span>
+                ) : null}
               </span>
-              <ArrowRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground" />
+              <ArrowRightIcon
+                aria-hidden
+                className="size-4 shrink-0 text-muted-foreground transition-colors duration-150 group-hover:text-foreground"
+              />
             </Link>
           </li>
         ))}

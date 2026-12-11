@@ -89,8 +89,8 @@ export default function StudioPage() {
             <LightbulbFilamentIcon className="size-5 text-primary" />
             <span className="text-sm font-medium">What should the sixth tool be?</span>
             <span className="text-sm leading-relaxed text-pretty text-muted-foreground">
-              A tool you keep wishing for, a step that still takes too long, a network we are missing. Tell us and we
-              will build what creators ask for most.
+              A tool you keep wishing for, a step that still takes too long, a network we are missing. Tell us and we will build what
+              creators ask for most.
             </span>
             <span className="mt-auto flex items-center gap-1 pt-2 text-sm font-medium text-primary">
               Suggest a feature

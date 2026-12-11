@@ -41,7 +41,12 @@ const serverActionAssertsUser = {
     const startsWithAssertUser = (fn) => {
       if (!fn.async || fn.body.type !== "BlockStatement") return false
       const first = fn.body.body.find((statement) => !isDirective(statement, "use server"))
-      const value = first?.type === "VariableDeclaration" ? first.declarations[0]?.init : first?.type === "ExpressionStatement" ? first.expression : null
+      const value =
+        first?.type === "VariableDeclaration"
+          ? first.declarations[0]?.init
+          : first?.type === "ExpressionStatement"
+            ? first.expression
+            : null
       return value?.type === "AwaitExpression" && calls(value, new Set(["assertUser"]))
     }
     const check = (fn, at = fn) => {
@@ -175,13 +180,24 @@ const importBoundaries = {
         const named = node.specifiers.filter((specifier) => specifier.type === "ImportSpecifier")
         const all = named.length !== node.specifiers.length || node.specifiers.length === 0
         const typeOnly = node.importKind === "type" || (!all && named.every((specifier) => specifier.importKind === "type"))
-        check(node, node.source.value, all ? null : named.filter((specifier) => specifier.importKind !== "type" || node.importKind === "type").map(imported), typeOnly)
+        check(
+          node,
+          node.source.value,
+          all ? null : named.filter((specifier) => specifier.importKind !== "type" || node.importKind === "type").map(imported),
+          typeOnly,
+        )
       },
       ImportExpression(node) {
         check(node, node.source.value, null, false)
       },
       ExportNamedDeclaration(node) {
-        if (node.source) check(node, node.source.value, node.specifiers.map((specifier) => specifier.local.name ?? specifier.local.value), node.exportKind === "type")
+        if (node.source)
+          check(
+            node,
+            node.source.value,
+            node.specifiers.map((specifier) => specifier.local.name ?? specifier.local.value),
+            node.exportKind === "type",
+          )
       },
       ExportAllDeclaration(node) {
         check(node, node.source.value, null, node.exportKind === "type")

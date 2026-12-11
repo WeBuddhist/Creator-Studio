@@ -15,8 +15,7 @@ const CIRCLE = { cy: -182.3, r: 182.3 }
 /** The white of one eighth: the sliver along the outer edge of the top
     circle, then the petal where two circles three places apart overlap. */
 const WHITE =
-  "M-129-311.2A155.2 155.2 0 0 1 129-311.2A182.3 182.3 0 0 0-129-311.2Z" +
-  "M-4.6 11A187.7 187.7 0 0 1 58.1-140.3A187.7 187.7 0 0 1-4.6 11Z"
+  "M-129-311.2A155.2 155.2 0 0 1 129-311.2A182.3 182.3 0 0 0-129-311.2Z" + "M-4.6 11A187.7 187.7 0 0 1 58.1-140.3A187.7 187.7 0 0 1-4.6 11Z"
 
 const turn = (degrees: number) => (degrees ? `rotate(${degrees})` : undefined)
 
@@ -26,19 +25,9 @@ const turn = (degrees: number) => (degrees ? `rotate(${degrees})` : undefined)
  * `brand` is the mark in the primary colour, for the page. `white` is its
  * line work alone, for standing on the primary colour.
  */
-export function LogoMark({
-  tone = "brand",
-  className,
-}: {
-  tone?: "brand" | "white"
-  className?: string
-}) {
+export function LogoMark({ tone = "brand", className }: { tone?: "brand" | "white"; className?: string }) {
   return (
-    <svg
-      viewBox="-380 -380 760 760"
-      aria-hidden="true"
-      className={cn("size-9 shrink-0 text-primary", className)}
-    >
+    <svg viewBox="-380 -380 760 760" aria-hidden="true" className={cn("size-9 shrink-0 text-primary", className)}>
       {tone === "brand" ? (
         <g fill="currentColor">
           {TURNS.map((degrees) => (

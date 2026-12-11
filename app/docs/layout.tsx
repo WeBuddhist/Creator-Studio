@@ -29,7 +29,11 @@ export default function DocsLayout({ children }: LayoutProps<"/docs">) {
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5 sm:px-8">
           <DocsMenu nodes={nodes} />
           <div className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-            <Link href="/" aria-label={`${site.name} home`} className="flex shrink-0 items-center gap-2 outline-offset-4 outline-primary focus-visible:outline-2">
+            <Link
+              href="/"
+              aria-label={`${site.name} home`}
+              className="flex shrink-0 items-center gap-2 outline-offset-4 outline-primary focus-visible:outline-2"
+            >
               <LogoMark />
               {/* Beside the menu button and the controls a phone has no room for the name: the mark stands for it. */}
               <span className="max-sm:sr-only">{site.name}</span>

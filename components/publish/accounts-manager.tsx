@@ -125,7 +125,12 @@ function AccountRow({ account, connect }: { account: AccountView; connect: Conne
         </div>
         <div className="flex items-center gap-2">
           {account.profileUrl ? (
-            <Button variant="ghost" size="sm" render={<a href={account.profileUrl} target="_blank" rel="noreferrer" />} nativeButton={false}>
+            <Button
+              variant="ghost"
+              size="sm"
+              render={<a href={account.profileUrl} target="_blank" rel="noreferrer" />}
+              nativeButton={false}
+            >
               View
               <ArrowSquareOutIcon data-icon="inline-end" />
             </Button>

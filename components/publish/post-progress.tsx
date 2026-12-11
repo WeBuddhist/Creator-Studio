@@ -197,7 +197,12 @@ function TargetRow({ target, scheduled, onError }: { target: TargetView; schedul
           {/* Before its time a target has no status worth showing: the post's own says "Scheduled". */}
           {scheduled ? null : <TargetStatusBadge status={target.status} />}
           {target.externalUrl ? (
-            <Button variant="outline" size="sm" render={<a href={target.externalUrl} target="_blank" rel="noreferrer" />} nativeButton={false}>
+            <Button
+              variant="outline"
+              size="sm"
+              render={<a href={target.externalUrl} target="_blank" rel="noreferrer" />}
+              nativeButton={false}
+            >
               View
               <ArrowSquareOutIcon data-icon="inline-end" />
             </Button>

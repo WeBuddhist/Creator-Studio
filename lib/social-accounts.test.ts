@@ -171,7 +171,12 @@ describe("a connected account", () => {
 describe("keeping idle accounts signed in", () => {
   const day = 24 * hour
   const threads = (expiresIn: number): ConnectedAccount => ({
-    ...connected({ accessToken: "ig-1", refreshToken: "ig-1", accessTokenExpiresAt: new Date(now.getTime() + expiresIn), refreshTokenExpiresAt: new Date(now.getTime() + expiresIn) }),
+    ...connected({
+      accessToken: "ig-1",
+      refreshToken: "ig-1",
+      accessTokenExpiresAt: new Date(now.getTime() + expiresIn),
+      refreshTokenExpiresAt: new Date(now.getTime() + expiresIn),
+    }),
     externalId: "178",
   })
 
@@ -191,7 +196,12 @@ describe("keeping idle accounts signed in", () => {
   })
 
   it("renews an account whose refresh token is about to die, though its access token is fine", async () => {
-    const refresh = vi.spyOn(blueskyAdapter, "refresh").mockResolvedValue({ accessToken: "access-2", refreshToken: "refresh-2", accessTokenExpiresAt: new Date(now.getTime() + 2 * hour), refreshTokenExpiresAt: new Date(now.getTime() + 60 * day) })
+    const refresh = vi.spyOn(blueskyAdapter, "refresh").mockResolvedValue({
+      accessToken: "access-2",
+      refreshToken: "refresh-2",
+      accessTokenExpiresAt: new Date(now.getTime() + 2 * hour),
+      refreshTokenExpiresAt: new Date(now.getTime() + 60 * day),
+    })
     await saveConnectedAccount(db(), userId, "bluesky", connected({ refreshTokenExpiresAt: new Date(now.getTime() + 3 * day) }))
     expect(await refreshExpiringTokens(db(), now)).toBe(1)
     expect(refresh).toHaveBeenCalledTimes(1)
@@ -208,7 +218,10 @@ describe("keeping idle accounts signed in", () => {
 
   it("uses a token that cannot be renewed until the moment it expires", async () => {
     // LinkedIn without a refresh token: nothing to renew with.
-    const id = await saveConnectedAccount(db(), userId, "linkedin", { ...connected({ refreshToken: null, accessTokenExpiresAt: new Date(now.getTime() + 2 * day) }), externalId: "abc" })
+    const id = await saveConnectedAccount(db(), userId, "linkedin", {
+      ...connected({ refreshToken: null, accessTokenExpiresAt: new Date(now.getTime() + 2 * day) }),
+      externalId: "abc",
+    })
     expect(await getFreshAccessToken(db(), id, now)).toBe("access-1")
     await expect(getFreshAccessToken(db(), id, new Date(now.getTime() + 3 * day))).rejects.toThrow(ReauthError)
   })
@@ -232,7 +245,10 @@ describe("the worker and a real network's sign-in", () => {
     await runDueWork(db())
     expect(seen[0].headers.get("authorization")).toBe("Bearer access-1")
     const post = await getPost(db(), userId, postId)
-    expect(post).toMatchObject({ status: "published", targets: [{ status: "published", externalUrl: "https://bsky.app/profile/tenzin.bsky.social/post/3k1" }] })
+    expect(post).toMatchObject({
+      status: "published",
+      targets: [{ status: "published", externalUrl: "https://bsky.app/profile/tenzin.bsky.social/post/3k1" }],
+    })
   })
 
   it("keeps a post, and the link to where it went, when its account is disconnected", async () => {
@@ -266,10 +282,19 @@ describe("the worker and a real network's sign-in", () => {
 
   it("renews the token and tries again when the network says it had expired", async () => {
     const id = await saveConnectedAccount(db(), userId, "bluesky", connected({ accessTokenExpiresAt: null }))
-    vi.spyOn(blueskyAdapter, "refresh").mockResolvedValue({ accessToken: "access-2", refreshToken: "refresh-2", accessTokenExpiresAt: null, refreshTokenExpiresAt: null })
+    vi.spyOn(blueskyAdapter, "refresh").mockResolvedValue({
+      accessToken: "access-2",
+      refreshToken: "refresh-2",
+      accessTokenExpiresAt: null,
+      refreshTokenExpiresAt: null,
+    })
     let calls = 0
     const seen = stubFetch([
-      ["createRecord", () => (++calls === 1 ? json({ error: "ExpiredToken" }, { status: 400 }) : json({ uri: "at://did:plc:tenzin/app.bsky.feed.post/3k2" }))],
+      [
+        "createRecord",
+        () =>
+          ++calls === 1 ? json({ error: "ExpiredToken" }, { status: 400 }) : json({ uri: "at://did:plc:tenzin/app.bsky.feed.post/3k2" }),
+      ],
     ])
     const postId = await createDraft(db(), userId)
     await publishNow(db(), userId, postId, draft(id))

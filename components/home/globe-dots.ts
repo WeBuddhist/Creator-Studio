@@ -1,9 +1,4 @@
-import {
-  LAND_COLS,
-  LAND_MASK,
-  LAND_NORTH,
-  LAND_ROWS,
-} from "@/components/home/land-mask"
+import { LAND_COLS, LAND_MASK, LAND_NORTH, LAND_ROWS } from "@/components/home/land-mask"
 
 /**
  * The dots of the halftone globe: where each one goes, how big it is, and
@@ -44,8 +39,7 @@ function isLand(latitude: number, longitude: number) {
   land ??= decodeLand()
   const row = Math.floor(LAND_NORTH - latitude)
   if (row < 0 || row >= LAND_ROWS) return false
-  const column =
-    ((Math.floor(longitude + 180) % LAND_COLS) + LAND_COLS) % LAND_COLS
+  const column = ((Math.floor(longitude + 180) % LAND_COLS) + LAND_COLS) % LAND_COLS
   const bit = row * LAND_COLS + column
   return (land[bit >> 3] & (128 >> (bit & 7))) !== 0
 }
@@ -75,7 +69,7 @@ export type GlobeView = {
  */
 export function globeDots(
   { width, height, radius, limb, longitude }: GlobeView,
-  dot: (x: number, y: number, r: number, onLand: boolean) => void
+  dot: (x: number, y: number, r: number, onLand: boolean) => void,
 ) {
   if (radius <= 0) return
   const centerX = width / 2
@@ -98,17 +92,11 @@ export function globeDots(
       if (edge < 1 && noise > edge * edge * 1.15) continue
 
       const wheel = (Math.atan2(dx, -dy) * 180) / Math.PI
-      const inward =
-        (Math.acos(Math.min(1, distance / radius)) * 180) / Math.PI
-      const onLand = isLand(
-        EDGE_LATITUDE - inward * SPREAD,
-        longitude + wheel * SPREAD
-      )
+      const inward = (Math.acos(Math.min(1, distance / radius)) * 180) / Math.PI
+      const onLand = isLand(EDGE_LATITUDE - inward * SPREAD, longitude + wheel * SPREAD)
 
       const light = 0.5 - (dx / radius) * 0.9 + (depth / radius) * 0.6
-      const size = onLand
-        ? 1.6 + Math.min(1, Math.max(0, light)) * 0.7
-        : 1.8
+      const size = onLand ? 1.6 + Math.min(1, Math.max(0, light)) * 0.7 : 1.8
       dot(centerX + dx, y, size * (0.55 + 0.45 * edge), onLand)
     }
   }

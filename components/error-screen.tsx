@@ -33,7 +33,8 @@ export function ErrorScreen({ error, retry, back, id }: Props) {
       <div role="alert" className="flex flex-col gap-1">
         <h1 className="text-2xl font-heading font-semibold tracking-tight">This page did not load</h1>
         <p className="text-sm text-pretty text-muted-foreground">
-          Something went wrong while getting it ready. Trying again is often enough; if it keeps happening, tell the team what you were doing.
+          Something went wrong while getting it ready. Trying again is often enough; if it keeps happening, tell the team what you were
+          doing.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">

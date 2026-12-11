@@ -71,7 +71,10 @@ describe("posting to Bluesky", () => {
       ["uploadBlob", () => json({ blob: blob(++count) })],
       ["createRecord", json({ uri: "at://did:plc:tenzin/app.bsky.feed.post/3kimg" })],
     ])
-    const media = [memoryMedia(new Uint8Array([1, 2, 3]), { altText: "A stupa at dawn" }), memoryMedia(new Uint8Array([4, 5, 6]), { id: "media-2" })]
+    const media = [
+      memoryMedia(new Uint8Array([1, 2, 3]), { altText: "A stupa at dawn" }),
+      memoryMedia(new Uint8Array([4, 5, 6]), { id: "media-2" }),
+    ]
     await blueskyAdapter.publish(job({ media, account }))
     expect(seen.filter((request) => request.url.pathname.endsWith("uploadBlob"))).toHaveLength(2)
     const { record } = seen.at(-1)!.body as { record: { embed: { $type: string; images: { alt: string; aspectRatio: unknown }[] } } }
@@ -105,7 +108,10 @@ describe("posting to Bluesky", () => {
 
     vi.unstubAllGlobals()
     const later = stubFetch([
-      ["getJobStatus", json({ jobStatus: { jobId: "job-1", state: "JOB_STATE_COMPLETED", blob: { $type: "blob", ref: { $link: "vid" } } } })],
+      [
+        "getJobStatus",
+        json({ jobStatus: { jobId: "job-1", state: "JOB_STATE_COMPLETED", blob: { $type: "blob", ref: { $link: "vid" } } } }),
+      ],
       ["createRecord", json({ uri: "at://did:plc:tenzin/app.bsky.feed.post/3kvid" })],
     ])
     expect(await blueskyAdapter.checkStatus(job({ media: [video], account }), { jobId: "job-1" })).toMatchObject({ status: "published" })
@@ -130,9 +136,18 @@ describe("posting to Bluesky", () => {
     stubFetch([
       ["getServiceAuth", json({ token: "service-token" })],
       ["getUploadLimits", json({ canUpload: true })],
-      ["uploadVideo", json({ did: "", jobId: "", state: "", error: "unconfirmed_email", message: "Confirm your email address to upload videos" }, { status: 401 })],
+      [
+        "uploadVideo",
+        json(
+          { did: "", jobId: "", state: "", error: "unconfirmed_email", message: "Confirm your email address to upload videos" },
+          { status: 401 },
+        ),
+      ],
     ])
-    await expect(blueskyAdapter.publish(job({ media: [video], account }))).rejects.toMatchObject({ name: "FatalError", code: "email_unconfirmed" })
+    await expect(blueskyAdapter.publish(job({ media: [video], account }))).rejects.toMatchObject({
+      name: "FatalError",
+      code: "email_unconfirmed",
+    })
 
     vi.unstubAllGlobals()
     stubFetch([
@@ -149,7 +164,10 @@ describe("posting to Bluesky", () => {
       ["getUploadLimits", json({ canUpload: false, error: "invalid token" }, { status: 401 })],
       ["uploadVideo", json({ jobStatus: { jobId: "job-2", state: "JOB_STATE_CREATED" } })],
     ])
-    expect(await blueskyAdapter.publish(job({ media: [video], account }))).toMatchObject({ status: "processing", handle: { jobId: "job-2" } })
+    expect(await blueskyAdapter.publish(job({ media: [video], account }))).toMatchObject({
+      status: "processing",
+      handle: { jobId: "job-2" },
+    })
   })
 
   it("tells the worker what kind of failure it was", async () => {
@@ -172,7 +190,9 @@ describe("posting to Bluesky", () => {
 
   it("trades the refresh token for new ones, and gives up when it has run out", async () => {
     const access = fakeJwt(new Date("2031-01-01T00:00:00Z"))
-    const seen = stubFetch([["refreshSession", json({ did: "d", handle: "h", accessJwt: access, refreshJwt: fakeJwt(new Date("2031-03-01T00:00:00Z")) })]])
+    const seen = stubFetch([
+      ["refreshSession", json({ did: "d", handle: "h", accessJwt: access, refreshJwt: fakeJwt(new Date("2031-03-01T00:00:00Z")) })],
+    ])
     const tokens = await blueskyAdapter.refresh!({ refreshToken: "old-refresh", meta: { pds } })
     expect(seen[0].headers.get("authorization")).toBe("Bearer old-refresh")
     // Bluesky refuses this request outright if it carries a body, even "{}".

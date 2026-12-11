@@ -32,7 +32,8 @@ export function refusalFor(file: { type: string; size: number }): string | null 
   if (!kind) return "The studio takes JPEG, PNG, WebP and GIF images, and MP4 and MOV video."
   if (file.size === 0) return "That file is empty."
   const limit = kind === "image" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES
-  if (file.size > limit) return `${kind === "image" ? "Images" : "Videos"} can be up to ${megabytes(limit)}; this one is ${megabytes(file.size)}.`
+  if (file.size > limit)
+    return `${kind === "image" ? "Images" : "Videos"} can be up to ${megabytes(limit)}; this one is ${megabytes(file.size)}.`
   return null
 }
 

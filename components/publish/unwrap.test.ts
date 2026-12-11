@@ -18,7 +18,9 @@ describe("unwrap", () => {
   })
 
   it("throws a refusal with the action's message", async () => {
-    await expect(unwrap(Promise.resolve({ ok: false, message: "Choose at least one account." }))).rejects.toThrow("Choose at least one account.")
+    await expect(unwrap(Promise.resolve({ ok: false, message: "Choose at least one account." }))).rejects.toThrow(
+      "Choose at least one account.",
+    )
   })
 
   it("takes a redirect as the action having worked", async () => {

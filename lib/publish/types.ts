@@ -105,10 +105,7 @@ export function validateCommon(rules: Omit<NetworkRules, "validate">, draft: Dra
 
   const length = rules.countText(draft.body)
   if (length > rules.maxChars) {
-    error(
-      "too_long",
-      `${name} allows ${rules.maxChars.toLocaleString("en")} characters; this is ${length.toLocaleString("en")}.`,
-    )
+    error("too_long", `${name} allows ${rules.maxChars.toLocaleString("en")} characters; this is ${length.toLocaleString("en")}.`)
   }
 
   if (images.length > 0 && media.maxImages === 0) error("no_images", `${name} does not take images.`)

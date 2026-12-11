@@ -1,18 +1,5 @@
 import { relations, sql } from "drizzle-orm"
-import {
-  bigint,
-  check,
-  index,
-  integer,
-  jsonb,
-  pgEnum,
-  pgTable,
-  primaryKey,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-} from "drizzle-orm/pg-core"
+import { bigint, check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
 /* The studio's own database. It follows the main site's conventions (uuid
    keys, timestamptz, `<table>_<columns>_idx`) but shares no tables with it:
@@ -144,7 +131,9 @@ export const mediaAssets = pgTable(
   (table) => [
     uniqueIndex("media_assets_storage_key_idx").on(table.storageKey),
     index("media_assets_user_id_created_at_idx").on(table.userId, table.createdAt),
-    index("media_assets_uploading_created_at_idx").on(table.createdAt).where(sql`${table.status} = 'uploading'`),
+    index("media_assets_uploading_created_at_idx")
+      .on(table.createdAt)
+      .where(sql`${table.status} = 'uploading'`),
   ],
 )
 
@@ -175,7 +164,9 @@ export const posts = pgTable(
   (table) => [
     index("posts_user_id_status_updated_at_idx").on(table.userId, table.status, table.updatedAt),
     index("posts_user_id_scheduled_at_idx").on(table.userId, table.scheduledAt),
-    index("posts_scheduled_at_idx").on(table.scheduledAt).where(sql`${table.status} = 'scheduled'`),
+    index("posts_scheduled_at_idx")
+      .on(table.scheduledAt)
+      .where(sql`${table.status} = 'scheduled'`),
     check("posts_scheduled_has_time", sql`${table.status} <> 'scheduled' or ${table.scheduledAt} is not null`),
   ],
 )
@@ -194,10 +185,7 @@ export const postMedia = pgTable(
     /** A description for people who cannot see the image. */
     altText: text("alt_text"),
   },
-  (table) => [
-    primaryKey({ columns: [table.postId, table.mediaAssetId] }),
-    index("post_media_media_asset_id_idx").on(table.mediaAssetId),
-  ],
+  (table) => [primaryKey({ columns: [table.postId, table.mediaAssetId] }), index("post_media_media_asset_id_idx").on(table.mediaAssetId)],
 )
 
 /* One post going to one account.
@@ -257,8 +245,12 @@ export const postTargets = pgTable(
   (table) => [
     uniqueIndex("post_targets_post_id_social_account_id_idx").on(table.postId, table.socialAccountId),
     index("post_targets_social_account_id_idx").on(table.socialAccountId),
-    index("post_targets_run_at_idx").on(table.runAt).where(sql`${table.status} in ('queued', 'processing')`),
-    index("post_targets_locked_until_idx").on(table.lockedUntil).where(sql`${table.status} = 'publishing'`),
+    index("post_targets_run_at_idx")
+      .on(table.runAt)
+      .where(sql`${table.status} in ('queued', 'processing')`),
+    index("post_targets_locked_until_idx")
+      .on(table.lockedUntil)
+      .where(sql`${table.status} = 'publishing'`),
   ],
 )
 

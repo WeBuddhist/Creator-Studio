@@ -17,12 +17,10 @@ import { useEffect, useRef, type ReactNode } from "react"
  */
 
 /** Must match the `zoomable` custom variant in globals.css. */
-const ZOOMABLE_QUERY =
-  "(prefers-reduced-motion: no-preference) and (min-height: 520px)"
+const ZOOMABLE_QUERY = "(prefers-reduced-motion: no-preference) and (min-height: 520px)"
 
 /** Where the window finally sits inside the stage. Shared by two layers. */
-const WINDOW_INSET =
-  "absolute inset-x-3 top-[max(0.75rem,5svh)] mx-auto max-w-330 sm:inset-x-8"
+const WINDOW_INSET = "absolute inset-x-3 top-[max(0.75rem,5svh)] mx-auto max-w-330 sm:inset-x-8"
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 const smoothstep = (value: number) => value * value * (3 - 2 * value)
@@ -68,15 +66,7 @@ export function HeroStage({
     const world = worldRef.current
     const selection = selectionRef.current
     const outline = outlineRef.current
-    if (
-      !section ||
-      !stage ||
-      !slot ||
-      !frame ||
-      !world ||
-      !selection ||
-      !outline
-    ) {
+    if (!section || !stage || !slot || !frame || !world || !selection || !outline) {
       return
     }
 
@@ -92,17 +82,13 @@ export function HeroStage({
 
       // The hero card ends up a third of the window wide on desktop and about
       // half on a phone, and never taller than half of the window.
-      const endScale = Math.min(
-        (slot.offsetWidth * (narrow ? 0.54 : 0.36)) / stageWidth,
-        (slot.offsetHeight * 0.5) / stageHeight
-      )
+      const endScale = Math.min((slot.offsetWidth * (narrow ? 0.54 : 0.36)) / stageWidth, (slot.offsetHeight * 0.5) / stageHeight)
 
       metrics = {
         travel: section.offsetHeight - stageHeight,
         endScale,
         endX: slot.offsetLeft + (slot.offsetWidth - stageWidth * endScale) / 2,
-        endY:
-          slot.offsetTop + (slot.offsetHeight - stageHeight * endScale) / 2,
+        endY: slot.offsetTop + (slot.offsetHeight - stageHeight * endScale) / 2,
         inset: {
           top: slot.offsetTop,
           right: stageWidth - slot.offsetLeft - slot.offsetWidth,
@@ -114,10 +100,7 @@ export function HeroStage({
       // The surrounding cards are authored at their final on-screen size and
       // magnified by the inverse of the end scale, so they land at exactly 1:1.
       // Written here, on resize, and never per frame.
-      world.style.setProperty(
-        "--k",
-        ((narrow ? 0.8 : 1) / endScale).toFixed(4)
-      )
+      world.style.setProperty("--k", ((narrow ? 0.8 : 1) / endScale).toFixed(4))
     }
 
     const render = () => {
@@ -125,10 +108,7 @@ export function HeroStage({
       if (!metrics) return
 
       const { travel, endScale, endX, endY, inset } = metrics
-      const progress =
-        zoomable.matches && travel > 0
-          ? clamp01(-section.getBoundingClientRect().top / travel)
-          : 0
+      const progress = zoomable.matches && travel > 0 ? clamp01(-section.getBoundingClientRect().top / travel) : 0
       progressRef.current = progress
 
       // The timeline fills the whole scroll distance: the window finishes
@@ -143,9 +123,7 @@ export function HeroStage({
       const scale = Math.pow(endScale, eased)
       const shift = endScale < 1 ? (1 - scale) / (1 - endScale) : 0
       world.style.transform =
-        progress === 0
-          ? ""
-          : `translate(${(endX * shift).toFixed(2)}px, ${(endY * shift).toFixed(2)}px) scale(${scale.toFixed(5)})`
+        progress === 0 ? "" : `translate(${(endX * shift).toFixed(2)}px, ${(endY * shift).toFixed(2)}px) scale(${scale.toFixed(5)})`
 
       // The viewport closes in to become the studio window.
       const close = smoothstep(clamp01((progress - 0.4) / 0.6))
@@ -190,30 +168,19 @@ export function HeroStage({
   }, [])
 
   return (
-    <section
-      ref={sectionRef}
-      aria-label="Introduction"
-      className="relative zoomable:h-[250svh]"
-    >
+    <section ref={sectionRef} aria-label="Introduction" className="relative zoomable:h-[250svh]">
       <div
         ref={stageRef}
         className="group/stage relative min-h-svh overflow-hidden bg-background zoomable:sticky zoomable:top-0 zoomable:h-svh"
       >
         {/* Measured only: the rectangle the window settles into. */}
-        <div
-          ref={slotRef}
-          aria-hidden="true"
-          className={`${WINDOW_INSET} pointer-events-none bottom-[max(0.75rem,5svh)]`}
-        />
+        <div ref={slotRef} aria-hidden="true" className={`${WINDOW_INSET} pointer-events-none bottom-[max(0.75rem,5svh)]`} />
 
         <div
           ref={frameRef}
           className="relative flex min-h-svh flex-col overflow-hidden bg-stage group-data-zoomed/stage:pointer-events-none group-data-zoomed/stage:select-none zoomable:absolute zoomable:inset-0 zoomable:min-h-0"
         >
-          <div
-            ref={worldRef}
-            className="relative flex flex-1 origin-top-left flex-col [--k:3] zoomable:absolute zoomable:inset-0"
-          >
+          <div ref={worldRef} className="relative flex flex-1 origin-top-left flex-col [--k:3] zoomable:absolute zoomable:inset-0">
             <div
               className="relative flex flex-1 flex-col bg-background zoomable:absolute zoomable:inset-0"
               onFocusCapture={() => {

@@ -11,7 +11,8 @@ export const connectProblems = {
   declined: "You left the network's sign-in page without allowing the studio, so nothing was connected.",
   expired: "The sign-in took too long, or was started in another window. Try again.",
   failed: "The network did not complete the sign-in. Try again.",
-  no_ongoing_access: "Google did not grant ongoing access. Remove the studio under your Google account's third-party access, then connect again.",
+  no_ongoing_access:
+    "Google did not grant ongoing access. Remove the studio under your Google account's third-party access, then connect again.",
   permission_missing: "The studio needs permission to upload videos. Connect again and leave that box ticked.",
   no_channel: "That Google account has no YouTube channel. Create one on YouTube, then connect again.",
   no_pages: "No Facebook Page was shared with the studio. Connect again and choose at least one Page you can post to.",

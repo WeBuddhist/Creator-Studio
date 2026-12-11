@@ -9,7 +9,10 @@ import { cn } from "@/lib/utils"
    the server never fetches it a second time. The outline is black at a
    tenth, never a palette colour, so it does not tint the picture's edge. */
 export function MediaThumb({ media, className }: { media: Pick<MediaView, "kind" | "url" | "altText" | "filename">; className?: string }) {
-  const frame = cn("relative flex aspect-square items-center justify-center overflow-hidden bg-muted outline -outline-offset-1 outline-black/10", className)
+  const frame = cn(
+    "relative flex aspect-square items-center justify-center overflow-hidden bg-muted outline -outline-offset-1 outline-black/10",
+    className,
+  )
   if (!media.url) {
     const Icon = media.kind === "video" ? FilmStripIcon : ImageIcon
     return (
@@ -26,9 +29,7 @@ export function MediaThumb({ media, className }: { media: Pick<MediaView, "kind"
       ) : (
         <Image src={media.url} alt={media.altText ?? ""} fill className="object-cover" />
       )}
-      {media.kind === "video" ? (
-        <FilmStripIcon weight="fill" className="absolute right-1 bottom-1 size-4 text-white drop-shadow" />
-      ) : null}
+      {media.kind === "video" ? <FilmStripIcon weight="fill" className="absolute right-1 bottom-1 size-4 text-white drop-shadow" /> : null}
     </div>
   )
 }

@@ -2,11 +2,7 @@ import { ImageResponse } from "next/og"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
-import {
-  globeDots,
-  SEA_TINT,
-  START_LONGITUDE,
-} from "@/components/home/globe-dots"
+import { globeDots, SEA_TINT, START_LONGITUDE } from "@/components/home/globe-dots"
 import { walkers } from "@/components/home/procession"
 import { site } from "@/lib/site"
 
@@ -34,8 +30,7 @@ const FIGURE = 108
 
 const root = process.cwd()
 const file = (path: string) => readFile(join(root, path))
-const svg = (bytes: Uint8Array) =>
-  `data:image/svg+xml;base64,${Buffer.from(bytes).toString("base64")}`
+const svg = (bytes: Uint8Array) => `data:image/svg+xml;base64,${Buffer.from(bytes).toString("base64")}`
 
 const [regular, semiBold, mark, ...figures] = await Promise.all([
   file("assets/fonts/Inter-Regular.ttf"),
@@ -48,14 +43,9 @@ const [regular, semiBold, mark, ...figures] = await Promise.all([
 function globe() {
   const ground: string[] = []
   const sea: string[] = []
-  globeDots(
-    { ...size, radius: RADIUS, limb: LIMB, longitude: START_LONGITUDE },
-    (x, y, r, onLand) => {
-      ;(onLand ? ground : sea).push(
-        `<circle cx="${x}" cy="${y}" r="${r.toFixed(2)}"/>`
-      )
-    }
-  )
+  globeDots({ ...size, radius: RADIUS, limb: LIMB, longitude: START_LONGITUDE }, (x, y, r, onLand) => {
+    ;(onLand ? ground : sea).push(`<circle cx="${x}" cy="${y}" r="${r.toFixed(2)}"/>`)
+  })
   const drawing =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}">` +
     `<g fill="${RED}">${ground.join("")}</g>` +
@@ -66,74 +56,64 @@ function globe() {
 
 export default function Image() {
   return new ImageResponse(
-    (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        position: "relative",
+        background: "#fff",
+        fontFamily: "Inter",
+      }}
+    >
+      <img alt="" src={globe()} width={size.width} height={size.height} style={{ position: "absolute", top: 0, left: 0 }} />
+      {/* Each walker stands square on the curve: its feet are put on the
+            globe's surface and it is turned about them. */}
+      {walkers.map((walker, i) => {
+        const height = FIGURE * walker.size
+        const angle = (walker.at * Math.PI) / 180
+        const footX = size.width / 2 + RADIUS * Math.sin(angle)
+        const footY = LIMB + RADIUS * (1 - Math.cos(angle))
+        return (
+          <img
+            key={walker.name}
+            alt=""
+            src={svg(figures[i])}
+            width={height}
+            height={height}
+            style={{
+              position: "absolute",
+              left: footX - height / 2,
+              top: footY - height * (1 - walker.sink),
+              transform: `rotate(${walker.at}deg)`,
+              transformOrigin: `50% ${(1 - walker.sink) * 100}%`,
+            }}
+          />
+        )
+      })}
+      <img alt="" src={svg(mark)} width={72} height={72} style={{ marginTop: 92 }} />
       <div
         style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          position: "relative",
-          background: "#fff",
-          fontFamily: "Inter",
+          marginTop: 20,
+          fontSize: 84,
+          fontWeight: 600,
+          lineHeight: 1.1,
+          letterSpacing: -2.5,
+          color: INK,
         }}
       >
-        <img
-          alt=""
-          src={globe()}
-          width={size.width}
-          height={size.height}
-          style={{ position: "absolute", top: 0, left: 0 }}
-        />
-        {/* Each walker stands square on the curve: its feet are put on the
-            globe's surface and it is turned about them. */}
-        {walkers.map((walker, i) => {
-          const height = FIGURE * walker.size
-          const angle = (walker.at * Math.PI) / 180
-          const footX = size.width / 2 + RADIUS * Math.sin(angle)
-          const footY = LIMB + RADIUS * (1 - Math.cos(angle))
-          return (
-            <img
-              key={walker.name}
-              alt=""
-              src={svg(figures[i])}
-              width={height}
-              height={height}
-              style={{
-                position: "absolute",
-                left: footX - height / 2,
-                top: footY - height * (1 - walker.sink),
-                transform: `rotate(${walker.at}deg)`,
-                transformOrigin: `50% ${(1 - walker.sink) * 100}%`,
-              }}
-            />
-          )
-        })}
-        <img alt="" src={svg(mark)} width={72} height={72} style={{ marginTop: 92 }} />
-        <div
-          style={{
-            marginTop: 20,
-            fontSize: 84,
-            fontWeight: 600,
-            lineHeight: 1.1,
-            letterSpacing: -2.5,
-            color: INK,
-          }}
-        >
-          {site.name}
-        </div>
-        <div style={{ marginTop: 12, fontSize: 32, color: GREY }}>
-          {site.tagline}
-        </div>
+        {site.name}
       </div>
-    ),
+      <div style={{ marginTop: 12, fontSize: 32, color: GREY }}>{site.tagline}</div>
+    </div>,
     {
       ...size,
       fonts: [
         { name: "Inter", data: regular, weight: 400, style: "normal" },
         { name: "Inter", data: semiBold, weight: 600, style: "normal" },
       ],
-    }
+    },
   )
 }

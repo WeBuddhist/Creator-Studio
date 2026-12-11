@@ -22,7 +22,9 @@ const realFetch = globalThis.fetch
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : String(input))
   if (["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return realFetch(input, init)
-  throw new Error(`Tests never talk to a real network: nothing stands in for ${init?.method ?? "GET"} ${url.origin}${url.pathname} (see stubFetch in tests/http.ts)`)
+  throw new Error(
+    `Tests never talk to a real network: nothing stands in for ${init?.method ?? "GET"} ${url.origin}${url.pathname} (see stubFetch in tests/http.ts)`,
+  )
 }) as typeof fetch
 
 // The app knows only real networks. For a test run the pretend one

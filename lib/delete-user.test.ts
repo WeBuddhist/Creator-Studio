@@ -57,7 +57,8 @@ async function creator(email: string) {
   return { id: user.id, postId, draft }
 }
 
-const count = async (table: typeof users | typeof posts | typeof socialAccounts | typeof mediaAssets) => (await db().select().from(table)).length
+const count = async (table: typeof users | typeof posts | typeof socialAccounts | typeof mediaAssets) =>
+  (await db().select().from(table)).length
 
 beforeAll(async () => {
   s3 = await startFakeS3()

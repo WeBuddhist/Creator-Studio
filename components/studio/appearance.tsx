@@ -18,7 +18,12 @@ const choices: { value: string; label: string; icon: Icon }[] = [
 // The choice is the browser's (localStorage), so the server, and the first
 // render in the browser, know nothing: no button is checked until mounted.
 const subscribe = () => () => {}
-const useMounted = () => useSyncExternalStore(subscribe, () => true, () => false)
+const useMounted = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  )
 
 export function Appearance({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme()

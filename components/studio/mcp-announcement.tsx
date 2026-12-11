@@ -71,9 +71,7 @@ export function McpAnnouncement() {
       className="relative isolate flex flex-col gap-8 border border-blueprint-line bg-blueprint p-5 sm:flex-row sm:items-center sm:justify-between sm:py-8"
     >
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden blueprint-fade">
-        <pre className="absolute right-0 bottom-0 font-mono text-[10px] leading-3 text-blueprint-ink/40 select-none">
-          {sheet}
-        </pre>
+        <pre className="absolute right-0 bottom-0 font-mono text-[10px] leading-3 text-blueprint-ink/40 select-none">{sheet}</pre>
       </div>
 
       <div className="flex flex-col gap-2">
@@ -85,8 +83,8 @@ export function McpAnnouncement() {
           <span className="text-xs text-muted-foreground">Coming soon</span>
         </div>
         <p className="max-w-md text-sm leading-relaxed text-pretty text-muted-foreground">
-          Connect the WeBuddhist library to the assistant you already write in, and search the texts, with their
-          sources, without leaving the conversation.
+          Connect the WeBuddhist library to the assistant you already write in, and search the texts, with their sources, without leaving
+          the conversation.
         </p>
       </div>
 
@@ -101,7 +99,7 @@ export function McpAnnouncement() {
               <span
                 className={cn(
                   "flex size-12 items-center justify-center border border-blueprint-ink/70",
-                  part.inked ? "bg-blueprint-ink text-blueprint" : "bg-blueprint"
+                  part.inked ? "bg-blueprint-ink text-blueprint" : "bg-blueprint",
                 )}
               >
                 <part.icon className="size-6" />

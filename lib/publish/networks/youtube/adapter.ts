@@ -56,7 +56,9 @@ async function tokenRequest(form: Record<string, string>): Promise<TokenSet> {
     // The refresh token was revoked, expired, or the consent was withdrawn.
     if (answer.error === "invalid_grant") throw new ReauthError("Google no longer accepts this account's sign-in.")
     if (response.status >= 500) throw new RetryableError("Google's sign-in service had an error.", { code: "server_error" })
-    throw new FatalError(`Google refused the sign-in: ${answer.error_description ?? String(answer.error ?? response.status)}`, { code: "oauth" })
+    throw new FatalError(`Google refused the sign-in: ${answer.error_description ?? String(answer.error ?? response.status)}`, {
+      code: "oauth",
+    })
   }
   return {
     accessToken: answer.access_token,
@@ -76,10 +78,15 @@ async function fail(response: Response): Promise<never> {
   const said = detail?.message ?? `HTTP ${response.status}`
   if (response.status === 401) throw new RetryableError("Google's sign-in had expired.", { code: "token_expired", retryAfterMs: 0 })
   if (reason === "quotaExceeded" || reason === "dailyLimitExceeded") {
-    throw new FatalError("The studio has used up today's YouTube upload allowance. It resets at midnight Pacific time; try again after that.", { code: "quota" })
+    throw new FatalError(
+      "The studio has used up today's YouTube upload allowance. It resets at midnight Pacific time; try again after that.",
+      { code: "quota" },
+    )
   }
-  if (reason === "uploadLimitExceeded") throw new FatalError("This channel has reached YouTube's limit on uploads for now. Try again tomorrow.", { code: "upload_limit" })
-  if (reason === "youtubeSignupRequired") throw new FatalError("This Google account has no YouTube channel yet. Create one on YouTube, then try again.", { code: "no_channel" })
+  if (reason === "uploadLimitExceeded")
+    throw new FatalError("This channel has reached YouTube's limit on uploads for now. Try again tomorrow.", { code: "upload_limit" })
+  if (reason === "youtubeSignupRequired")
+    throw new FatalError("This Google account has no YouTube channel yet. Create one on YouTube, then try again.", { code: "no_channel" })
   if (response.status === 429 || reason === "rateLimitExceeded" || reason === "userRateLimitExceeded") {
     throw new RetryableError("YouTube is limiting how fast the studio can upload.", { code: "rate_limited" })
   }
@@ -112,19 +119,28 @@ async function exchange(finish: { code: string; codeVerifier: string; redirectUr
     code_verifier: finish.codeVerifier,
     redirect_uri: finish.redirectUri,
   }).catch((error) => {
-    throw error instanceof FatalError || error instanceof ReauthError ? new ConnectError("Google did not complete the sign-in. Try connecting again.") : error
+    throw error instanceof FatalError || error instanceof ReauthError
+      ? new ConnectError("Google did not complete the sign-in. Try connecting again.")
+      : error
   })
   if (!tokens.refreshToken) {
-    throw new ConnectError("Google did not grant ongoing access. Remove the studio under your Google account's third-party access, then connect again.", "no_ongoing_access")
+    throw new ConnectError(
+      "Google did not grant ongoing access. Remove the studio under your Google account's third-party access, then connect again.",
+      "no_ongoing_access",
+    )
   }
   if (tokens.scopes && !tokens.scopes.includes(SCOPES[0])) {
     throw new ConnectError("The studio needs permission to upload videos. Connect again and leave that box ticked.", "permission_missing")
   }
 
   const response = await send(`${API}/channels?part=snippet&mine=true`, { headers: { Authorization: `Bearer ${tokens.accessToken}` } })
-  if (!response.ok) await fail(response).catch((error) => { throw new ConnectError(error instanceof Error ? error.message : "YouTube did not answer.") })
+  if (!response.ok)
+    await fail(response).catch((error) => {
+      throw new ConnectError(error instanceof Error ? error.message : "YouTube did not answer.")
+    })
   const { items = [] } = (await response.json()) as { items?: Channel[] }
-  if (items.length === 0) throw new ConnectError("That Google account has no YouTube channel. Create one on YouTube, then connect again.", "no_channel")
+  if (items.length === 0)
+    throw new ConnectError("That Google account has no YouTube channel. Create one on YouTube, then connect again.", "no_channel")
 
   return items.map((channel) => ({ externalId: channel.id, ...describe(channel), meta: {}, tokens }))
 }
@@ -138,7 +154,15 @@ const IDS_PER_REQUEST = 50
    (III.E.4.c), and ask the studio to keep confirming that its access
    stands (III.D.2.3); lib/publish/recheck.ts calls this daily, with a
    token it has just renewed. Each request costs one unit of quota. */
-async function recheck({ accessToken, externalId, postIds }: { accessToken: string | null; externalId: string; postIds: string[] }): Promise<AccountCheck> {
+async function recheck({
+  accessToken,
+  externalId,
+  postIds,
+}: {
+  accessToken: string | null
+  externalId: string
+  postIds: string[]
+}): Promise<AccountCheck> {
   const headers = { Authorization: `Bearer ${need(accessToken)}` }
   const response = await send(`${API}/channels?part=snippet&mine=true`, { headers })
   if (!response.ok) await fail(response)
@@ -171,7 +195,8 @@ async function revoke({ accessToken, refreshToken }: { accessToken: string | nul
     { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ token }) },
     15_000,
   )
-  if (!response.ok && response.status !== 400) throw new RetryableError(`Google did not confirm that access was revoked (HTTP ${response.status}).`)
+  if (!response.ok && response.status !== 400)
+    throw new RetryableError(`Google did not confirm that access was revoked (HTTP ${response.status}).`)
 }
 
 function need(token: string | null): string {

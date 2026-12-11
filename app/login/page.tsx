@@ -26,19 +26,12 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <main id="content" tabIndex={-1} className="grid flex-1 outline-none lg:grid-cols-2">
       <div className="flex flex-col">
         <header className="flex h-16 shrink-0 items-center px-5 sm:px-8">
-          <Link
-            href="/"
-            aria-label={`${site.name} home`}
-            className="outline-offset-4 outline-primary focus-visible:outline-2"
-          >
+          <Link href="/" aria-label={`${site.name} home`} className="outline-offset-4 outline-primary focus-visible:outline-2">
             <Logo />
           </Link>
         </header>
 
-        <section
-          aria-labelledby="login-title"
-          className="flex flex-1 items-center justify-center px-5 py-10 sm:px-8"
-        >
+        <section aria-labelledby="login-title" className="flex flex-1 items-center justify-center px-5 py-10 sm:px-8">
           <div className="w-full max-w-sm">
             <Suspense fallback={<SignInCard returnTo={DEFAULT_RETURN_TO} />}>
               <SignInFromParams searchParams={searchParams} />
@@ -63,11 +56,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   )
 }
 
-async function SignInFromParams({
-  searchParams,
-}: {
-  searchParams: PageProps<"/login">["searchParams"]
-}) {
+async function SignInFromParams({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const { returnTo } = await searchParams
   return <SignInCard returnTo={safeReturnTo(returnTo)} />
 }

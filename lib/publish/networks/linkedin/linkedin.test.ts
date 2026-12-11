@@ -65,7 +65,11 @@ describe("posting to LinkedIn", () => {
   it("posts text to the versioned API as the member", async () => {
     const seen = stubFetch([["/rest/posts", created()]])
     const result = await linkedinAdapter.publish(job({ body: "Joy (really) #dharma", account }))
-    expect(result).toEqual({ status: "published", externalPostId: "urn:li:share:7001", externalUrl: "https://www.linkedin.com/feed/update/urn:li:share:7001/" })
+    expect(result).toEqual({
+      status: "published",
+      externalPostId: "urn:li:share:7001",
+      externalUrl: "https://www.linkedin.com/feed/update/urn:li:share:7001/",
+    })
     expect(seen[0].headers.get("linkedin-version")).toBe("202611")
     expect(seen[0].headers.get("x-restli-protocol-version")).toBe("2.0.0")
     expect(seen[0].body).toMatchObject({
@@ -87,7 +91,10 @@ describe("posting to LinkedIn", () => {
   it("uploads one image as media, several as a multi-image post", async () => {
     let n = 0
     const seen = stubFetch([
-      ["images?action=initializeUpload", () => json({ value: { uploadUrl: `https://upload.example/i${++n}`, image: `urn:li:image:${n}` } })],
+      [
+        "images?action=initializeUpload",
+        () => json({ value: { uploadUrl: `https://upload.example/i${++n}`, image: `urn:li:image:${n}` } }),
+      ],
       ["PUT https://upload.example", new Response(null, { status: 201 })],
       ["/rest/posts", created()],
     ])
@@ -98,7 +105,9 @@ describe("posting to LinkedIn", () => {
     expect((seen[2].body as { content: unknown }).content).toEqual({ media: { id: "urn:li:image:1", altText: "A stupa" } })
 
     await linkedinAdapter.publish(job({ media: [image(), image({ id: "m2" })], account }))
-    expect((seen.at(-1)!.body as { content: unknown }).content).toEqual({ multiImage: { images: [{ id: "urn:li:image:2" }, { id: "urn:li:image:3" }] } })
+    expect((seen.at(-1)!.body as { content: unknown }).content).toEqual({
+      multiImage: { images: [{ id: "urn:li:image:2" }, { id: "urn:li:image:3" }] },
+    })
   })
 
   it("sends a video in the parts LinkedIn lays out, hands back the receipts, then posts", async () => {
@@ -114,7 +123,11 @@ describe("posting to LinkedIn", () => {
     }
     stubFetch([["videos?action=initializeUpload", json({ value: plan })]])
     const opened = await linkedinAdapter.publish(job({ media: [video], account }))
-    expect(opened).toEqual({ status: "processing", handle: { video: plan.video, uploadToken: "", parts: plan.uploadInstructions }, checkAfterMs: 0 })
+    expect(opened).toEqual({
+      status: "processing",
+      handle: { video: plan.video, uploadToken: "", parts: plan.uploadInstructions },
+      checkAfterMs: 0,
+    })
 
     vi.unstubAllGlobals()
     const seen = stubFetch([
@@ -132,7 +145,9 @@ describe("posting to LinkedIn", () => {
     expect([...(seen[1].body as Uint8Array)]).toEqual([6, 7, 8, 9])
     // The part addresses are LinkedIn's own; the member's token is not sent to them.
     expect(seen[0].headers.has("authorization")).toBe(false)
-    expect(seen[2].body).toEqual({ finalizeUploadRequest: { video: "urn:li:video:9", uploadToken: "", uploadedPartIds: ["etag-1", "etag-2"] } })
+    expect(seen[2].body).toEqual({
+      finalizeUploadRequest: { video: "urn:li:video:9", uploadToken: "", uploadedPartIds: ["etag-1", "etag-2"] },
+    })
     expect((seen[3].body as { content: unknown }).content).toEqual({ media: { id: "urn:li:video:9", title: "talk" } })
   })
 
@@ -154,7 +169,11 @@ describe("posting to LinkedIn", () => {
     const codes = (over: object) => linkedinRules.validate({ body: "Hi", media: [], options: {}, ...over }).map((issue) => issue.code)
     expect(codes({})).toEqual([])
     expect(codes({ body: "x".repeat(3001) })).toContain("too_long")
-    expect(codes({ media: [{ kind: "video", mime: "video/quicktime", bytes: 10, width: 1, height: 1, durationMs: 5000 }] })).toContain("video_type")
-    expect(codes({ media: [{ kind: "video", mime: "video/mp4", bytes: 10, width: 1, height: 1, durationMs: 1000 }] })).toContain("video_short")
+    expect(codes({ media: [{ kind: "video", mime: "video/quicktime", bytes: 10, width: 1, height: 1, durationMs: 5000 }] })).toContain(
+      "video_type",
+    )
+    expect(codes({ media: [{ kind: "video", mime: "video/mp4", bytes: 10, width: 1, height: 1, durationMs: 1000 }] })).toContain(
+      "video_short",
+    )
   })
 })

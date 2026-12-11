@@ -50,11 +50,15 @@ async function exchange({ code, redirectUri }: { code: string; redirectUri: stri
     if (!answer.access_token) throw new ConnectError("Instagram did not complete the sign-in. Try connecting again.")
     token = answer.access_token
     // "/me" is that system user, not an Instagram account; the accounts are on this edge.
-    const listed = await graph<{ data?: Shared[] }>(NAME, `${API}/me/assigned_instagram_accounts`, { token, params: { fields: "id,username", limit: "100" } })
+    const listed = await graph<{ data?: Shared[] }>(NAME, `${API}/me/assigned_instagram_accounts`, {
+      token,
+      params: { fields: "id,username", limit: "100" },
+    })
     shared = listed.data ?? []
   } catch (error) {
     if (error instanceof ConnectError) throw error
-    if (error instanceof FatalError || error instanceof ReauthError) throw new ConnectError("Instagram did not complete the sign-in. Try connecting again.")
+    if (error instanceof FatalError || error instanceof ReauthError)
+      throw new ConnectError("Instagram did not complete the sign-in. Try connecting again.")
     throw error
   }
   if (shared.length === 0) {
@@ -67,7 +71,10 @@ async function exchange({ code, redirectUri }: { code: string; redirectUri: stri
   const accounts: ConnectedAccount[] = []
   for (const account of shared) {
     // The name and picture are niceties; the account is connected with or without them.
-    const profile = await graph<Profile>(NAME, `${API}/${account.id}`, { token, params: { fields: "username,name,profile_picture_url" } }).catch((): Profile => ({}))
+    const profile = await graph<Profile>(NAME, `${API}/${account.id}`, {
+      token,
+      params: { fields: "username,name,profile_picture_url" },
+    }).catch((): Profile => ({}))
     const username = profile.username ?? account.username ?? null
     accounts.push({
       externalId: account.id,
@@ -88,9 +95,11 @@ function need(token: string | null): string {
 }
 
 const container = (job: PublishJob, params: Record<string, string | undefined>) =>
-  graph<{ id: string }>(NAME, `${API}/${job.account.externalId}/media`, { method: "POST", token: need(job.account.accessToken), params }).then(
-    (made) => made.id,
-  )
+  graph<{ id: string }>(NAME, `${API}/${job.account.externalId}/media`, {
+    method: "POST",
+    token: need(job.account.accessToken),
+    params,
+  }).then((made) => made.id)
 
 async function publish(job: PublishJob): Promise<PublishResult> {
   const video = job.media.find((item) => item.kind === "video")
@@ -105,7 +114,9 @@ async function publish(job: PublishJob): Promise<PublishResult> {
   } else if (images.length > 1) {
     const children: string[] = []
     for (const image of images) {
-      children.push(await container(job, { image_url: await image.pullUrl(), is_carousel_item: "true", alt_text: image.altText ?? undefined }))
+      children.push(
+        await container(job, { image_url: await image.pullUrl(), is_carousel_item: "true", alt_text: image.altText ?? undefined }),
+      )
       await job.heartbeat()
     }
     id = await container(job, { media_type: "CAROUSEL", children: children.join(","), caption })
@@ -121,10 +132,17 @@ async function checkStatus(job: PublishJob, handle: unknown): Promise<PublishRes
   const containerId = (handle as { containerId?: string } | null)?.containerId
   if (!containerId) throw new FatalError("The post Instagram was preparing is no longer there.", { code: "missing" })
 
-  const { status_code: status } = await graph<{ status_code: string }>(NAME, `${API}/${containerId}`, { token, params: { fields: "status_code" } })
+  const { status_code: status } = await graph<{ status_code: string }>(NAME, `${API}/${containerId}`, {
+    token,
+    params: { fields: "status_code" },
+  })
   if (status === "IN_PROGRESS") return { status: "processing", handle, checkAfterMs: 15_000 }
-  if (status === "ERROR") throw new FatalError("Instagram could not process the files in this post. Check their format and size, then try again.", { code: "container_error" })
-  if (status === "EXPIRED") throw new FatalError("Instagram gave up waiting on this post. Try again to start afresh.", { code: "container_expired" })
+  if (status === "ERROR")
+    throw new FatalError("Instagram could not process the files in this post. Check their format and size, then try again.", {
+      code: "container_error",
+    })
+  if (status === "EXPIRED")
+    throw new FatalError("Instagram gave up waiting on this post. Try again to start afresh.", { code: "container_expired" })
   // An earlier try got through after all, though its answer never reached us.
   if (status === "PUBLISHED") return { status: "published", externalPostId: containerId, externalUrl: null }
 
@@ -134,7 +152,9 @@ async function checkStatus(job: PublishJob, handle: unknown): Promise<PublishRes
     params: { creation_id: containerId },
   })
   // The link is a nicety; the post is out whether or not it can be read back.
-  const link = await graph<{ permalink?: string }>(NAME, `${API}/${id}`, { token, params: { fields: "permalink" } }).catch(() => ({ permalink: undefined }))
+  const link = await graph<{ permalink?: string }>(NAME, `${API}/${id}`, { token, params: { fields: "permalink" } }).catch(() => ({
+    permalink: undefined,
+  }))
   return { status: "published", externalPostId: id, externalUrl: link.permalink ?? null }
 }
 

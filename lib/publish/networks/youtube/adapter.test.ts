@@ -26,7 +26,9 @@ describe("connecting a YouTube channel", () => {
   })
 
   it("asks Google for upload access that outlives the visit", () => {
-    const url = new URL(oauth().authorizeUrl({ state: "s", codeChallenge: "c", redirectUri: "https://studio.example/api/connect/youtube/callback" }))
+    const url = new URL(
+      oauth().authorizeUrl({ state: "s", codeChallenge: "c", redirectUri: "https://studio.example/api/connect/youtube/callback" }),
+    )
     expect(url.origin + url.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth")
     expect(url.searchParams.get("scope")).toContain("youtube.upload")
     expect(url.searchParams.get("access_type")).toBe("offline")
@@ -35,7 +37,15 @@ describe("connecting a YouTube channel", () => {
 
   it("returns the account's channel with its tokens", async () => {
     const seen = stubFetch([
-      ["oauth2.googleapis.com/token", json({ access_token: "a", refresh_token: "r", expires_in: 3600, scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly" })],
+      [
+        "oauth2.googleapis.com/token",
+        json({
+          access_token: "a",
+          refresh_token: "r",
+          expires_in: 3600,
+          scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly",
+        }),
+      ],
       ["channels", json({ items: [{ id: "UC123", snippet: { title: "Dharma Talks", customUrl: "@dharmatalks" } }] })],
     ])
     const [channel] = await oauth().exchange({ code: "code", codeVerifier: "verifier", redirectUri: "https://studio.example/cb" })
@@ -66,7 +76,8 @@ describe("connecting a YouTube channel", () => {
 
 describe("uploading to YouTube", () => {
   const video = (bytes: number) => memoryMedia(new Uint8Array(bytes), { kind: "video", mime: "video/mp4", filename: "talk.mp4" })
-  const upload = (bytes: number) => job({ body: "About the talk", options: { title: "A talk", privacy: "unlisted" }, media: [video(bytes)] })
+  const upload = (bytes: number) =>
+    job({ body: "About the talk", options: { title: "A talk", privacy: "unlisted" }, media: [video(bytes)] })
 
   it("first opens a session, saying what is coming, and uploads nothing yet", async () => {
     const seen = stubFetch([["uploadType=resumable", new Response(null, { status: 200, headers: { Location: session } })]])
@@ -87,9 +98,12 @@ describe("uploading to YouTube", () => {
         "PUT " + session,
         (request) => {
           const range = request.headers.get("content-range")!
-          if (range.startsWith("bytes */")) return new Response(null, { status: 308, headers: received ? { Range: `bytes=0-${received - 1}` } : {} })
+          if (range.startsWith("bytes */"))
+            return new Response(null, { status: 308, headers: received ? { Range: `bytes=0-${received - 1}` } : {} })
           received = Number(/-(\d+)\//.exec(range)![1]) + 1
-          return received === total ? json({ id: "vid123" }, { status: 201 }) : new Response(null, { status: 308, headers: { Range: `bytes=0-${received - 1}` } })
+          return received === total
+            ? json({ id: "vid123" }, { status: 201 })
+            : new Response(null, { status: 308, headers: { Range: `bytes=0-${received - 1}` } })
         },
       ],
     ])
@@ -121,7 +135,10 @@ describe("uploading to YouTube", () => {
 
   it("makes no second video when the upload had in fact finished", async () => {
     const seen = stubFetch([["PUT " + session, json({ id: "vid123" })]])
-    expect(await youtubeAdapter.checkStatus(upload(1000), { uploadUrl: session, total: 1000 })).toMatchObject({ status: "published", externalPostId: "vid123" })
+    expect(await youtubeAdapter.checkStatus(upload(1000), { uploadUrl: session, total: 1000 })).toMatchObject({
+      status: "published",
+      externalPostId: "vid123",
+    })
     expect(seen).toHaveLength(1)
   })
 
@@ -135,7 +152,12 @@ describe("uploading to YouTube", () => {
 })
 
 describe("what YouTube accepts", () => {
-  const draft = (over: object) => ({ body: "", media: [{ kind: "video" as const, mime: "video/mp4", bytes: 1000, width: 1, height: 1, durationMs: 1 }], options: { title: "A talk" }, ...over })
+  const draft = (over: object) => ({
+    body: "",
+    media: [{ kind: "video" as const, mime: "video/mp4", bytes: 1000, width: 1, height: 1, durationMs: 1 }],
+    options: { title: "A talk" },
+    ...over,
+  })
   const errors = (over: object) => youtubeRules.validate(draft(over)).map((issue) => issue.code)
 
   it("needs a video and a title, and takes no images or angle brackets", () => {
@@ -144,7 +166,9 @@ describe("what YouTube accepts", () => {
     expect(errors({ options: {} })).toContain("option_title")
     expect(errors({ options: { title: "x".repeat(101) } })).toContain("option_title_long")
     expect(errors({ options: { title: "a <b>" } })).toContain("title_brackets")
-    expect(errors({ media: [{ kind: "image", mime: "image/png", bytes: 1, width: 1, height: 1, durationMs: null }] })).toContain("no_images")
+    expect(errors({ media: [{ kind: "image", mime: "image/png", bytes: 1, width: 1, height: 1, durationMs: null }] })).toContain(
+      "no_images",
+    )
   })
 })
 
@@ -172,17 +196,35 @@ describe("disconnecting a YouTube channel", () => {
 
 describe("asking YouTube again about a channel", () => {
   const channels = (items: object[]) => ["youtube/v3/channels", json({ items })] as [string, Response]
-  const mine = { id: "UC123", snippet: { title: "Dharma Talks", customUrl: "@dharmatalks", thumbnails: { default: { url: "https://yt.example/a.jpg" } } } }
+  const mine = {
+    id: "UC123",
+    snippet: { title: "Dharma Talks", customUrl: "@dharmatalks", thumbnails: { default: { url: "https://yt.example/a.jpg" } } },
+  }
 
   it("reads the channel as it is now, and which of the videos sent there are left", async () => {
     const ids = Array.from({ length: 60 }, (_, index) => `vid${index}`)
     const seen = stubFetch([
       channels([mine]),
       // All but the first of each request are still there.
-      ["youtube/v3/videos", (request) => json({ items: request.url.searchParams.get("id")!.split(",").slice(1).map((id) => ({ id })) })],
+      [
+        "youtube/v3/videos",
+        (request) =>
+          json({
+            items: request.url.searchParams
+              .get("id")!
+              .split(",")
+              .slice(1)
+              .map((id) => ({ id })),
+          }),
+      ],
     ])
     const said = await youtubeAdapter.recheck!({ accessToken: "a", externalId: "UC123", postIds: ids })
-    expect(said.account).toEqual({ handle: "dharmatalks", displayName: "Dharma Talks", avatarUrl: "https://yt.example/a.jpg", profileUrl: "https://www.youtube.com/channel/UC123" })
+    expect(said.account).toEqual({
+      handle: "dharmatalks",
+      displayName: "Dharma Talks",
+      avatarUrl: "https://yt.example/a.jpg",
+      profileUrl: "https://www.youtube.com/channel/UC123",
+    })
     expect(said.postIds).toEqual(ids.filter((id) => id !== "vid0" && id !== "vid50"))
     // Fifty ids to a request, each under the channel's own token.
     expect(seen.map((request) => request.url.searchParams.get("id")?.split(",").length)).toEqual([undefined, 50, 10])
@@ -191,13 +233,18 @@ describe("asking YouTube again about a channel", () => {
 
   it("says so when the channel is no longer there, and asks about no videos", async () => {
     const seen = stubFetch([channels([{ ...mine, id: "UC999" }])])
-    expect(await youtubeAdapter.recheck!({ accessToken: "a", externalId: "UC123", postIds: ["vid1"] })).toEqual({ account: null, postIds: [] })
+    expect(await youtubeAdapter.recheck!({ accessToken: "a", externalId: "UC123", postIds: ["vid1"] })).toEqual({
+      account: null,
+      postIds: [],
+    })
     expect(seen).toHaveLength(1)
   })
 
   it("does not take a failed answer for an empty one", async () => {
     stubFetch([channels([mine]), ["youtube/v3/videos", new Response(null, { status: 503 })]])
-    await expect(youtubeAdapter.recheck!({ accessToken: "a", externalId: "UC123", postIds: ["vid1"] })).rejects.toThrow(/YouTube had an error/)
+    await expect(youtubeAdapter.recheck!({ accessToken: "a", externalId: "UC123", postIds: ["vid1"] })).rejects.toThrow(
+      /YouTube had an error/,
+    )
     await expect(youtubeAdapter.recheck!({ accessToken: null, externalId: "UC123", postIds: [] })).rejects.toThrow(ReauthError)
   })
 })

@@ -52,7 +52,12 @@ function Menu({ nodes, onNavigate, pathname }: Props & { pathname: string | null
         <li key={node.href ?? node.title}>
           {item(node)}
           {/* A folder's own page is the first of its children: it is already the link above. */}
-          {node.children ? list(node.children.filter((child) => child.href !== node.href), true) : null}
+          {node.children
+            ? list(
+                node.children.filter((child) => child.href !== node.href),
+                true,
+              )
+            : null}
         </li>
       ))}
     </ul>

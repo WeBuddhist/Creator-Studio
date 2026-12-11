@@ -27,7 +27,8 @@ const start = { state: "s", codeChallenge: "c", redirectUri: "https://studio.exa
 const finish = { code: "code", codeVerifier: "v", redirectUri: "https://studio.example/cb" }
 /** What a POST was sent, as an object. */
 const sent = (request: { body: unknown }) => Object.fromEntries(request.body as URLSearchParams)
-const image = (over = {}) => memoryMedia(new Uint8Array(3), { mime: "image/jpeg", pullUrl: async () => "https://files.example/a.jpg", ...over })
+const image = (over = {}) =>
+  memoryMedia(new Uint8Array(3), { mime: "image/jpeg", pullUrl: async () => "https://files.example/a.jpg", ...over })
 const video = memoryMedia(new Uint8Array(3), { kind: "video", mime: "video/mp4", pullUrl: async () => "https://files.example/v.mp4" })
 const account = { externalId: "178", accessToken: "token" }
 
@@ -77,7 +78,15 @@ describe("Instagram", () => {
 
     const seen = stubFetch([
       ["oauth/access_token", json({ access_token: "business-token", token_type: "bearer" })],
-      ["me/assigned_instagram_accounts", json({ data: [{ id: "17841400000000000", username: "dharma.daily" }, { id: "17841400000000001", username: "second" }] })],
+      [
+        "me/assigned_instagram_accounts",
+        json({
+          data: [
+            { id: "17841400000000000", username: "dharma.daily" },
+            { id: "17841400000000001", username: "second" },
+          ],
+        }),
+      ],
       ["/17841400000000000", json({ username: "dharma.daily", name: "Dharma Daily", profile_picture_url: "https://cdn.example/p.jpg" })],
       ["/17841400000000001", json({ error: { code: 100, message: "no" } }, { status: 400 })],
     ])
@@ -128,14 +137,22 @@ describe("Instagram", () => {
       handle: { containerId: "c1" },
       checkAfterMs: 3_000,
     })
-    expect(sent(seen[0])).toEqual({ image_url: "https://files.example/a.jpg", caption: "A caption", alt_text: "A lamp", access_token: "token" })
+    expect(sent(seen[0])).toEqual({
+      image_url: "https://files.example/a.jpg",
+      caption: "A caption",
+      alt_text: "A lamp",
+      access_token: "token",
+    })
 
     await instagramAdapter.publish(job({ body: "Two", media: [image(), image({ id: "m2" })], account }))
     expect(sent(seen[1])).toMatchObject({ is_carousel_item: "true" })
     expect(sent(seen[1]).caption).toBeUndefined()
     expect(sent(seen[3])).toMatchObject({ media_type: "CAROUSEL", children: "c2,c3", caption: "Two" })
 
-    expect(await instagramAdapter.publish(job({ media: [video], account }))).toMatchObject({ handle: { containerId: "c5" }, checkAfterMs: 20_000 })
+    expect(await instagramAdapter.publish(job({ media: [video], account }))).toMatchObject({
+      handle: { containerId: "c5" },
+      checkAfterMs: 20_000,
+    })
     expect(sent(seen[4])).toMatchObject({ media_type: "REELS", video_url: "https://files.example/v.mp4" })
     await expect(instagramAdapter.publish(job({ media: [], account }))).rejects.toThrow(/needs an image or a video/)
   })
@@ -194,7 +211,11 @@ describe("Threads", () => {
 
   it("posts text in the same two steps, and files after a wait", async () => {
     const seen = stubFetch([["/178/threads", json({ id: "c1" })]])
-    expect(await threadsAdapter.publish(job({ body: "Just words", account }))).toEqual({ status: "processing", handle: { containerId: "c1" }, checkAfterMs: 1_000 })
+    expect(await threadsAdapter.publish(job({ body: "Just words", account }))).toEqual({
+      status: "processing",
+      handle: { containerId: "c1" },
+      checkAfterMs: 1_000,
+    })
     expect(sent(seen[0])).toMatchObject({ media_type: "TEXT", text: "Just words" })
     expect(await threadsAdapter.publish(job({ media: [video], account }))).toMatchObject({ checkAfterMs: 30_000 })
     expect(sent(seen[1])).toMatchObject({ media_type: "VIDEO", video_url: "https://files.example/v.mp4" })
@@ -205,7 +226,10 @@ describe("Threads", () => {
       ["threads_publish", json({ id: "t9" })],
       ["/t9", json({ permalink: "https://www.threads.com/@x/post/abc" })],
     ])
-    expect(await threadsAdapter.checkStatus(job({ account }), { containerId: "c1" })).toMatchObject({ status: "published", externalUrl: "https://www.threads.com/@x/post/abc" })
+    expect(await threadsAdapter.checkStatus(job({ account }), { containerId: "c1" })).toMatchObject({
+      status: "published",
+      externalUrl: "https://www.threads.com/@x/post/abc",
+    })
     expect(later[1].url.origin).toBe("https://graph.threads.com")
     vi.unstubAllGlobals()
     stubFetch([["/c1", json({ status: "ERROR", error_message: "FAILED_DOWNLOADING_VIDEO" })]])
@@ -247,7 +271,11 @@ describe("Facebook Pages", () => {
     expect(seen[1].url.searchParams.get("fb_exchange_token")).toBe("short")
     expect(seen[2].url.searchParams.get("access_token")).toBe("long")
     expect(pages).toHaveLength(1)
-    expect(pages[0]).toMatchObject({ externalId: "p1", displayName: "Dharma Page", tokens: { accessToken: "page-token-1", refreshToken: null, accessTokenExpiresAt: null } })
+    expect(pages[0]).toMatchObject({
+      externalId: "p1",
+      displayName: "Dharma Page",
+      tokens: { accessToken: "page-token-1", refreshToken: null, accessTokenExpiresAt: null },
+    })
     expect(facebookAdapter.refresh).toBeUndefined()
   })
 
@@ -267,7 +295,11 @@ describe("Facebook Pages", () => {
       ["/p1/feed", json({ id: "p1_100" })],
       ["/p1/photos", () => json({ id: `ph${++photos}`, post_id: "p1_200" })],
     ])
-    expect(await facebookAdapter.publish(job({ body: "Words", account: page }))).toEqual({ status: "published", externalPostId: "p1_100", externalUrl: "https://www.facebook.com/p1_100" })
+    expect(await facebookAdapter.publish(job({ body: "Words", account: page }))).toEqual({
+      status: "published",
+      externalPostId: "p1_100",
+      externalUrl: "https://www.facebook.com/p1_100",
+    })
     expect(sent(seen[0])).toEqual({ message: "Words", access_token: "page-token" })
 
     expect(await facebookAdapter.publish(job({ body: "One", media: [image()], account: page }))).toMatchObject({ externalPostId: "p1_200" })
@@ -275,13 +307,21 @@ describe("Facebook Pages", () => {
 
     await facebookAdapter.publish(job({ body: "Two", media: [image(), image({ id: "m2" })], account: page }))
     expect(sent(seen[2])).toMatchObject({ published: "false" })
-    expect(sent(seen[4])).toMatchObject({ message: "Two", "attached_media[0]": '{"media_fbid":"ph2"}', "attached_media[1]": '{"media_fbid":"ph3"}' })
+    expect(sent(seen[4])).toMatchObject({
+      message: "Two",
+      "attached_media[0]": '{"media_fbid":"ph2"}',
+      "attached_media[1]": '{"media_fbid":"ph3"}',
+    })
   })
 
   it("hands a video over and waits for Facebook to finish with it", async () => {
     const page = { externalId: "p1", accessToken: "page-token" }
     const seen = stubFetch([["/p1/videos", json({ id: "v77" })]])
-    expect(await facebookAdapter.publish(job({ body: "Watch", media: [video], account: page }))).toEqual({ status: "processing", handle: { videoId: "v77" }, checkAfterMs: 20_000 })
+    expect(await facebookAdapter.publish(job({ body: "Watch", media: [video], account: page }))).toEqual({
+      status: "processing",
+      handle: { videoId: "v77" },
+      checkAfterMs: 20_000,
+    })
     expect(sent(seen[0])).toMatchObject({ file_url: "https://files.example/v.mp4", description: "Watch" })
 
     vi.unstubAllGlobals()
@@ -289,7 +329,10 @@ describe("Facebook Pages", () => {
     expect(await facebookAdapter.checkStatus(job({ account: page }), { videoId: "v77" })).toMatchObject({ status: "processing" })
     vi.unstubAllGlobals()
     stubFetch([["/v77", json({ status: { video_status: "ready" }, permalink_url: "/p1/videos/v77/" })]])
-    expect(await facebookAdapter.checkStatus(job({ account: page }), { videoId: "v77" })).toMatchObject({ status: "published", externalUrl: "https://www.facebook.com/p1/videos/v77/" })
+    expect(await facebookAdapter.checkStatus(job({ account: page }), { videoId: "v77" })).toMatchObject({
+      status: "published",
+      externalUrl: "https://www.facebook.com/p1/videos/v77/",
+    })
     vi.unstubAllGlobals()
     stubFetch([["/v77", json({ status: { video_status: "error" } })]])
     await expect(facebookAdapter.checkStatus(job({ account: page }), { videoId: "v77" })).rejects.toThrow(/could not process the video/)
@@ -298,6 +341,8 @@ describe("Facebook Pages", () => {
   it("takes text alone, and no WebP", () => {
     const codes = (over: object) => facebookRules.validate({ body: "Hi", media: [], options: {}, ...over }).map((issue) => issue.code)
     expect(codes({})).toEqual([])
-    expect(codes({ media: [{ kind: "image", mime: "image/webp", bytes: 10, width: 1, height: 1, durationMs: null }] })).toContain("image_type")
+    expect(codes({ media: [{ kind: "image", mime: "image/webp", bytes: 10, width: 1, height: 1, durationMs: null }] })).toContain(
+      "image_type",
+    )
   })
 })

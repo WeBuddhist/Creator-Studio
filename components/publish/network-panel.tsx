@@ -90,11 +90,7 @@ export function NetworkPanel({ rules, accounts, body, override, options, media, 
         )}
 
         <Field orientation="horizontal">
-          <Checkbox
-            id={id("own-text")}
-            checked={override !== null}
-            onCheckedChange={(on) => onOverride(on === true ? body : null)}
-          />
+          <Checkbox id={id("own-text")} checked={override !== null} onCheckedChange={(on) => onOverride(on === true ? body : null)} />
           <FieldLabel htmlFor={id("own-text")} className="font-normal">
             Use different text on {rules.name}
           </FieldLabel>

@@ -19,7 +19,13 @@ function sources(path: string): string[] {
 }
 
 it(".env.example lists exactly the settings the code reads", () => {
-  const files = [...["app", "lib", "components", "scripts"].flatMap(sources), "proxy.ts", "instrumentation.ts", "drizzle.config.ts", "next.config.ts"]
+  const files = [
+    ...["app", "lib", "components", "scripts"].flatMap(sources),
+    "proxy.ts",
+    "instrumentation.ts",
+    "drizzle.config.ts",
+    "next.config.ts",
+  ]
   const read = new Set<string>()
   for (const file of files) {
     for (const [, name] of readFileSync(`${ROOT}/${file}`, "utf8").matchAll(/process\.env\.([A-Z][A-Z0-9_]*)/g)) read.add(name)

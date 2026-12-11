@@ -17,7 +17,11 @@ export default function NotFound() {
           <Logo />
         </Link>
       </header>
-      <main id="content" tabIndex={-1} className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-5 py-10 outline-none sm:px-8">
+      <main
+        id="content"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-5 py-10 outline-none sm:px-8"
+      >
         <div className="flex flex-col gap-2">
           <h1 className="text-3xl font-heading font-semibold tracking-tight text-balance">This page does not exist</h1>
           <p className="text-base leading-relaxed text-pretty text-muted-foreground">

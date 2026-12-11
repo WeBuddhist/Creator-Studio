@@ -1,8 +1,5 @@
 import Link from "next/link"
-import {
-  ArrowDownIcon,
-  ArrowRightIcon,
-} from "@phosphor-icons/react/dist/ssr"
+import { ArrowDownIcon, ArrowRightIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { Button } from "@/components/ui/button"
 import { HeroStage } from "@/components/home/hero-stage"
@@ -32,11 +29,7 @@ function HeroCard() {
           the logo and the controls do not jump on the way between them.
           The gap is the docs' too; the links keep their own wider margin. */}
       <header className="mx-auto flex h-16 w-full max-w-6xl shrink-0 items-center gap-3 px-5 sm:px-8">
-        <Link
-          href="/"
-          aria-label={`${site.name} home`}
-          className="outline-offset-4 outline-primary focus-visible:outline-2"
-        >
+        <Link href="/" aria-label={`${site.name} home`} className="outline-offset-4 outline-primary focus-visible:outline-2">
           <Logo />
         </Link>
         <nav aria-label="Main" className="mr-3 ml-auto hidden sm:block">
@@ -74,23 +67,12 @@ function HeroCard() {
         <h1 className="max-w-4xl text-[clamp(2.25rem,7vw,4.5rem)] leading-[1.05] font-heading font-semibold tracking-tight text-balance">
           {site.tagline}
         </h1>
-        <p className="mt-5 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
-          {site.description}
-        </p>
+        <p className="mt-5 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">{site.description}</p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Button
-            render={<a href={site.studioHref} />}
-            nativeButton={false}
-            className="h-11 px-5 text-sm"
-          >
+          <Button render={<a href={site.studioHref} />} nativeButton={false} className="h-11 px-5 text-sm">
             Start creating
           </Button>
-          <Button
-            variant="outline"
-            render={<a href="#features" />}
-            nativeButton={false}
-            className="h-11 px-5 text-sm"
-          >
+          <Button variant="outline" render={<a href="#features" />} nativeButton={false} className="h-11 px-5 text-sm">
             See the features
             <ArrowDownIcon data-icon="inline-end" />
           </Button>
@@ -164,10 +146,7 @@ function Canvas() {
 
 export function Hero() {
   return (
-    <HeroStage
-      canvas={<Canvas />}
-      label="Home"
-    >
+    <HeroStage canvas={<Canvas />} label="Home">
       <HeroCard />
     </HeroStage>
   )

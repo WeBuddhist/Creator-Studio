@@ -30,14 +30,22 @@ const channel = (over: Partial<ConnectedAccount> = {}): ConnectedAccount => ({
   avatarUrl: "https://yt.example/old.jpg",
   profileUrl: "https://www.youtube.com/channel/UC123",
   meta: {},
-  tokens: { accessToken: "access-1", refreshToken: "refresh-1", accessTokenExpiresAt: new Date(now.getTime() + hour), refreshTokenExpiresAt: null },
+  tokens: {
+    accessToken: "access-1",
+    refreshToken: "refresh-1",
+    accessTokenExpiresAt: new Date(now.getTime() + hour),
+    refreshTokenExpiresAt: null,
+  },
   ...over,
 })
 
 /** A channel connected some time ago and last checked `checkedAgo` before now. */
 async function connect(checkedAgo: number, network = "youtube") {
   const id = await saveConnectedAccount(db(), userId, network, channel())
-  await db().update(socialAccounts).set({ checkedAt: ago(checkedAgo) }).where(eq(socialAccounts.id, id))
+  await db()
+    .update(socialAccounts)
+    .set({ checkedAt: ago(checkedAgo) })
+    .where(eq(socialAccounts.id, id))
   return id
 }
 
@@ -57,7 +65,9 @@ async function sent(accountId: string, videoId: string) {
       remoteHandle: { uploadUrl: "https://upload.example/session", total: 10 },
     })
     .returning({ id: postTargets.id })
-  await db().insert(postTargetEvents).values({ postTargetId: target.id, fromStatus: "publishing", toStatus: "published", detail: { externalPostId: videoId } })
+  await db()
+    .insert(postTargetEvents)
+    .values({ postTargetId: target.id, fromStatus: "publishing", toStatus: "published", detail: { externalPostId: videoId } })
   return postId
 }
 
@@ -86,7 +96,17 @@ describe("asking YouTube again about a connected channel", () => {
     const deleted = await sent(id, "vidB")
     const seen = stubFetch([
       [...renewed],
-      ["youtube/v3/channels", json({ items: [{ id: "UC123", snippet: { title: "Dharma Talks", customUrl: "@dharmatalks", thumbnails: { default: { url: "https://yt.example/new.jpg" } } } }] })],
+      [
+        "youtube/v3/channels",
+        json({
+          items: [
+            {
+              id: "UC123",
+              snippet: { title: "Dharma Talks", customUrl: "@dharmatalks", thumbnails: { default: { url: "https://yt.example/new.jpg" } } },
+            },
+          ],
+        }),
+      ],
       ["youtube/v3/videos", json({ items: [{ id: "vidA" }] })],
     ])
 
@@ -106,8 +126,14 @@ describe("asking YouTube again about a connected channel", () => {
       checkedAt: now,
     })
     // The video still on YouTube keeps its link; the one deleted there loses it, and the post stays.
-    expect((await getPost(db(), userId, kept))?.targets).toMatchObject([{ status: "published", externalUrl: "https://www.youtube.com/watch?v=vidA" }])
-    expect(await getPost(db(), userId, deleted)).toMatchObject({ status: "published", body: "A talk", targets: [{ status: "published", externalUrl: null, accountConnected: true }] })
+    expect((await getPost(db(), userId, kept))?.targets).toMatchObject([
+      { status: "published", externalUrl: "https://www.youtube.com/watch?v=vidA" },
+    ])
+    expect(await getPost(db(), userId, deleted)).toMatchObject({
+      status: "published",
+      body: "A talk",
+      targets: [{ status: "published", externalUrl: null, accountConnected: true }],
+    })
     const targets = await db().select().from(postTargets).where(eq(postTargets.socialAccountId, id))
     expect(targets.map((target) => target.externalPostId).filter(Boolean)).toEqual(["vidA"])
     // Nothing is left of an upload's address once the upload is over.
@@ -137,14 +163,33 @@ describe("a channel the studio has lost its access to", () => {
     const published = await sent(id, "vidA")
     const draft = await createDraft(db(), userId)
     await saveDraft(db(), userId, draft, { body: "Next week", accountIds: [id], media: [], overrides: {}, options: {} })
-    const seen = stubFetch([["oauth2.googleapis.com/token", json({ error: "invalid_grant", error_description: "Token has been expired or revoked." }, { status: 400 })], [...revoked]])
+    const seen = stubFetch([
+      [
+        "oauth2.googleapis.com/token",
+        json({ error: "invalid_grant", error_description: "Token has been expired or revoked." }, { status: 400 }),
+      ],
+      [...revoked],
+    ])
 
     expect(await recheckAccounts(db(), now)).toEqual({ checked: 0, forgotten: 1 })
     const left = await row(id)
-    expect(left).toMatchObject({ status: "disconnected", displayName: "Disconnected YouTube account", accessTokenEnc: null, refreshTokenEnc: null, handle: null, avatarUrl: null, profileUrl: null, scopes: null })
+    expect(left).toMatchObject({
+      status: "disconnected",
+      displayName: "Disconnected YouTube account",
+      accessTokenEnc: null,
+      refreshTokenEnc: null,
+      handle: null,
+      avatarUrl: null,
+      profileUrl: null,
+      scopes: null,
+    })
     // Nothing YouTube said about the channel or its videos is left.
     expect(JSON.stringify(left)).not.toMatch(/tenzin|UC123/i)
-    expect(await getPost(db(), userId, published)).toMatchObject({ status: "published", body: "A talk", targets: [{ accountConnected: false, externalUrl: null }] })
+    expect(await getPost(db(), userId, published)).toMatchObject({
+      status: "published",
+      body: "A talk",
+      targets: [{ accountConnected: false, externalUrl: null }],
+    })
     expect(JSON.stringify([await db().select().from(postTargets), await db().select().from(postTargetEvents)])).not.toContain("vidA")
     // As with Disconnect: a draft that was going only there goes too.
     expect(await getPost(db(), userId, draft)).toBeNull()
@@ -158,7 +203,10 @@ describe("a channel the studio has lost its access to", () => {
 
   it("is forgotten within the hour when a post had already found its sign-in refused", async () => {
     const id = await connect(hour)
-    await db().update(socialAccounts).set({ status: "needs_reauth", statusReason: "Google no longer accepts this account's sign-in." }).where(eq(socialAccounts.id, id))
+    await db()
+      .update(socialAccounts)
+      .set({ status: "needs_reauth", statusReason: "Google no longer accepts this account's sign-in." })
+      .where(eq(socialAccounts.id, id))
     const seen = stubFetch([[...revoked]])
     expect(await recheckAccounts(db(), now)).toEqual({ checked: 0, forgotten: 1 })
     expect((await row(id)).status).toBe("disconnected")

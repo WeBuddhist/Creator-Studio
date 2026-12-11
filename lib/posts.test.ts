@@ -27,7 +27,14 @@ let userId: string
 let accountIds: string[]
 const now = new Date("2026-12-07T10:00:00Z")
 const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000)
-const draft = (over: Partial<DraftInput> = {}): DraftInput => ({ body: "Hello", accountIds, media: [], overrides: {}, options: {}, ...over })
+const draft = (over: Partial<DraftInput> = {}): DraftInput => ({
+  body: "Hello",
+  accountIds,
+  media: [],
+  overrides: {},
+  options: {},
+  ...over,
+})
 const when = (minutes: number) => ({ at: later(minutes), timezone: "Asia/Kolkata" })
 
 beforeEach(async () => {
@@ -136,7 +143,9 @@ describe("a caption for one network", () => {
     expect((await getPost(db(), userId, postId))?.status).toBe("failed")
 
     const tooLong = await createDraft(db(), userId)
-    await expect(publishNow(db(), userId, tooLong, draft({ overrides: { sandbox: "x".repeat(281) } }), now)).rejects.toThrow(/280 characters/)
+    await expect(publishNow(db(), userId, tooLong, draft({ overrides: { sandbox: "x".repeat(281) } }), now)).rejects.toThrow(
+      /280 characters/,
+    )
     // An empty caption is no caption: the post's own text is used.
     await publishNow(db(), userId, tooLong, draft({ overrides: { sandbox: "   " } }), now)
     expect((await getPost(db(), userId, tooLong))?.targets[0].bodyOverride).toBeNull()
@@ -147,7 +156,17 @@ describe("media and settings on a post", () => {
   async function asset(kind: "image" | "video", mime: string, owner = userId) {
     const [row] = await db()
       .insert(mediaAssets)
-      .values({ userId: owner, kind, status: "ready", storageKey: `test/${crypto.randomUUID()}`, mime, bytes: 1000, originalFilename: "f", width: 100, height: 100 })
+      .values({
+        userId: owner,
+        kind,
+        status: "ready",
+        storageKey: `test/${crypto.randomUUID()}`,
+        mime,
+        bytes: 1000,
+        originalFilename: "f",
+        width: 100,
+        height: 100,
+      })
       .returning({ id: mediaAssets.id })
     return row.id
   }
@@ -162,8 +181,21 @@ describe("media and settings on a post", () => {
   it("keeps files in the creator's order, with their descriptions", async () => {
     const [a, b] = [await asset("image", "image/png"), await asset("image", "image/jpeg")]
     const postId = await createDraft(db(), userId)
-    await saveDraft(db(), userId, postId, draft({ media: [{ id: b, altText: "Second first" }, { id: a, altText: null }] }))
-    expect((await getPost(db(), userId, postId))?.media).toMatchObject([{ id: b, altText: "Second first", url: null }, { id: a, altText: null }])
+    await saveDraft(
+      db(),
+      userId,
+      postId,
+      draft({
+        media: [
+          { id: b, altText: "Second first" },
+          { id: a, altText: null },
+        ],
+      }),
+    )
+    expect((await getPost(db(), userId, postId))?.media).toMatchObject([
+      { id: b, altText: "Second first", url: null },
+      { id: a, altText: null },
+    ])
   })
 
   it("refuses a file that is someone else's or not finished uploading", async () => {
@@ -179,11 +211,22 @@ describe("media and settings on a post", () => {
     const to = (over: Partial<DraftInput>) => draft({ accountIds: [channel], ...over })
     const postId = await createDraft(db(), userId)
     await expect(publishNow(db(), userId, postId, to({}), now)).rejects.toThrow(/only takes posts with a video/)
-    await expect(publishNow(db(), userId, postId, to({ media: [{ id: image, altText: null }] }), now)).rejects.toThrow(/does not take images/)
+    await expect(publishNow(db(), userId, postId, to({ media: [{ id: image, altText: null }] }), now)).rejects.toThrow(
+      /does not take images/,
+    )
     await expect(publishNow(db(), userId, postId, to({ media: [{ id: video, altText: null }] }), now)).rejects.toThrow(/needs a title/)
 
-    await publishNow(db(), userId, postId, to({ media: [{ id: video, altText: null }], options: { youtube: { title: "A talk", privacy: "unlisted" } } }), now)
-    expect((await getPost(db(), userId, postId))?.targets[0]).toMatchObject({ network: "youtube", options: { title: "A talk", privacy: "unlisted" } })
+    await publishNow(
+      db(),
+      userId,
+      postId,
+      to({ media: [{ id: video, altText: null }], options: { youtube: { title: "A talk", privacy: "unlisted" } } }),
+      now,
+    )
+    expect((await getPost(db(), userId, postId))?.targets[0]).toMatchObject({
+      network: "youtube",
+      options: { title: "A talk", privacy: "unlisted" },
+    })
   })
 })
 
@@ -198,7 +241,10 @@ describe("settling a post whose outcome nobody knows", () => {
     const other = await findOrCreateUser(db(), { uid: "google-oauth2|2", email: "pema@example.com", name: null, picture: null })
     await expect(markTargetPublished(db(), other.id, target.id, now)).rejects.toThrow(/not waiting/)
     await markTargetPublished(db(), userId, target.id, now)
-    expect(await getPost(db(), userId, postId)).toMatchObject({ status: "published", targets: [{ status: "published", errorMessage: null }] })
+    expect(await getPost(db(), userId, postId)).toMatchObject({
+      status: "published",
+      targets: [{ status: "published", errorMessage: null }],
+    })
     await expect(markTargetPublished(db(), userId, target.id, now)).rejects.toThrow(/not waiting/)
   })
 })
@@ -235,10 +281,17 @@ describe("disconnecting an account on a network that has the studio forget what 
     // Sent: kept, and the account shows as disconnected.
     const there = { accountName: "Disconnected Sandbox account", accountHandle: null, accountConnected: false, externalUrl: null }
     const stays = { accountName: "Sandbox Two", accountConnected: true }
-    expect(await getPost(db(), userId, published)).toMatchObject({ status: "published", body: "Hello", targets: [{ ...there, status: "published" }] })
+    expect(await getPost(db(), userId, published)).toMatchObject({
+      status: "published",
+      body: "Hello",
+      targets: [{ ...there, status: "published" }],
+    })
     expect(await getPost(db(), userId, publishedToBoth)).toMatchObject({
       status: "published",
-      targets: [{ ...there, status: "published" }, { ...stays, status: "published" }],
+      targets: [
+        { ...there, status: "published" },
+        { ...stays, status: "published" },
+      ],
     })
     // Not sent, and going only there: deleted.
     expect(await getPost(db(), userId, scheduled)).toBeNull()
@@ -257,11 +310,22 @@ describe("disconnecting an account on a network that has the studio forget what 
     const sent = await db().select().from(postTargets).where(eq(postTargets.socialAccountId, gone))
     expect(sent.map((target) => target.postId).sort()).toEqual([published, publishedToBoth].sort())
     for (const target of sent) expect(target).toMatchObject({ externalPostId: null, externalUrl: null, remoteHandle: null })
-    const history = await db().select().from(postTargetEvents).where(inArray(postTargetEvents.postTargetId, sent.map((target) => target.id)))
+    const history = await db()
+      .select()
+      .from(postTargetEvents)
+      .where(
+        inArray(
+          postTargetEvents.postTargetId,
+          sent.map((target) => target.id),
+        ),
+      )
     expect(history.length).toBeGreaterThan(0)
     expect(JSON.stringify(history)).not.toMatch(/externalPostId/)
     // The other account's link to the same post is untouched.
-    const [other] = await db().select().from(postTargets).where(and(eq(postTargets.postId, publishedToBoth), eq(postTargets.socialAccountId, kept)))
+    const [other] = await db()
+      .select()
+      .from(postTargets)
+      .where(and(eq(postTargets.postId, publishedToBoth), eq(postTargets.socialAccountId, kept)))
     expect(other.externalPostId).toMatch(/^sandbox-/)
 
     expect((await listAccounts(db(), userId)).map((account) => account.id)).toEqual([kept])
@@ -292,10 +356,15 @@ describe("disconnecting an account on any other network", () => {
     const before = [await getPost(db(), userId, published), await getPost(db(), userId, scheduled)]
 
     await disconnectAccount(db(), userId, gone)
-    const gray = (post: Awaited<ReturnType<typeof getPost>>) => ({ ...post, targets: post?.targets.map((target) => ({ ...target, accountConnected: false })) })
+    const gray = (post: Awaited<ReturnType<typeof getPost>>) => ({
+      ...post,
+      targets: post?.targets.map((target) => ({ ...target, accountConnected: false })),
+    })
     expect([await getPost(db(), userId, published), await getPost(db(), userId, scheduled)]).toEqual(before.map(gray))
     expect(before[0]).toMatchObject({ status: "published", targets: [{ accountName: "Sandbox One" }] })
     expect((await listAccounts(db(), userId)).map((account) => account.id)).toEqual([accountIds[1]])
-    expect(await db().select({ status: socialAccounts.status }).from(socialAccounts).where(eq(socialAccounts.id, gone))).toEqual([{ status: "disconnected" }])
+    expect(await db().select({ status: socialAccounts.status }).from(socialAccounts).where(eq(socialAccounts.id, gone))).toEqual([
+      { status: "disconnected" },
+    ])
   })
 })

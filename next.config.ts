@@ -1,5 +1,5 @@
-import type { NextConfig } from "next";
-import { createMDX } from "fumadocs-mdx/next";
+import type { NextConfig } from "next"
+import { createMDX } from "fumadocs-mdx/next"
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -24,10 +24,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
-};
+}
 
 /* The docs (content/docs, shown under /docs) are MDX files that Fumadocs
    compiles. lib/docs.ts is the one module that declares them. */
-const withDocs = createMDX();
+const withDocs = createMDX()
 
-export default withDocs(nextConfig);
+export default withDocs(nextConfig)

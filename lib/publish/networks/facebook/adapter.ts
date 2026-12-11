@@ -27,7 +27,13 @@ const SCOPES = ["pages_show_list", "pages_read_engagement", "pages_manage_posts"
 const appId = () => process.env.FACEBOOK_APP_ID ?? ""
 const appSecret = () => process.env.FACEBOOK_APP_SECRET ?? ""
 /** Extra permissions to ask for (comma-separated), for when Meta's requirements change. */
-const scopes = () => [...SCOPES, ...(process.env.FACEBOOK_EXTRA_SCOPES ?? "").split(",").map((scope) => scope.trim()).filter(Boolean)]
+const scopes = () => [
+  ...SCOPES,
+  ...(process.env.FACEBOOK_EXTRA_SCOPES ?? "")
+    .split(",")
+    .map((scope) => scope.trim())
+    .filter(Boolean),
+]
 
 type Page = { id: string; name: string; access_token?: string; link?: string; tasks?: string[]; picture?: { data?: { url?: string } } }
 
@@ -47,14 +53,18 @@ async function exchange({ code, redirectUri }: { code: string; redirectUri: stri
     })
     pages = listed.data ?? []
   } catch (error) {
-    if (error instanceof FatalError || error instanceof ReauthError) throw new ConnectError("Facebook did not complete the sign-in. Try connecting again.")
+    if (error instanceof FatalError || error instanceof ReauthError)
+      throw new ConnectError("Facebook did not complete the sign-in. Try connecting again.")
     throw error
   }
 
   // Only Pages the person may post to; where Facebook does not say, assume they may.
   const usable = pages.filter((page) => page.access_token && (!page.tasks || page.tasks.includes("CREATE_CONTENT")))
   if (usable.length === 0) {
-    throw new ConnectError("No Facebook Page was shared with the studio. Connect again and choose at least one Page you can post to.", "no_pages")
+    throw new ConnectError(
+      "No Facebook Page was shared with the studio. Connect again and choose at least one Page you can post to.",
+      "no_pages",
+    )
   }
   return usable.map((page) => ({
     externalId: page.id,
@@ -63,7 +73,13 @@ async function exchange({ code, redirectUri }: { code: string; redirectUri: stri
     avatarUrl: page.picture?.data?.url ?? null,
     profileUrl: page.link ?? `https://www.facebook.com/${page.id}`,
     meta: {},
-    tokens: { accessToken: page.access_token!, refreshToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null, scopes: scopes() },
+    tokens: {
+      accessToken: page.access_token!,
+      refreshToken: null,
+      accessTokenExpiresAt: null,
+      refreshTokenExpiresAt: null,
+      scopes: scopes(),
+    },
   }))
 }
 
@@ -114,7 +130,12 @@ async function publish(job: PublishJob): Promise<PublishResult> {
     attached[`attached_media[${index}]`] = JSON.stringify({ media_fbid: id })
     await job.heartbeat()
   }
-  const { id } = await graph<{ id: string }>(NAME, `${page}/feed`, { method: "POST", token, createsPost: true, params: { message, ...attached } })
+  const { id } = await graph<{ id: string }>(NAME, `${page}/feed`, {
+    method: "POST",
+    token,
+    createsPost: true,
+    params: { message, ...attached },
+  })
   return { status: "published", externalPostId: id, externalUrl: postUrl(id) }
 }
 
@@ -129,7 +150,8 @@ async function checkStatus(job: PublishJob, handle: unknown): Promise<PublishRes
     params: { fields: "status,permalink_url" },
   })
   const state = video.status?.video_status
-  if (state === "error") throw new FatalError("Facebook could not process the video. Check its format and size, then try again.", { code: "video_failed" })
+  if (state === "error")
+    throw new FatalError("Facebook could not process the video. Check its format and size, then try again.", { code: "video_failed" })
   if (state === "processing" || state === "upload_complete") return { status: "processing", handle, checkAfterMs: 20_000 }
   // "ready", or a status Facebook did not spell out: the video was accepted, so the post exists.
   const link = video.permalink_url ? new URL(video.permalink_url, "https://www.facebook.com").toString() : postUrl(videoId)
@@ -143,7 +165,13 @@ export const facebookAdapter: NetworkAdapter = {
     kind: "oauth",
     authorizeUrl({ state, redirectUri }) {
       const url = new URL(`https://www.facebook.com/${GRAPH_VERSION}/dialog/oauth`)
-      url.search = new URLSearchParams({ client_id: appId(), redirect_uri: redirectUri, response_type: "code", scope: scopes().join(","), state }).toString()
+      url.search = new URLSearchParams({
+        client_id: appId(),
+        redirect_uri: redirectUri,
+        response_type: "code",
+        scope: scopes().join(","),
+        state,
+      }).toString()
       return url.toString()
     },
     exchange,

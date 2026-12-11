@@ -3,12 +3,7 @@
 import { useRef, type ReactNode } from "react"
 import { CaretDownIcon, SignOutIcon } from "@phosphor-icons/react"
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { LOGOUT_PATH } from "@/lib/sign-in"
 
 /* The account in the studio's header is a button: it opens a menu, and the

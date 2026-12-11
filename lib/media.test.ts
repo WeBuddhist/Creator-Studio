@@ -60,7 +60,14 @@ describe("uploading a file", () => {
   it("takes a large video in parts", async () => {
     const file = Buffer.alloc(33_000_000)
     file.write("\0\0\0\x18ftypmp42", "latin1")
-    const plan = await createUpload(db(), userId, { filename: "talk.mp4", mime: "video/mp4", bytes: file.length, width: 1080, height: 1920, durationMs: 60_000 })
+    const plan = await createUpload(db(), userId, {
+      filename: "talk.mp4",
+      mime: "video/mp4",
+      bytes: file.length,
+      width: 1080,
+      height: 1920,
+      durationMs: 60_000,
+    })
     expect(plan.upload).toEqual({ type: "multipart", partBytes: 8_000_000, partCount: 5 })
 
     const urls = await partUrls(db(), userId, plan.assetId, [1, 2, 3, 4, 5, 6, 0])
@@ -115,7 +122,13 @@ describe("keeping the bucket tidy", () => {
     const free = await ready()
     const used = await ready("b.png")
     const postId = await createDraft(db(), userId)
-    await saveDraft(db(), userId, postId, { body: "", accountIds: [], media: [{ id: used, altText: "A lamp" }], overrides: {}, options: {} })
+    await saveDraft(db(), userId, postId, {
+      body: "",
+      accountIds: [],
+      media: [{ id: used, altText: "A lamp" }],
+      overrides: {},
+      options: {},
+    })
     expect(await db().select().from(postMedia)).toMatchObject([{ mediaAssetId: used, position: 0, altText: "A lamp" }])
 
     await deleteAsset(db(), userId, free)
@@ -126,7 +139,13 @@ describe("keeping the bucket tidy", () => {
   it("takes a deleted post's files out of the bucket at once, except one another post still uses", async () => {
     const own = await ready()
     const shared = await ready("shared.png")
-    const media = (ids: string[]) => ({ body: "", accountIds: [], media: ids.map((id) => ({ id, altText: null })), overrides: {}, options: {} })
+    const media = (ids: string[]) => ({
+      body: "",
+      accountIds: [],
+      media: ids.map((id) => ({ id, altText: null })),
+      overrides: {},
+      options: {},
+    })
     const doomed = await createDraft(db(), userId)
     await saveDraft(db(), userId, doomed, media([own, shared]))
     const other = await createDraft(db(), userId)
@@ -147,7 +166,13 @@ describe("keeping the bucket tidy", () => {
     const [account] = await listAccounts(db(), userId)
     const own = await ready()
     const shared = await ready("shared.png")
-    const media = (ids: string[], accountIds: string[]) => ({ body: "Hello", accountIds, media: ids.map((id) => ({ id, altText: null })), overrides: {}, options: {} })
+    const media = (ids: string[], accountIds: string[]) => ({
+      body: "Hello",
+      accountIds,
+      media: ids.map((id) => ({ id, altText: null })),
+      overrides: {},
+      options: {},
+    })
     const onlyThere = await createDraft(db(), userId)
     await saveDraft(db(), userId, onlyThere, media([own, shared], [account.id]))
     const nowhere = await createDraft(db(), userId)

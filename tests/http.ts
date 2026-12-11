@@ -67,7 +67,14 @@ export function job(over: Omit<Partial<PublishJob>, "account"> & { account?: Par
     attempt: 1,
     heartbeat: async () => {},
     ...over,
-    account: { id: "account-1", externalId: "did:plc:tenzin", handle: "tenzin.bsky.social", meta: {}, accessToken: "access", ...over.account },
+    account: {
+      id: "account-1",
+      externalId: "did:plc:tenzin",
+      handle: "tenzin.bsky.social",
+      meta: {},
+      accessToken: "access",
+      ...over.account,
+    },
   }
 }
 

@@ -47,8 +47,8 @@ export function NetworkTabs({ networks, chosen, body, media, hasAccounts, onOver
     <aside aria-label="How it will look on each network" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-6">
       {networks.length === 0 ? (
         <p className="border border-dashed p-4 text-sm text-muted-foreground">
-          {hasAccounts ? "Choose an account and" : "Once an account is connected and chosen"} its network appears here: a preview, its own wording
-          if it needs one, and anything it will not accept.
+          {hasAccounts ? "Choose an account and" : "Once an account is connected and chosen"} its network appears here: a preview, its own
+          wording if it needs one, and anything it will not accept.
         </p>
       ) : (
         <Tabs value={active} onValueChange={(value) => setTab(String(value))}>

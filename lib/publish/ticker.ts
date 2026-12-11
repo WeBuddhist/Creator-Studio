@@ -32,9 +32,7 @@ export async function tick() {
     for (let pass = 0; pass < 5; pass++) {
       const summary = await runDueWork(db())
       if (summary.released || summary.recovered || summary.ran) {
-        console.log(
-          `[publish] released ${summary.released} scheduled, recovered ${summary.recovered}, ran ${summary.ran}`,
-        )
+        console.log(`[publish] released ${summary.released} scheduled, recovered ${summary.recovered}, ran ${summary.ran}`)
       }
       if (summary.ran === 0) break
     }

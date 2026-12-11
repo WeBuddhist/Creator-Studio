@@ -46,7 +46,11 @@ export const instagramRules: NetworkRules = {
         const ratio = item.width / item.height
         // Between 4:5 (portrait) and 1.91:1 (landscape); outside it Instagram refuses or crops.
         if (ratio < 0.79 || ratio > 1.92) {
-          issues.push({ level: "warning", code: "aspect", message: "Instagram takes images between 4:5 and 1.91:1. One here is outside that and may be refused." })
+          issues.push({
+            level: "warning",
+            code: "aspect",
+            message: "Instagram takes images between 4:5 and 1.91:1. One here is outside that and may be refused.",
+          })
           break
         }
       }

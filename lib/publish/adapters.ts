@@ -9,14 +9,7 @@ import { youtubeAdapter } from "@/lib/publish/networks/youtube/adapter"
 import type { NetworkAdapter } from "@/lib/publish/types"
 
 /* The server half of the registry: how to sign in and post to each network. */
-const all: NetworkAdapter[] = [
-  instagramAdapter,
-  facebookAdapter,
-  threadsAdapter,
-  youtubeAdapter,
-  linkedinAdapter,
-  blueskyAdapter,
-]
+const all: NetworkAdapter[] = [instagramAdapter, facebookAdapter, threadsAdapter, youtubeAdapter, linkedinAdapter, blueskyAdapter]
 
 const byId = new Map(all.map((adapter) => [adapter.id, adapter]))
 

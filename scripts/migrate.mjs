@@ -13,16 +13,12 @@ if (!connectionString) {
   process.exit(1)
 }
 const ssl =
-  process.env.DATABASE_SSL === "false" || /localhost|127\.0\.0\.1/.test(connectionString)
-    ? undefined
-    : { rejectUnauthorized: false }
+  process.env.DATABASE_SSL === "false" || /localhost|127\.0\.0\.1/.test(connectionString) ? undefined : { rejectUnauthorized: false }
 
 const pool = new Pool({ connectionString, ssl, max: 1 })
 try {
   await migrate(drizzle({ client: pool }), { migrationsFolder: "./drizzle" })
-  const { rows } = await pool.query(
-    "select table_name from information_schema.tables where table_schema = 'public' order by 1",
-  )
+  const { rows } = await pool.query("select table_name from information_schema.tables where table_schema = 'public' order by 1")
   console.log("Migrations applied. Tables:", rows.map((r) => r.table_name).join(", "))
 } catch (error) {
   console.error("Migration failed:", error.message)

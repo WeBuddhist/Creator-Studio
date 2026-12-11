@@ -48,10 +48,28 @@ const account = (over: Partial<AccountView>): AccountView => ({
 const accounts = [
   account({}),
   account({ id: "y", network: "youtube", displayName: "Dharma Talks", handle: "dharmatalks" }),
-  account({ id: "b", network: "linkedin", displayName: "Dharma Notes", handle: null, status: "needs_reauth", statusReason: "The sign-in ran out." }),
+  account({
+    id: "b",
+    network: "linkedin",
+    displayName: "Dharma Notes",
+    handle: null,
+    status: "needs_reauth",
+    statusReason: "The sign-in ran out.",
+  }),
 ]
 
-const video: MediaView = { id: "m1", kind: "video", mime: "video/mp4", bytes: 5_000_000, width: 1080, height: 1920, durationMs: 30_000, filename: "talk.mp4", url: null, altText: null }
+const video: MediaView = {
+  id: "m1",
+  kind: "video",
+  mime: "video/mp4",
+  bytes: 5_000_000,
+  width: 1080,
+  height: 1920,
+  durationMs: 30_000,
+  filename: "talk.mp4",
+  url: null,
+  altText: null,
+}
 
 const target = (over: Partial<PostView["targets"][number]>): PostView["targets"][number] => ({
   id: "t1",
@@ -90,9 +108,7 @@ function render(node: ReactNode, client = new QueryClient()) {
 
 describe("the publisher's screens render", () => {
   it("composer: text, each chosen network's count, its preview, and the accounts", () => {
-    const html = render(
-      <Composer storageReady post={post({ targets: [target({ status: "pending" })] })} accounts={accounts} />,
-    )
+    const html = render(<Composer storageReady post={post({ targets: [target({ status: "pending" })] })} accounts={accounts} />)
     expect(html).toContain("A verse for today")
     expect(html).toContain("Bluesky 17 / 300")
     expect(html).toContain("needs reconnecting")
@@ -126,7 +142,14 @@ describe("the publisher's screens render", () => {
           media: [video],
           targets: [
             target({ status: "pending", bodyOverride: "Shorter for Bluesky" }),
-            target({ id: "t2", network: "youtube", accountId: "y", accountName: "Dharma Talks", status: "pending", options: { privacy: "unlisted" } }),
+            target({
+              id: "t2",
+              network: "youtube",
+              accountId: "y",
+              accountName: "Dharma Talks",
+              status: "pending",
+              options: { privacy: "unlisted" },
+            }),
           ],
         })}
       />,
@@ -158,7 +181,10 @@ describe("the publisher's screens render", () => {
 
   it("post: a scheduled post can be moved or taken back to a draft", () => {
     const html = render(
-      <PostProgress workerOn post={post({ status: "scheduled", scheduledAt: "2026-12-09T03:30:00.000Z", targets: [target({ status: "pending" })] })} />,
+      <PostProgress
+        workerOn
+        post={post({ status: "scheduled", scheduledAt: "2026-12-09T03:30:00.000Z", targets: [target({ status: "pending" })] })}
+      />,
     )
     expect(html).toContain("Scheduled")
     expect(html).toContain("Change the time")
@@ -176,8 +202,21 @@ describe("the publisher's screens render", () => {
           media: [video],
           targets: [
             target({}),
-            target({ id: "t2", accountId: "b", network: "linkedin", accountName: "Dharma Notes", status: "failed", errorMessage: "The network rejected it." }),
-            target({ id: "t3", accountId: "y", accountName: "Dharma Talks", status: "uncertain", errorMessage: "It may or may not have gone out." }),
+            target({
+              id: "t2",
+              accountId: "b",
+              network: "linkedin",
+              accountName: "Dharma Notes",
+              status: "failed",
+              errorMessage: "The network rejected it.",
+            }),
+            target({
+              id: "t3",
+              accountId: "y",
+              accountName: "Dharma Talks",
+              status: "uncertain",
+              errorMessage: "It may or may not have gone out.",
+            }),
           ],
         })}
       />,
@@ -190,11 +229,19 @@ describe("the publisher's screens render", () => {
 
   it("post: an account disconnected since the page last asked shows as disconnected", () => {
     // What the page was told while the post went out, still held by the tab: the channel by its name, the video's link.
-    const sent = post({ status: "published", targets: [target({ network: "youtube", accountName: "Dharma Talks", accountHandle: "dharmatalks", externalUrl: "https://youtu.be/abc" })] })
+    const sent = post({
+      status: "published",
+      targets: [
+        target({ network: "youtube", accountName: "Dharma Talks", accountHandle: "dharmatalks", externalUrl: "https://youtu.be/abc" }),
+      ],
+    })
     const client = new QueryClient()
     client.setQueryData(["post-status", sent.id], { post: sent, workerOn: true })
     // Disconnecting changes the account and not the post, so the post is no newer than what the tab holds.
-    const now = post({ status: "published", targets: [target({ network: "youtube", accountName: "Disconnected YouTube account", accountHandle: null, accountConnected: false })] })
+    const now = post({
+      status: "published",
+      targets: [target({ network: "youtube", accountName: "Disconnected YouTube account", accountHandle: null, accountConnected: false })],
+    })
 
     for (const screen of [<PostProgress key="post" workerOn post={now} />, <PostGrid key="grid" workerOn posts={[now]} />]) {
       const html = render(screen, client)
@@ -213,9 +260,23 @@ describe("the publisher's screens render", () => {
           targets: [
             target({}),
             // YouTube forgets the account's name on disconnect, so the network's name stands in for it.
-            target({ id: "t2", accountId: "y", network: "youtube", accountName: "Disconnected YouTube account", accountHandle: null, accountConnected: false }),
+            target({
+              id: "t2",
+              accountId: "y",
+              network: "youtube",
+              accountName: "Disconnected YouTube account",
+              accountHandle: null,
+              accountConnected: false,
+            }),
             // LinkedIn keeps it, and the post's link: only signed out, so not greyed.
-            target({ id: "t3", accountId: "b", network: "linkedin", accountName: "Dharma Notes", accountHandle: null, accountConnected: false }),
+            target({
+              id: "t3",
+              accountId: "b",
+              network: "linkedin",
+              accountName: "Dharma Notes",
+              accountHandle: null,
+              accountConnected: false,
+            }),
           ],
         })}
       />,
@@ -253,8 +314,20 @@ describe("the publisher's screens render", () => {
             ],
           }),
           post({ id: "p3", body: "", media: [video], status: "scheduled", scheduledAt: "2026-12-09T03:30:00.000Z" }),
-          post({ id: "p4", body: "Recorded at the centre", media: [video], status: "published", targets: [target({ id: "t3", network: "youtube", options: { title: "A talk on patience" } })] }),
-          post({ id: "p5", body: "", media: [video], status: "published", targets: [target({ id: "t4", network: "youtube", options: { title: "Only a title" } })] }),
+          post({
+            id: "p4",
+            body: "Recorded at the centre",
+            media: [video],
+            status: "published",
+            targets: [target({ id: "t3", network: "youtube", options: { title: "A talk on patience" } })],
+          }),
+          post({
+            id: "p5",
+            body: "",
+            media: [video],
+            status: "published",
+            targets: [target({ id: "t4", network: "youtube", options: { title: "Only a title" } })],
+          }),
         ]}
       />,
     )
@@ -301,7 +374,13 @@ describe("the publisher's screens render", () => {
     expect(empty).not.toContain("Disconnect<")
 
     // An app password that stopped working is replaced through the form, beside the account it mends.
-    const lapsed = render(<AccountsManager accounts={[account({ status: "needs_reauth", statusReason: "The app password was revoked." })]} comingSoon={[]} networks={networks} />)
+    const lapsed = render(
+      <AccountsManager
+        accounts={[account({ status: "needs_reauth", statusReason: "The app password was revoked." })]}
+        comingSoon={[]}
+        networks={networks}
+      />,
+    )
     expect(lapsed).toContain("Connect it again below with a new app password.")
     expect(lapsed).toContain("App password")
   })

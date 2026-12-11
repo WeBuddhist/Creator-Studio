@@ -33,8 +33,8 @@ export function AccountPicker({ accounts, selected, onToggle }: Props) {
             </EmptyMedia>
             <EmptyTitle>Connect an account to get started</EmptyTitle>
             <EmptyDescription>
-              The studio publishes to your own social accounts. Connect one and it appears here to choose. What you write is saved as a draft
-              meanwhile.
+              The studio publishes to your own social accounts. Connect one and it appears here to choose. What you write is saved as a
+              draft meanwhile.
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>

@@ -22,7 +22,10 @@ import { Pool } from "pg"
 
 const args = process.argv.slice(2)
 const confirm = args.includes("--confirm")
-const email = args.find((arg) => !arg.startsWith("--"))?.trim().toLowerCase()
+const email = args
+  .find((arg) => !arg.startsWith("--"))
+  ?.trim()
+  .toLowerCase()
 if (!email || !email.includes("@")) {
   console.error("Usage: npm run user:delete -- <email> [--confirm]")
   process.exit(1)
@@ -35,9 +38,7 @@ if (!connectionString) {
 }
 // The same TLS rule as scripts/migrate.mjs and lib/db/index.ts.
 const ssl =
-  process.env.DATABASE_SSL === "false" || /localhost|127\.0\.0\.1/.test(connectionString)
-    ? undefined
-    : { rejectUnauthorized: false }
+  process.env.DATABASE_SSL === "false" || /localhost|127\.0\.0\.1/.test(connectionString) ? undefined : { rejectUnauthorized: false }
 const where = new URL(connectionString)
 
 const megabytes = (bytes) => `${(Number(bytes) / 1_000_000).toFixed(1)} MB`
@@ -60,7 +61,9 @@ try {
     const total = files.reduce((sum, file) => sum + Number(file.bytes), 0)
 
     console.log(`${user.email}${user.name ? ` (${user.name})` : ""}, in the studio since ${user.created_at.toISOString().slice(0, 10)}`)
-    console.log(`Database ${where.pathname.slice(1)} on ${where.hostname}${process.env.AWS_BUCKET_NAME ? `, bucket ${process.env.AWS_BUCKET_NAME}` : ""}`)
+    console.log(
+      `Database ${where.pathname.slice(1)} on ${where.hostname}${process.env.AWS_BUCKET_NAME ? `, bucket ${process.env.AWS_BUCKET_NAME}` : ""}`,
+    )
     console.log(`  connected accounts: ${accounts.n}`)
     console.log(`  posts:              ${posts.n}`)
     console.log(`  files:              ${files.length} (${megabytes(total)})`)
@@ -111,11 +114,16 @@ async function removeFiles(files) {
     credentials: { accessKeyId: env.AWS_ACCESS_KEY, secretAccessKey: env.AWS_SECRET_KEY },
     ...(endpoint ? { endpoint, forcePathStyle: true } : {}),
   })
-  const target = (key) => ({ Bucket: env.AWS_BUCKET_NAME, Key: key, ...(env.AWS_BUCKET_OWNER ? { ExpectedBucketOwner: env.AWS_BUCKET_OWNER } : {}) })
+  const target = (key) => ({
+    Bucket: env.AWS_BUCKET_NAME,
+    Key: key,
+    ...(env.AWS_BUCKET_OWNER ? { ExpectedBucketOwner: env.AWS_BUCKET_OWNER } : {}),
+  })
   try {
     for (const file of files) {
       // An upload that never finished: its parts are not an object yet.
-      if (file.upload_id) await s3.send(new AbortMultipartUploadCommand({ ...target(file.storage_key), UploadId: file.upload_id })).catch(() => {})
+      if (file.upload_id)
+        await s3.send(new AbortMultipartUploadCommand({ ...target(file.storage_key), UploadId: file.upload_id })).catch(() => {})
       await s3.send(new DeleteObjectCommand(target(file.storage_key)))
     }
   } catch (error) {

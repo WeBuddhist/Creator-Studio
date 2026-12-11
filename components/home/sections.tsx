@@ -1,14 +1,6 @@
 import type { ReactNode } from "react"
 
-import {
-  HooksCard,
-  LibraryCard,
-  PassageCard,
-  PublishCard,
-  ScriptCard,
-  SkillsCard,
-  VideoCard,
-} from "@/components/home/studio-cards"
+import { HooksCard, LibraryCard, PassageCard, PublishCard, ScriptCard, SkillsCard, VideoCard } from "@/components/home/studio-cards"
 import { cn } from "@/lib/utils"
 
 const features: {
@@ -65,16 +57,10 @@ const features: {
 
 export function Features() {
   return (
-    <section
-      id="features"
-      aria-labelledby="features-heading"
-      className="border-t"
-    >
+    <section id="features" aria-labelledby="features-heading" className="border-t">
       <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
         <div className="max-w-2xl">
-          <p className="text-sm font-medium text-muted-foreground">
-            How it works
-          </p>
+          <p className="text-sm font-medium text-muted-foreground">How it works</p>
           <h2
             id="features-heading"
             className="mt-3 text-3xl leading-[1.15] font-heading font-semibold tracking-tight text-balance sm:text-4xl"
@@ -82,8 +68,7 @@ export function Features() {
             Everything between the text and the post
           </h2>
           <p className="mt-4 text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
-            Five tools share one canvas, so the source, the script and the
-            finished video never drift apart.
+            Five tools share one canvas, so the source, the script and the finished video never drift apart.
           </p>
         </div>
 
@@ -93,34 +78,14 @@ export function Features() {
             appearances, so the cards inside always read as raised. */}
         <ul className="mt-12 grid grid-cols-1 gap-4 sm:mt-16 lg:grid-cols-6">
           {features.map((feature, index) => (
-            <li
-              key={feature.title}
-              className={cn(
-                "flex min-w-0 flex-col gap-5 border bg-card p-2",
-                feature.className
-              )}
-            >
+            <li key={feature.title} className={cn("flex min-w-0 flex-col gap-5 border bg-card p-2", feature.className)}>
               <div className="flex flex-col gap-2 px-4 pt-4 sm:px-5 sm:pt-5">
-                <p className="text-xs text-muted-foreground tabular-nums">
-                  {String(index + 1).padStart(2, "0")}
-                </p>
-                <h3 className="text-lg font-heading font-semibold tracking-tight">
-                  {feature.title}
-                </h3>
-                <p className="max-w-md text-sm leading-relaxed text-pretty text-muted-foreground">
-                  {feature.body}
-                </p>
+                <p className="text-xs text-muted-foreground tabular-nums">{String(index + 1).padStart(2, "0")}</p>
+                <h3 className="text-lg font-heading font-semibold tracking-tight">{feature.title}</h3>
+                <p className="max-w-md text-sm leading-relaxed text-pretty text-muted-foreground">{feature.body}</p>
               </div>
-              <div
-                aria-hidden="true"
-                className="mt-auto h-72 overflow-hidden bg-stage"
-              >
-                <div
-                  className={cn(
-                    "flex h-full items-start justify-center gap-5 px-6 pt-8",
-                    feature.wide && "sm:justify-start sm:pr-0"
-                  )}
-                >
+              <div aria-hidden="true" className="mt-auto h-72 overflow-hidden bg-stage">
+                <div className={cn("flex h-full items-start justify-center gap-5 px-6 pt-8", feature.wide && "sm:justify-start sm:pr-0")}>
                   {feature.visual}
                 </div>
               </div>

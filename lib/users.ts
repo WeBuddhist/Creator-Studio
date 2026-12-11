@@ -51,11 +51,7 @@ export async function findOrCreateUser(db: Db, profile: SessionProfile): Promise
     // one insert through; the others insert nothing and read the row the
     // first one wrote, which they can see because they waited for it to
     // commit.
-    const [created] = await tx
-      .insert(users)
-      .values({ firebaseUid: uid, email, name, picture })
-      .onConflictDoNothing()
-      .returning()
+    const [created] = await tx.insert(users).values({ firebaseUid: uid, email, name, picture }).onConflictDoNothing().returning()
     if (created) return created
     const existing = await tx.query.users.findFirst({ where: eq(users.firebaseUid, uid) })
     if (!existing) throw new Error("users: the insert conflicted, but no row has this firebase_uid")

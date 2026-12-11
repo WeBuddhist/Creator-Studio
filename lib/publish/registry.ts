@@ -9,14 +9,7 @@ import type { NetworkRules } from "@/lib/publish/types"
 /* Every network the studio knows, by id, in the order pages list them.
    Safe to import in the browser: rules only, no adapters (those are in
    adapters.ts). */
-export const allRules: NetworkRules[] = [
-  instagramRules,
-  facebookRules,
-  threadsRules,
-  youtubeRules,
-  linkedinRules,
-  blueskyRules,
-]
+export const allRules: NetworkRules[] = [instagramRules, facebookRules, threadsRules, youtubeRules, linkedinRules, blueskyRules]
 
 const byId = new Map(allRules.map((rules) => [rules.id, rules]))
 

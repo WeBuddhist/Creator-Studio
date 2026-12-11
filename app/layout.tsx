@@ -1,13 +1,13 @@
-import type { Metadata, Viewport } from "next";
-import { Geist, Inter, Noto_Serif_Tibetan } from "next/font/google";
-import "./globals.css";
-import { ThemeProvider } from "@/components/theme-provider";
-import { site } from "@/lib/site";
+import type { Metadata, Viewport } from "next"
+import { Geist, Inter, Noto_Serif_Tibetan } from "next/font/google"
+import "./globals.css"
+import { ThemeProvider } from "@/components/theme-provider"
+import { site } from "@/lib/site"
 
 const inter = Inter({
   variable: "--font-sans",
   subsets: ["latin"],
-});
+})
 
 // Titles only (the `font-heading` utility, app/globals.css): a tight
 // grotesque in the manner of the display faces the big AI products use,
@@ -15,7 +15,7 @@ const inter = Inter({
 const geist = Geist({
   variable: "--font-geist",
   subsets: ["latin"],
-});
+})
 
 // Tibetan script only. Not preloaded: no Tibetan text is on screen at first
 // paint, so the file is fetched when the first Tibetan glyph is needed.
@@ -23,7 +23,7 @@ const notoSerifTibetan = Noto_Serif_Tibetan({
   variable: "--font-noto-serif-tibetan",
   subsets: ["tibetan"],
   preload: false,
-});
+})
 
 export const metadata: Metadata = {
   // Relative addresses below, and the shared link's picture, are made
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   },
-};
+}
 
 export const viewport: Viewport = {
   // The browser's own chrome around the page, where it is coloured. It goes
@@ -52,7 +52,7 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#131211" },
   ],
-};
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -77,5 +77,5 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </ThemeProvider>
       </body>
     </html>
-  );
+  )
 }

@@ -40,7 +40,8 @@ function toNav(node: Node): DocsNavNode | null {
   }
   // A folder's own page is its index.mdx. A meta.json that lists "index"
   // leaves it among the children, so it is looked for there too.
-  const own = node.index ?? node.children.find((child) => child.type === "page" && /(^|\/)index\.mdx$/.test(source.getNodePage(child)?.path ?? ""))
+  const own =
+    node.index ?? node.children.find((child) => child.type === "page" && /(^|\/)index\.mdx$/.test(source.getNodePage(child)?.path ?? ""))
   return {
     title: text(node.name),
     href: own?.type === "page" ? own.url : undefined,

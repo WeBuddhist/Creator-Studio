@@ -1,11 +1,5 @@
 import type { Icon } from "@phosphor-icons/react"
-import {
-  BooksIcon,
-  CompassIcon,
-  FilmSlateIcon,
-  PaperPlaneTiltIcon,
-  TextAlignLeftIcon,
-} from "@phosphor-icons/react/dist/ssr"
+import { BooksIcon, CompassIcon, FilmSlateIcon, PaperPlaneTiltIcon, TextAlignLeftIcon } from "@phosphor-icons/react/dist/ssr"
 
 /* The studio's five tools, in the order a piece of work moves through
    them. The dock and the studio's home page both read this list. A tool

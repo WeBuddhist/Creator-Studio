@@ -1,11 +1,4 @@
-import {
-  LibraryCard,
-  PassageCard,
-  PublishCard,
-  ScheduleCard,
-  ScriptCard,
-  VideoCard,
-} from "@/components/home/studio-cards"
+import { LibraryCard, PassageCard, PublishCard, ScheduleCard, ScriptCard, VideoCard } from "@/components/home/studio-cards"
 
 /**
  * The studio's canvas, seen from the sign-in page: the same cards as the home
@@ -19,10 +12,7 @@ import {
  */
 export function StudioBackdrop() {
   return (
-    <div
-      aria-hidden="true"
-      className="relative hidden overflow-hidden border-l bg-muted select-none lg:block"
-    >
+    <div aria-hidden="true" className="relative hidden overflow-hidden border-l bg-muted select-none lg:block">
       <div className="absolute inset-0 flex items-center justify-start gap-7 pl-10 [mask-image:linear-gradient(to_bottom,transparent,black_16%,black_84%,transparent)] xl:justify-center xl:pl-0">
         <div className="flex w-72 shrink-0 translate-y-10 flex-col gap-7">
           <PassageCard />

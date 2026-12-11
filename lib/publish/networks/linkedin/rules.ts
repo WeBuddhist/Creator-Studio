@@ -11,7 +11,8 @@ const base: Omit<NetworkRules, "validate"> = {
   name: "LinkedIn",
   connect: {
     kind: "oauth",
-    intro: "You will be sent to LinkedIn to allow the studio to post to your own profile. LinkedIn asks you to allow it again about every two months.",
+    intro:
+      "You will be sent to LinkedIn to allow the studio to post to your own profile. LinkedIn asks you to allow it again about every two months.",
   },
   maxChars: 3000,
   textOnly: true,

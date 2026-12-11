@@ -68,7 +68,10 @@ export function PublishingBanner({ accounts, schedule }: { accounts: AccountView
                 <AvatarFallback>{account.displayName.slice(0, 1).toUpperCase()}</AvatarFallback>
               </Avatar>
               {/* The network's mark on the face's corner, in a ring of the page so it reads against any picture. */}
-              <span aria-hidden className="absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full bg-background">
+              <span
+                aria-hidden
+                className="absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full bg-background"
+              >
                 <NetworkMark network={account.network} className="size-3" />
               </span>
               <span className="sr-only">{`${account.displayName} on ${networkName(account.network)}`}</span>
@@ -114,7 +117,10 @@ function Schedule({ schedule: { count, next } }: { schedule: ScheduleSummary }) 
   const more = count - 1
   return (
     <>
-      <Link href={`/studio/publish/${next.id}`} className="font-medium text-foreground underline-offset-4 outline-offset-4 outline-primary hover:underline focus-visible:outline-2">
+      <Link
+        href={`/studio/publish/${next.id}`}
+        className="font-medium text-foreground underline-offset-4 outline-offset-4 outline-primary hover:underline focus-visible:outline-2"
+      >
         Next post
       </Link>{" "}
       goes out <LocalTime iso={next.scheduledAt} />

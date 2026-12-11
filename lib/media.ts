@@ -49,9 +49,7 @@ export type UploadRequest = {
 export type UploadPlan = {
   assetId: string
   kind: "image" | "video"
-  upload:
-    | { type: "single"; url: string }
-    | { type: "multipart"; partBytes: number; partCount: number }
+  upload: { type: "single"; url: string } | { type: "multipart"; partBytes: number; partCount: number }
 }
 
 const EXTENSIONS: Record<string, string> = {
@@ -79,10 +77,14 @@ export async function createUpload(db: Db, userId: string, request: UploadReques
   if (!Number.isInteger(request.bytes) || request.bytes <= 0) throw new MediaError("That file is empty.")
   const limit = kind === "image" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES
   if (request.bytes > limit) {
-    throw new MediaError(`${kind === "image" ? "Images" : "Videos"} can be up to ${megabytes(limit)}; this one is ${megabytes(request.bytes)}.`)
+    throw new MediaError(
+      `${kind === "image" ? "Images" : "Videos"} can be up to ${megabytes(limit)}; this one is ${megabytes(request.bytes)}.`,
+    )
   }
   if ((await storageUsed(db, userId)) + request.bytes > STORAGE_QUOTA_BYTES) {
-    throw new MediaError(`This would take you past the ${megabytes(STORAGE_QUOTA_BYTES)} each creator can keep in the studio. Delete posts you no longer need and try again.`)
+    throw new MediaError(
+      `This would take you past the ${megabytes(STORAGE_QUOTA_BYTES)} each creator can keep in the studio. Delete posts you no longer need and try again.`,
+    )
   }
 
   const id = randomUUID()
@@ -187,7 +189,10 @@ export async function completeUpload(
 
 /** Stops an upload, or removes a file no post uses. */
 export async function deleteAsset(db: Db, userId: string, assetId: string) {
-  const [asset] = await db.select().from(mediaAssets).where(and(eq(mediaAssets.id, assetId), eq(mediaAssets.userId, userId)))
+  const [asset] = await db
+    .select()
+    .from(mediaAssets)
+    .where(and(eq(mediaAssets.id, assetId), eq(mediaAssets.userId, userId)))
   if (!asset) return
   const [used] = await db.select({ postId: postMedia.postId }).from(postMedia).where(eq(postMedia.mediaAssetId, assetId)).limit(1)
   if (used) throw new MediaError("A post is using that file. Remove it from the post first.")
@@ -205,7 +210,12 @@ export async function discardUnused(db: Db, userId: string, assetIds: string[]) 
       and(
         eq(mediaAssets.userId, userId),
         inArray(mediaAssets.id, assetIds),
-        notExists(db.select({ one: sql`1` }).from(postMedia).where(eq(postMedia.mediaAssetId, mediaAssets.id))),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(postMedia)
+            .where(eq(postMedia.mediaAssetId, mediaAssets.id)),
+        ),
       ),
     )
   for (const asset of unused) await discard(db, asset)
@@ -264,7 +274,12 @@ export async function cleanUpMedia(db: Db, now = new Date()) {
     .where(
       and(
         lt(mediaAssets.createdAt, cutoff),
-        notExists(db.select({ one: sql`1` }).from(postMedia).where(eq(postMedia.mediaAssetId, mediaAssets.id))),
+        notExists(
+          db
+            .select({ one: sql`1` })
+            .from(postMedia)
+            .where(eq(postMedia.mediaAssetId, mediaAssets.id)),
+        ),
       ),
     )
     .limit(100)

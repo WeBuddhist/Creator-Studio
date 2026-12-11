@@ -52,9 +52,7 @@ function DetailsPicture() {
     <div className="flex w-full max-w-80 flex-col gap-3 text-xs">
       <div className="flex flex-col gap-2 border bg-stage-card p-3">
         <div className="flex items-baseline justify-between gap-3 font-mono">
-          <span className="truncate">
-            tengyur &gt; madhyamaka &gt; bodhicaryavatara
-          </span>
+          <span className="truncate">tengyur &gt; madhyamaka &gt; bodhicaryavatara</span>
           <span className="shrink-0 tabular-nums">8.129</span>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -104,13 +102,8 @@ function MatchPicture() {
       </span>
       <Selected className="flex w-full">
         <span className="flex w-full flex-col gap-1.5 bg-stage-card p-3">
-          <span className="text-sm leading-normal">
-            Whatever joy there is in this world comes from wishing others to
-            be happy.
-          </span>
-          <span className="text-muted-foreground">
-            Bodhicaryāvatāra 8.129 · Śāntideva
-          </span>
+          <span className="text-sm leading-normal">Whatever joy there is in this world comes from wishing others to be happy.</span>
+          <span className="text-muted-foreground">Bodhicaryāvatāra 8.129 · Śāntideva</span>
         </span>
       </Selected>
     </div>
@@ -151,15 +144,11 @@ function LinkedPicture() {
             {/* The branch: down the trunk to this row's middle, then across.
                 Every row but the last carries the trunk on past it. */}
             <span className="absolute top-0 left-0 h-6 w-4 border-b border-l border-primary" />
-            {index < linked.length - 1 ? (
-              <span className="absolute inset-y-0 left-0 border-l border-primary" />
-            ) : null}
+            {index < linked.length - 1 ? <span className="absolute inset-y-0 left-0 border-l border-primary" /> : null}
             <span className="flex h-8 items-center gap-2 border bg-stage-card px-2.5">
               <text.icon className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate font-medium">{text.name}</span>
-              <span className="ml-auto shrink-0 pl-2 text-muted-foreground">
-                {text.kind}
-              </span>
+              <span className="ml-auto shrink-0 pl-2 text-muted-foreground">{text.kind}</span>
             </span>
           </div>
         ))}
@@ -187,14 +176,9 @@ function CitationPicture() {
             <span className="truncate">Bodhicaryāvatāra</span>
             <span className="shrink-0 tabular-nums">8.129</span>
           </div>
-          <p className="text-sm leading-normal">
-            Whatever joy there is in this world comes from wishing others to
-            be happy.
-          </p>
+          <p className="text-sm leading-normal">Whatever joy there is in this world comes from wishing others to be happy.</p>
           <div className="flex h-9 items-center gap-2 border border-primary p-0.5 pl-2.5">
-            <span className="truncate text-muted-foreground">
-              Ask about this verse
-            </span>
+            <span className="truncate text-muted-foreground">Ask about this verse</span>
             <span className="ml-auto flex h-full w-8 shrink-0 items-center justify-center bg-primary/60 text-primary-foreground">
               <ArrowUpIcon weight="bold" className="size-3.5" />
             </span>
@@ -225,26 +209,13 @@ function CheckPicture() {
     <svg viewBox="0 0 304 192" className="w-full max-w-80 text-xs">
       {quotes.map((quote, index) => (
         <g key={quote.text} transform={`translate(0 ${index * 40})`}>
-          <rect
-            x={0.5}
-            y={0.5}
-            width={quote.width}
-            height={31}
-            className="fill-stage-card stroke-border"
-          />
+          <rect x={0.5} y={0.5} width={quote.width} height={31} className="fill-stage-card stroke-border" />
           <text x={12} y={20} className="fill-muted-foreground">
             {quote.text}
           </text>
         </g>
       ))}
-      <rect
-        x={0.5}
-        y={160.5}
-        width={150}
-        height={31}
-        strokeDasharray="5 4"
-        className="fill-none stroke-muted-foreground/60"
-      />
+      <rect x={0.5} y={160.5} width={150} height={31} strokeDasharray="5 4" className="fill-none stroke-muted-foreground/60" />
 
       <g className={cn(pen.className, "fill-primary text-[1.375rem]")} textAnchor="middle">
         <text x={246} y={18}>
@@ -257,13 +228,7 @@ function CheckPicture() {
           Add the source
         </text>
       </g>
-      <g
-        fill="none"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="stroke-primary"
-      >
+      <g fill="none" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="stroke-primary">
         <path d="M262 48C266 78 218 76 169 59" />
         <path d="M174.9 65.9 169 59l8.9-1.6" />
         <path d="M262 128c26 22-32 52-100 49" />
@@ -280,13 +245,8 @@ function OriginalPicture() {
     <div className="flex w-full max-w-72 flex-col items-center gap-3 text-xs">
       <div className="w-full border bg-stage-card p-1.5">
         {/* A pecha's page: wide, with a ruled red margin. */}
-        <div
-          lang="bo"
-          className="flex flex-col items-center gap-2 border border-primary/35 bg-foreground/5 px-3 py-4 text-center"
-        >
-          <span className="text-[0.625rem] text-muted-foreground">
-            ༄༅། །བྱང་ཆུབ་སེམས་དཔའི་སྤྱོད་པ་ལ་འཇུག་པ།
-          </span>
+        <div lang="bo" className="flex flex-col items-center gap-2 border border-primary/35 bg-foreground/5 px-3 py-4 text-center">
+          <span className="text-[0.625rem] text-muted-foreground">༄༅། །བྱང་ཆུབ་སེམས་དཔའི་སྤྱོད་པ་ལ་འཇུག་པ།</span>
           <p className="text-[0.8125rem] leading-[1.9]">
             <span className="inline-block bg-primary/15 px-2">
               འཇིག་རྟེན་བདེ་བ་ཇི་སྙེད་པ། །
@@ -385,9 +345,7 @@ export function Library() {
               >
                 {row.heading}
               </h2>
-              <p className="max-w-lg text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg lg:text-right">
-                {row.lede}
-              </p>
+              <p className="max-w-lg text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg lg:text-right">{row.lede}</p>
             </div>
 
             {/* Each cell is the studio floor itself, with the picture's
@@ -397,17 +355,10 @@ export function Library() {
               {row.cells.map((cell) => (
                 <li key={cell.title} className="flex min-w-0 flex-col bg-stage">
                   <div className="flex flex-col gap-1.5 px-6 pt-6">
-                    <h3 className="text-base font-heading font-semibold tracking-tight">
-                      {cell.title}
-                    </h3>
-                    <p className="text-sm leading-relaxed text-pretty text-foreground/70">
-                      {cell.body}
-                    </p>
+                    <h3 className="text-base font-heading font-semibold tracking-tight">{cell.title}</h3>
+                    <p className="text-sm leading-relaxed text-pretty text-foreground/70">{cell.body}</p>
                   </div>
-                  <div
-                    aria-hidden="true"
-                    className="mt-auto flex h-80 items-center justify-center overflow-hidden p-6"
-                  >
+                  <div aria-hidden="true" className="mt-auto flex h-80 items-center justify-center overflow-hidden p-6">
                     {cell.picture}
                   </div>
                 </li>

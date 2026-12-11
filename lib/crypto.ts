@@ -38,9 +38,7 @@ export function seal(purpose: Purpose, plaintext: string, context: string): stri
   const cipher = createCipheriv("aes-256-gcm", keyFor(purpose), iv)
   cipher.setAAD(Buffer.from(context))
   const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()])
-  return ["v1", iv, cipher.getAuthTag(), ciphertext]
-    .map((part) => (typeof part === "string" ? part : part.toString("base64url")))
-    .join(".")
+  return ["v1", iv, cipher.getAuthTag(), ciphertext].map((part) => (typeof part === "string" ? part : part.toString("base64url"))).join(".")
 }
 
 /** Throws when the value was sealed for another purpose or context, or was altered. */

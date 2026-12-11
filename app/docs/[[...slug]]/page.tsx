@@ -97,7 +97,11 @@ async function Doc({ params }: Pick<PageProps<"/docs/[[...slug]]">, "params">) {
         {previous || next ? (
           <nav aria-label="More pages" className="mt-16 grid gap-3 border-t pt-6 sm:grid-cols-2">
             {previous ? (
-              <Link prefetch href={previous.url} className="group flex flex-col gap-1 border p-4 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-2">
+              <Link
+                prefetch
+                href={previous.url}
+                className="group flex flex-col gap-1 border p-4 -outline-offset-2 outline-primary transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-2"
+              >
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <ArrowLeftIcon aria-hidden className="size-3.5" />
                   Previous

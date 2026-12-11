@@ -24,7 +24,10 @@ export default function AccountsPage({ searchParams }: PageProps<"/studio/publis
         <h1 className="text-2xl font-heading font-semibold tracking-tight">Accounts</h1>
         <p className="text-sm text-muted-foreground">
           The social accounts the studio can publish to for you. Their sign-ins are stored encrypted.{" "}
-          <Link href={DOCS_CONNECT_PATH} className="underline underline-offset-4 outline-offset-4 outline-primary hover:text-foreground focus-visible:outline-2">
+          <Link
+            href={DOCS_CONNECT_PATH}
+            className="underline underline-offset-4 outline-offset-4 outline-primary hover:text-foreground focus-visible:outline-2"
+          >
             What each network needs
           </Link>
         </p>

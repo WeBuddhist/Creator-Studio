@@ -38,14 +38,9 @@ export function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col items-center px-5 pt-20 text-center sm:px-8 sm:pt-28">
         <figure className="max-w-2xl">
           <blockquote className="text-2xl leading-snug font-medium tracking-tight text-balance sm:text-3xl">
-            <p>
-              “Go forth, monks, for the good of the many, for the happiness of
-              the many, out of compassion for the world.”
-            </p>
+            <p>“Go forth, monks, for the good of the many, for the happiness of the many, out of compassion for the world.”</p>
           </blockquote>
-          <figcaption className="mt-4 text-sm text-muted-foreground">
-            The Buddha, Mahāvagga 1.11
-          </figcaption>
+          <figcaption className="mt-4 text-sm text-muted-foreground">The Buddha, Mahāvagga 1.11</figcaption>
         </figure>
         <Button
           // A plain link, for the same reason as in the hero: the studio has
@@ -95,11 +90,7 @@ export function Footer() {
 
       <div className="relative border-t bg-background">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:gap-6 sm:px-8">
-          <Link
-            href="/"
-            aria-label={`${site.name} home`}
-            className="self-start outline-offset-4 outline-primary focus-visible:outline-2"
-          >
+          <Link href="/" aria-label={`${site.name} home`} className="self-start outline-offset-4 outline-primary focus-visible:outline-2">
             <Logo />
           </Link>
           <p className="text-sm text-muted-foreground">{site.tagline}</p>

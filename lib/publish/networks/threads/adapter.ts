@@ -60,7 +60,8 @@ async function exchange({ code, redirectUri }: { code: string; redirectUri: stri
       },
     ]
   } catch (error) {
-    if (error instanceof FatalError || error instanceof ReauthError) throw new ConnectError("Threads did not complete the sign-in. Try connecting again.")
+    if (error instanceof FatalError || error instanceof ReauthError)
+      throw new ConnectError("Threads did not complete the sign-in. Try connecting again.")
     throw error
   }
 }
@@ -71,9 +72,11 @@ function need(token: string | null): string {
 }
 
 const container = (job: PublishJob, params: Record<string, string | undefined>) =>
-  graph<{ id: string }>(NAME, `${API}/${job.account.externalId}/threads`, { method: "POST", token: need(job.account.accessToken), params }).then(
-    (made) => made.id,
-  )
+  graph<{ id: string }>(NAME, `${API}/${job.account.externalId}/threads`, {
+    method: "POST",
+    token: need(job.account.accessToken),
+    params,
+  }).then((made) => made.id)
 
 async function publish(job: PublishJob): Promise<PublishResult> {
   const video = job.media.find((item) => item.kind === "video")
@@ -104,12 +107,18 @@ async function checkStatus(job: PublishJob, handle: unknown): Promise<PublishRes
   const containerId = (handle as { containerId?: string } | null)?.containerId
   if (!containerId) throw new FatalError("The post Threads was preparing is no longer there.", { code: "missing" })
 
-  const state = await graph<{ status: string; error_message?: string }>(NAME, `${API}/${containerId}`, { token, params: { fields: "status,error_message" } })
+  const state = await graph<{ status: string; error_message?: string }>(NAME, `${API}/${containerId}`, {
+    token,
+    params: { fields: "status,error_message" },
+  })
   if (state.status === "IN_PROGRESS") return { status: "processing", handle, checkAfterMs: 15_000 }
   if (state.status === "ERROR") {
-    throw new FatalError(`Threads could not process the files in this post (${state.error_message ?? "no reason given"}).`, { code: "container_error" })
+    throw new FatalError(`Threads could not process the files in this post (${state.error_message ?? "no reason given"}).`, {
+      code: "container_error",
+    })
   }
-  if (state.status === "EXPIRED") throw new FatalError("Threads gave up waiting on this post. Try again to start afresh.", { code: "container_expired" })
+  if (state.status === "EXPIRED")
+    throw new FatalError("Threads gave up waiting on this post. Try again to start afresh.", { code: "container_expired" })
   if (state.status === "PUBLISHED") return { status: "published", externalPostId: containerId, externalUrl: null }
 
   const { id } = await graph<{ id: string }>(NAME, `${API}/${job.account.externalId}/threads_publish`, {
@@ -117,7 +126,9 @@ async function checkStatus(job: PublishJob, handle: unknown): Promise<PublishRes
     token,
     params: { creation_id: containerId },
   })
-  const link = await graph<{ permalink?: string }>(NAME, `${API}/${id}`, { token, params: { fields: "permalink" } }).catch(() => ({ permalink: undefined }))
+  const link = await graph<{ permalink?: string }>(NAME, `${API}/${id}`, { token, params: { fields: "permalink" } }).catch(() => ({
+    permalink: undefined,
+  }))
   return { status: "published", externalPostId: id, externalUrl: link.permalink ?? null }
 }
 
@@ -128,7 +139,13 @@ export const threadsAdapter: NetworkAdapter = {
     kind: "oauth",
     authorizeUrl({ state, redirectUri }) {
       const url = new URL("https://threads.com/oauth/authorize")
-      url.search = new URLSearchParams({ client_id: appId(), redirect_uri: redirectUri, response_type: "code", scope: SCOPES.join(","), state }).toString()
+      url.search = new URLSearchParams({
+        client_id: appId(),
+        redirect_uri: redirectUri,
+        response_type: "code",
+        scope: SCOPES.join(","),
+        state,
+      }).toString()
       return url.toString()
     },
     exchange,

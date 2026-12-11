@@ -50,20 +50,11 @@ function MockCard({
   children: ReactNode
 }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col border bg-stage-card text-xs text-card-foreground",
-        className
-      )}
-    >
+    <div className={cn("flex flex-col border bg-stage-card text-xs text-card-foreground", className)}>
       <div className="flex h-9 shrink-0 items-center gap-2 border-b px-3">
         <Glyph className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="font-medium">{label}</span>
-        {meta ? (
-          <span className="ml-auto truncate pl-2 text-muted-foreground">
-            {meta}
-          </span>
-        ) : null}
+        {meta ? <span className="ml-auto truncate pl-2 text-muted-foreground">{meta}</span> : null}
       </div>
       {children}
     </div>
@@ -95,12 +86,7 @@ function LibraryMark({ className }: { className?: string }) {
 
 export function LibraryCard({ className }: CardProps) {
   return (
-    <MockCard
-      icon={LibraryMark}
-      label="Library"
-      meta="3 passages"
-      className={className}
-    >
+    <MockCard icon={LibraryMark} label="Library" meta="3 passages" className={className}>
       <div className="flex flex-col gap-2 p-3">
         <div className="flex h-8 items-center gap-2 border px-2.5">
           <MagnifyingGlassIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -112,7 +98,7 @@ export function LibraryCard({ className }: CardProps) {
               key={passage.title}
               className={cn(
                 "flex flex-col gap-0.5 border-l-2 border-transparent py-2 pr-1 pl-2.5",
-                index === 0 && "border-primary bg-primary/5"
+                index === 0 && "border-primary bg-primary/5",
               )}
             >
               <span className="font-medium">{passage.title}</span>
@@ -128,25 +114,15 @@ export function LibraryCard({ className }: CardProps) {
 
 export function PassageCard({ className }: CardProps) {
   return (
-    <MockCard
-      icon={QuotesIcon}
-      label="Passage"
-      meta="Cited in script"
-      className={className}
-    >
+    <MockCard icon={QuotesIcon} label="Passage" meta="Cited in script" className={className}>
       <div className="flex flex-col gap-2.5 p-3">
         <p lang="bo" className="text-sm leading-[1.9]">
           འཇིག་རྟེན་བདེ་བ་ཇི་སྙེད་པ། །
           <br />
           དེ་ཀུན་གཞན་བདེ་འདོད་ལས་བྱུང་། །
         </p>
-        <p className="leading-normal">
-          Whatever joy there is in this world comes from wishing others to be
-          happy.
-        </p>
-        <p className="text-muted-foreground">
-          Bodhicaryāvatāra 8.129 · Śāntideva
-        </p>
+        <p className="leading-normal">Whatever joy there is in this world comes from wishing others to be happy.</p>
+        <p className="text-muted-foreground">Bodhicaryāvatāra 8.129 · Śāntideva</p>
       </div>
     </MockCard>
   )
@@ -178,30 +154,19 @@ const scriptBeats = [
 
 export function ScriptCard({ className }: CardProps) {
   return (
-    <MockCard
-      icon={ArticleIcon}
-      label="Script"
-      meta="60 sec · Reel"
-      className={className}
-    >
+    <MockCard icon={ArticleIcon} label="Script" meta="60 sec · Reel" className={className}>
       <div className="flex flex-col gap-3 p-3">
         <p className="text-sm font-medium">Where happiness comes from</p>
         <div className="flex flex-col gap-2.5">
           {scriptBeats.map((beat) => (
             <div key={beat.label} className="flex flex-col gap-0.5">
               <div className="flex items-baseline justify-between text-muted-foreground">
-                <span className="tracking-[0.05em] uppercase">
-                  {beat.label}
-                </span>
+                <span className="tracking-[0.05em] uppercase">{beat.label}</span>
                 <span className="tabular-nums">{beat.time}</span>
               </div>
               <p className="leading-normal">
                 {beat.text}
-                {beat.cited ? (
-                  <span className="ml-1 bg-primary/10 px-1 font-medium text-primary">
-                    1
-                  </span>
-                ) : null}
+                {beat.cited ? <span className="ml-1 bg-primary/10 px-1 font-medium text-primary">1</span> : null}
               </p>
             </div>
           ))}
@@ -223,26 +188,17 @@ const hooks = [
 
 export function HooksCard({ className }: CardProps) {
   return (
-    <MockCard
-      icon={TextAlignLeftIcon}
-      label="Hook variants"
-      meta="3"
-      className={className}
-    >
+    <MockCard icon={TextAlignLeftIcon} label="Hook variants" meta="3" className={className}>
       <div className="flex flex-col gap-1.5 p-3">
         {hooks.map((hook, index) => (
           <div
             key={hook}
-            className={cn(
-              "flex items-start gap-2 border px-2.5 py-2 leading-normal",
-              index === 0 && "border-primary bg-primary/5"
-            )}
+            className={cn("flex items-start gap-2 border px-2.5 py-2 leading-normal", index === 0 && "border-primary bg-primary/5")}
           >
             <span
               className={cn(
                 "mt-0.5 flex size-3.5 shrink-0 items-center justify-center border",
-                index === 0 &&
-                  "border-primary bg-primary text-primary-foreground"
+                index === 0 && "border-primary bg-primary text-primary-foreground",
               )}
             >
               {index === 0 ? <CheckIcon weight="bold" className="size-2.5" /> : null}
@@ -280,29 +236,16 @@ const skills: { icon: Icon; name: string; detail: string }[] = [
 
 export function SkillsCard({ className }: CardProps) {
   return (
-    <MockCard
-      icon={LightningIcon}
-      label="Skills"
-      meta="Directory"
-      className={className}
-    >
+    <MockCard icon={LightningIcon} label="Skills" meta="Directory" className={className}>
       <div className="flex flex-col p-1.5">
         {skills.map((skill, index) => (
-          <div
-            key={skill.name}
-            className={cn(
-              "flex items-center gap-2.5 px-1.5 py-2",
-              index === 0 && "bg-primary/5"
-            )}
-          >
+          <div key={skill.name} className={cn("flex items-center gap-2.5 px-1.5 py-2", index === 0 && "bg-primary/5")}>
             <span className="flex size-8 shrink-0 items-center justify-center border">
               <skill.icon className="size-4" />
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate font-medium">{skill.name}</span>
-              <span className="truncate text-muted-foreground">
-                {skill.detail}
-              </span>
+              <span className="truncate text-muted-foreground">{skill.detail}</span>
             </span>
           </div>
         ))}
@@ -315,31 +258,16 @@ export function SkillsCard({ className }: CardProps) {
    built from the spec in the trazo-illustration-style skill. */
 export function VideoCard({ className }: CardProps) {
   return (
-    <MockCard
-      icon={FilmSlateIcon}
-      label="Video"
-      meta="9:16 · 1080p"
-      className={className}
-    >
+    <MockCard icon={FilmSlateIcon} label="Video" meta="9:16 · 1080p" className={className}>
       <div className="flex flex-col gap-3 p-3">
         <div className="relative">
-          <Image
-            src={monasteryDawn}
-            alt=""
-            sizes="320px"
-            draggable={false}
-            className="aspect-video w-full object-cover"
-          />
+          <Image src={monasteryDawn} alt="" sizes="320px" draggable={false} className="aspect-video w-full object-cover" />
           <span className="absolute inset-0 m-auto flex size-9 items-center justify-center bg-background/90">
             <PlayIcon weight="fill" className="size-3.5" />
           </span>
-          <span className="absolute bottom-2 left-2 bg-foreground/80 px-1.5 py-0.5 text-background tabular-nums">
-            0:22
-          </span>
+          <span className="absolute bottom-2 left-2 bg-foreground/80 px-1.5 py-0.5 text-background tabular-nums">0:22</span>
         </div>
-        <p className="leading-normal text-muted-foreground">
-          Dawn light on a mountain monastery, slow push-in, prayer flags moving.
-        </p>
+        <p className="leading-normal text-muted-foreground">Dawn light on a mountain monastery, slow push-in, prayer flags moving.</p>
         <div className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between">
             <span>Rendering scene 3 of 5</span>
@@ -358,40 +286,23 @@ export function VideoCard({ className }: CardProps) {
    one finished picture among the drawn cards. */
 export function StoryboardCard({ className }: CardProps) {
   return (
-    <MockCard
-      icon={FilmStripIcon}
-      label="Storyboard"
-      meta="Scene 3 of 5 · Reflection"
-      className={className}
-    >
-      <Image
-        src={monastery}
-        alt=""
-        sizes="320px"
-        draggable={false}
-        className="w-full"
-      />
+    <MockCard icon={FilmStripIcon} label="Storyboard" meta="Scene 3 of 5 · Reflection" className={className}>
+      <Image src={monastery} alt="" sizes="320px" draggable={false} className="w-full" />
     </MockCard>
   )
 }
 
-const channels: { network: string; icon: Icon; name: string; status: string; ready: boolean }[] =
-  [
-    { network: "youtube", icon: YoutubeLogoIcon, name: "YouTube", status: "Ready", ready: true },
-    { network: "instagram", icon: InstagramLogoIcon, name: "Instagram", status: "Ready", ready: true },
-    { network: "facebook", icon: FacebookLogoIcon, name: "Facebook", status: "Ready", ready: true },
-    { network: "threads", icon: ThreadsLogoIcon, name: "Threads", status: "Tue 9:00", ready: false },
-    { network: "linkedin", icon: LinkedinLogoIcon, name: "LinkedIn", status: "Tue 9:00", ready: false },
-  ]
+const channels: { network: string; icon: Icon; name: string; status: string; ready: boolean }[] = [
+  { network: "youtube", icon: YoutubeLogoIcon, name: "YouTube", status: "Ready", ready: true },
+  { network: "instagram", icon: InstagramLogoIcon, name: "Instagram", status: "Ready", ready: true },
+  { network: "facebook", icon: FacebookLogoIcon, name: "Facebook", status: "Ready", ready: true },
+  { network: "threads", icon: ThreadsLogoIcon, name: "Threads", status: "Tue 9:00", ready: false },
+  { network: "linkedin", icon: LinkedinLogoIcon, name: "LinkedIn", status: "Tue 9:00", ready: false },
+]
 
 export function PublishCard({ className }: CardProps) {
   return (
-    <MockCard
-      icon={PaperPlaneTiltIcon}
-      label="Publish"
-      meta="5 channels"
-      className={className}
-    >
+    <MockCard icon={PaperPlaneTiltIcon} label="Publish" meta="5 channels" className={className}>
       <div className="flex flex-col gap-2 p-3">
         <div className="flex flex-col">
           {channels.map((channel) => (
@@ -399,19 +310,13 @@ export function PublishCard({ className }: CardProps) {
               <BrandMark network={channel.network} icon={channel.icon} className="size-4 shrink-0" />
               <span className="font-medium">{channel.name}</span>
               <span className="ml-auto flex items-center gap-1 text-muted-foreground tabular-nums">
-                {channel.ready ? (
-                  <CheckIcon weight="bold" className="size-3 text-primary" />
-                ) : (
-                  <ClockIcon className="size-3" />
-                )}
+                {channel.ready ? <CheckIcon weight="bold" className="size-3 text-primary" /> : <ClockIcon className="size-3" />}
                 {channel.status}
               </span>
             </div>
           ))}
         </div>
-        <div className="flex h-8 items-center justify-center bg-primary font-medium text-primary-foreground">
-          Publish to 5 channels
-        </div>
+        <div className="flex h-8 items-center justify-center bg-primary font-medium text-primary-foreground">Publish to 5 channels</div>
       </div>
     </MockCard>
   )
@@ -419,20 +324,10 @@ export function PublishCard({ className }: CardProps) {
 
 export function CaptionCard({ className }: CardProps) {
   return (
-    <MockCard
-      icon={InstagramLogoIcon}
-      label="Caption"
-      meta="Instagram"
-      className={className}
-    >
+    <MockCard icon={InstagramLogoIcon} label="Caption" meta="Instagram" className={className}>
       <div className="flex flex-col gap-2.5 p-3">
-        <p className="leading-normal">
-          Where does happiness actually come from? A verse from Śāntideva that
-          turns the question around.
-        </p>
-        <p className="leading-normal text-primary">
-          #dharma #buddhism #bodhicitta #dailywisdom
-        </p>
+        <p className="leading-normal">Where does happiness actually come from? A verse from Śāntideva that turns the question around.</p>
+        <p className="leading-normal text-primary">#dharma #buddhism #bodhicitta #dailywisdom</p>
         <div className="flex items-center justify-between border-t pt-2.5 text-muted-foreground">
           <span>Sized for Reels</span>
           <span className="tabular-nums">142 / 2,200</span>
@@ -454,34 +349,13 @@ const week = [
 
 export function ScheduleCard({ className }: CardProps) {
   return (
-    <MockCard
-      icon={CalendarBlankIcon}
-      label="Schedule"
-      meta="This week"
-      className={className}
-    >
+    <MockCard icon={CalendarBlankIcon} label="Schedule" meta="This week" className={className}>
       <div className="grid grid-cols-7 gap-px bg-border">
         {week.map((slot) => (
-          <div
-            key={slot.day}
-            className="flex min-h-20 flex-col gap-1.5 bg-stage-card p-2"
-          >
-            <span
-              className={cn(
-                "text-muted-foreground",
-                slot.today && "font-medium text-primary"
-              )}
-            >
-              {slot.day}
-            </span>
+          <div key={slot.day} className="flex min-h-20 flex-col gap-1.5 bg-stage-card p-2">
+            <span className={cn("text-muted-foreground", slot.today && "font-medium text-primary")}>{slot.day}</span>
             {Array.from({ length: slot.posts }, (_, index) => (
-              <span
-                key={index}
-                className={cn(
-                  "h-1.5",
-                  index === 0 ? "bg-primary" : "bg-primary/35"
-                )}
-              />
+              <span key={index} className={cn("h-1.5", index === 0 ? "bg-primary" : "bg-primary/35")} />
             ))}
           </div>
         ))}

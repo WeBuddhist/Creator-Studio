@@ -88,7 +88,10 @@ async function releaseDuePosts(db: Db, now: Date) {
       .set({ status: "queued", runAt: now, updatedAt: now })
       .where(and(inArray(postTargets.postId, ids), eq(postTargets.status, "pending")))
       .returning({ id: postTargets.id })
-    await logEvents(tx, queued.map((t) => ({ id: t.id, from: "pending", to: "queued", detail: { reason: "scheduled time reached" } })))
+    await logEvents(
+      tx,
+      queued.map((t) => ({ id: t.id, from: "pending", to: "queued", detail: { reason: "scheduled time reached" } })),
+    )
     // A scheduled post with no targets would otherwise stay "publishing" for ever.
     for (const id of ids) await settlePost(tx, id, now)
     return ids.length
@@ -252,7 +255,12 @@ async function applyOutcome(tx: Tx, target: PostTargetRow, outcome: Outcome, che
       target,
       "failed",
       now,
-      { lockedUntil: null, runAt: null, errorCode: error.code, errorMessage: `${message} Connect the account again, then try this post again.` },
+      {
+        lockedUntil: null,
+        runAt: null,
+        errorCode: error.code,
+        errorMessage: `${message} Connect the account again, then try this post again.`,
+      },
       { code: error.code, message },
     )
   }
@@ -263,14 +271,28 @@ async function applyOutcome(tx: Tx, target: PostTargetRow, outcome: Outcome, che
   if (error instanceof RetryableError && error.code === "token_expired") await expireAccessToken(tx, target.socialAccountId)
 
   if (error instanceof FatalError) {
-    return move(tx, target, "failed", now, { lockedUntil: null, runAt: null, errorCode: error.code, errorMessage: message }, { code: error.code, message })
+    return move(
+      tx,
+      target,
+      "failed",
+      now,
+      { lockedUntil: null, runAt: null, errorCode: error.code, errorMessage: message },
+      { code: error.code, message },
+    )
   }
 
   if (error instanceof RetryableError) {
     if (checking) {
       // Asking again is free; the hour's limit above ends it if it never works.
       const delay = retryDelayMs(1, error.retryAfterMs)
-      return move(tx, target, "processing", now, { lockedUntil: null, runAt: new Date(now.getTime() + delay) }, { code: error.code, message, retryInMs: delay })
+      return move(
+        tx,
+        target,
+        "processing",
+        now,
+        { lockedUntil: null, runAt: new Date(now.getTime() + delay) },
+        { code: error.code, message, retryInMs: delay },
+      )
     }
     if (target.attemptCount >= MAX_ATTEMPTS) {
       return move(
@@ -298,7 +320,14 @@ async function applyOutcome(tx: Tx, target: PostTargetRow, outcome: Outcome, che
   // the request may or may not have landed: never guess, never repeat.
   if (checking) {
     const delay = retryDelayMs(1)
-    return move(tx, target, "processing", now, { lockedUntil: null, runAt: new Date(now.getTime() + delay) }, { code: "check_failed", message, retryInMs: delay })
+    return move(
+      tx,
+      target,
+      "processing",
+      now,
+      { lockedUntil: null, runAt: new Date(now.getTime() + delay) },
+      { code: "check_failed", message, retryInMs: delay },
+    )
   }
   return uncertain(tx, target, now, message)
 }
@@ -401,9 +430,9 @@ export async function logEvents(
   events: { id: string; from: PostTargetStatus | null; to: PostTargetStatus; detail?: Record<string, unknown> }[],
 ) {
   if (events.length === 0) return
-  await tx.insert(postTargetEvents).values(
-    events.map((event) => ({ postTargetId: event.id, fromStatus: event.from, toStatus: event.to, detail: event.detail })),
-  )
+  await tx
+    .insert(postTargetEvents)
+    .values(events.map((event) => ({ postTargetId: event.id, fromStatus: event.from, toStatus: event.to, detail: event.detail })))
 }
 
 /* 5. Work out a post's status from its targets. The one place that sets

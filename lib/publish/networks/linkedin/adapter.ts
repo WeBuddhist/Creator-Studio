@@ -70,9 +70,12 @@ async function rest(path: string, token: string, call: Call = {}): Promise<Respo
   const body = (await response.json().catch(() => ({}))) as RestError
   const said = body.message || body.code || `HTTP ${response.status}`
   if (response.status === 401) throw new ReauthError(`LinkedIn no longer accepts this account's sign-in (${said}).`)
-  if (response.status === 429) throw new RetryableError("LinkedIn is limiting how fast this account can post.", { code: "rate_limited", retryAfterMs: 15 * 60_000 })
+  if (response.status === 429)
+    throw new RetryableError("LinkedIn is limiting how fast this account can post.", { code: "rate_limited", retryAfterMs: 15 * 60_000 })
   if (response.status === 403) {
-    throw new FatalError(`LinkedIn says the studio is not allowed to do this for the account (${said}). Connect the account again.`, { code: "permission" })
+    throw new FatalError(`LinkedIn says the studio is not allowed to do this for the account (${said}). Connect the account again.`, {
+      code: "permission",
+    })
   }
   if (response.status === 422 && /duplicate/i.test(said)) {
     throw new FatalError("LinkedIn refused this post because it is the same as one you posted recently.", { code: "duplicate" })
@@ -122,7 +125,10 @@ async function exchange({ code, redirectUri }: { code: string; redirectUri: stri
   if (tokens.scopes && !tokens.scopes.includes("w_member_social")) {
     throw new ConnectError("The studio needs permission to post for you. Connect again and allow it.", "permission_missing")
   }
-  const response = await fetch(USERINFO, { headers: { Authorization: `Bearer ${tokens.accessToken}` }, signal: AbortSignal.timeout(30_000) }).catch(() => null)
+  const response = await fetch(USERINFO, {
+    headers: { Authorization: `Bearer ${tokens.accessToken}` },
+    signal: AbortSignal.timeout(30_000),
+  }).catch(() => null)
   const me = response?.ok ? ((await response.json()) as { sub?: string; name?: string; picture?: string }) : null
   if (!me?.sub) throw new ConnectError("LinkedIn did not say whose account this is. Try connecting again.")
   return [
@@ -151,10 +157,13 @@ async function upload(url: string, bytes: Uint8Array, headers: Record<string, st
   try {
     response = await fetch(url, { method: "PUT", headers, body: bytes as BodyInit, signal: AbortSignal.timeout(10 * 60_000) })
   } catch (cause) {
-    throw new RetryableError(`Could not send the file to LinkedIn (${cause instanceof Error ? cause.message : String(cause)}).`, { code: "network" })
+    throw new RetryableError(`Could not send the file to LinkedIn (${cause instanceof Error ? cause.message : String(cause)}).`, {
+      code: "network",
+    })
   }
   if (!response.ok) {
-    if (response.status >= 500 || response.status === 429) throw new RetryableError(`LinkedIn did not take the file (${response.status}).`, { code: "upload" })
+    if (response.status >= 500 || response.status === 429)
+      throw new RetryableError(`LinkedIn did not take the file (${response.status}).`, { code: "upload" })
     throw new FatalError(`LinkedIn refused the file (${response.status}).`, { code: "upload_rejected" })
   }
   return response
@@ -194,7 +203,9 @@ async function publish(job: PublishJob): Promise<PublishResult> {
 
   if (video) {
     const response = await rest("/videos?action=initializeUpload", token, {
-      json: { initializeUploadRequest: { owner: authorOf(job), fileSizeBytes: video.bytes, uploadCaptions: false, uploadThumbnail: false } },
+      json: {
+        initializeUploadRequest: { owner: authorOf(job), fileSizeBytes: video.bytes, uploadCaptions: false, uploadThumbnail: false },
+      },
     })
     const { value } = (await response.json()) as { value: { video: string; uploadToken: string; uploadInstructions: VideoUpload["parts"] } }
     const handle: VideoUpload = { video: value.video, uploadToken: value.uploadToken ?? "", parts: value.uploadInstructions }
@@ -217,7 +228,8 @@ async function checkStatus(job: PublishJob, handle: unknown): Promise<PublishRes
   const token = need(job.account.accessToken)
   const plan = handle as VideoUpload | null
   const video = job.media.find((item) => item.kind === "video")
-  if (!plan?.video || !Array.isArray(plan.parts) || !video) throw new FatalError("The video this post was uploading is no longer there.", { code: "missing" })
+  if (!plan?.video || !Array.isArray(plan.parts) || !video)
+    throw new FatalError("The video this post was uploading is no longer there.", { code: "missing" })
 
   const etags: string[] = []
   for (const part of plan.parts) {
@@ -243,7 +255,13 @@ export const linkedinAdapter: NetworkAdapter = {
     // LinkedIn documents no PKCE for a web app with a secret; the state alone ties the round trip together.
     authorizeUrl({ state, redirectUri }) {
       const url = new URL(AUTHORIZE)
-      url.search = new URLSearchParams({ response_type: "code", client_id: clientId(), redirect_uri: redirectUri, scope: SCOPES.join(" "), state }).toString()
+      url.search = new URLSearchParams({
+        response_type: "code",
+        client_id: clientId(),
+        redirect_uri: redirectUri,
+        scope: SCOPES.join(" "),
+        state,
+      }).toString()
       return url.toString()
     },
     exchange,

@@ -45,7 +45,11 @@ const draft = z.object({
 const when = z.object({
   at: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
   // An IANA zone as the browser reports it, e.g. "Asia/Kolkata".
-  timezone: z.string().max(64).regex(/^[A-Za-z0-9_+\-/]+$/).nullable(),
+  timezone: z
+    .string()
+    .max(64)
+    .regex(/^[A-Za-z0-9_+\-/]+$/)
+    .nullable(),
 })
 
 export type DraftPayload = z.input<typeof draft>

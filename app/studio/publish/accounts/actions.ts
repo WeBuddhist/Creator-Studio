@@ -25,7 +25,10 @@ export async function connectWithCredentialsAction(network: string, values: Reco
     return { ok: false, message: "That network cannot be connected here." }
   }
   if (!isCryptoConfigured()) {
-    return { ok: false, message: "The studio is missing its encryption key (TOKEN_ENCRYPTION_KEY), so it cannot keep an account's sign-in safely." }
+    return {
+      ok: false,
+      message: "The studio is missing its encryption key (TOKEN_ENCRYPTION_KEY), so it cannot keep an account's sign-in safely.",
+    }
   }
   try {
     const account = await adapter.connect.connect(credentials.parse(values))
