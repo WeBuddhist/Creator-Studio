@@ -6,7 +6,7 @@
  * Light or dark is the `.dark` class on <html>, and nothing else: no
  * prefers-color-scheme block anywhere. next-themes puts the class there
  * (components/theme-provider.tsx), from the system or from a choice made in
- * the studio menu (components/studio/appearance.tsx), before the first paint.
+ * a header (components/studio/appearance.tsx), before the first paint.
  */
 @custom-variant dark (&:is(.dark *));
 
@@ -176,7 +176,7 @@ body {
   --popover: oklch(0.23 0.0026 67.7);
   --popover-foreground: oklch(0.985 0 0);
   /* The same red as in the light appearance: 4.7:1 as text on the page, so
-     the menu tab's red on hover still reads. */
+     red text, such as a tool's "Open", still reads. */
   --primary: #e94043;
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.29 0.0026 67.7);
@@ -230,6 +230,12 @@ body {
     html {
       scroll-behavior: smooth;
     }
+  }
+  /* The studio's dock floats over the foot of the screen
+     (components/studio/dock.tsx). Whatever the page scrolls to, a link the
+     keyboard reaches or an anchor, stops above it and not underneath. */
+  html:has([data-studio-dock]) {
+    scroll-padding-block-end: 5rem;
   }
 }
 

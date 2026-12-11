@@ -8,11 +8,11 @@ import {
 } from "@phosphor-icons/react/dist/ssr"
 
 /* The studio's five tools, in the order a piece of work moves through
-   them. The sidebar and the studio's home page both read this list. A tool
+   them. The dock and the studio's home page both read this list. A tool
    without an `href` is not built yet and is shown as coming. */
 export type StudioTool = {
   id: string
-  /** Short name, for the sidebar. */
+  /** Short name, for the dock. */
   name: string
   /** What it does, for the home page. */
   title: string

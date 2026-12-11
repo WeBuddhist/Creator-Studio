@@ -1,58 +1,35 @@
 import { SignOutIcon } from "@phosphor-icons/react/dist/ssr"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireUser } from "@/lib/auth"
 import { LOGOUT_PATH } from "@/lib/sign-in"
-import { legal, site } from "@/lib/site"
+import { site } from "@/lib/site"
 
-/* Who is signed in, and the way out, at the foot of the menu. It reads the
-   session, so the layout renders it inside a <Suspense> boundary with the
-   skeleton below as the fallback. */
+/* Who is signed in, and the way out, for the studio's header. The first
+   reads the session, so the shell renders it inside a <Suspense> boundary
+   with the skeleton below as the fallback; the second reads nothing and is
+   on screen at once. */
 
 function initials(name: string | null, email: string) {
   const words = (name ?? email).trim().split(/\s+/)
   return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase()
 }
 
-const link =
-  "flex items-center gap-2 text-sm outline-offset-4 outline-primary-foreground transition-opacity duration-150 hover:opacity-60 focus-visible:outline-2"
-
-const small =
-  "opacity-70 outline-offset-4 outline-primary-foreground transition-opacity duration-150 hover:opacity-100 focus-visible:outline-2"
-
+/* On a phone there is room for the picture only: the name and address stay
+   for screen readers. */
 export async function Account() {
   const user = await requireUser(site.studioHref)
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center gap-3">
-        <Avatar className="size-9">
-          {user.picture ? <AvatarImage src={user.picture} alt="" /> : null}
-          <AvatarFallback className="text-foreground">{initials(user.name, user.email)}</AvatarFallback>
-        </Avatar>
-        <div className="flex min-w-0 flex-col text-sm leading-tight">
-          <span className="truncate font-medium">{user.name ?? user.email}</span>
-          {user.name ? <span className="truncate opacity-70">{user.email}</span> : null}
-        </div>
-      </div>
-      <div className="flex flex-col gap-3">
-        {/* YouTube's rules ask that the privacy policy be within reach at
-            all times, not only on the way in. */}
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-          {legal.pages.map((page) => (
-            <a key={page.href} href={page.href} className={small}>
-              {page.label}
-            </a>
-          ))}
-        </p>
-        {/* A form, not a link: signing out changes something, so it is a
-            POST, which a prefetch or a stray visit can never trigger. */}
-        <form action={LOGOUT_PATH} method="post">
-          <button type="submit" className={`${link} cursor-pointer`}>
-            <SignOutIcon className="size-4" />
-            Sign out
-          </button>
-        </form>
+    <div className="flex min-w-0 items-center gap-2.5">
+      <Avatar>
+        {user.picture ? <AvatarImage src={user.picture} alt="" /> : null}
+        <AvatarFallback className="text-xs">{initials(user.name, user.email)}</AvatarFallback>
+      </Avatar>
+      <div className="flex min-w-0 flex-col text-sm leading-tight max-sm:sr-only">
+        <span className="max-w-56 truncate font-medium">{user.name ?? user.email}</span>
+        {user.name ? <span className="max-w-56 truncate text-xs text-muted-foreground">{user.email}</span> : null}
       </div>
     </div>
   )
@@ -60,12 +37,28 @@ export async function Account() {
 
 export function AccountSkeleton() {
   return (
-    <div className="flex items-center gap-3">
-      <Skeleton className="size-9 shrink-0 rounded-full bg-primary-foreground/20" />
-      <div className="flex flex-1 flex-col gap-1.5">
-        <Skeleton className="h-3 w-24 bg-primary-foreground/20" />
-        <Skeleton className="h-3 w-36 bg-primary-foreground/20" />
+    <div className="flex items-center gap-2.5">
+      <Skeleton className="size-8 shrink-0 rounded-full" />
+      <div className="flex flex-col gap-1.5 max-sm:hidden">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-3 w-36" />
       </div>
     </div>
+  )
+}
+
+/* A form, not a link: signing out changes something, so it is a POST, which
+   a prefetch or a stray visit can never trigger. Below `md` the label does
+   not fit beside the rest of the header: the icon stands for it there, and
+   the label stays for screen readers. The padding is forced to nothing, or
+   the button's own padding for a leading icon pushes the icon off centre. */
+export function SignOut() {
+  return (
+    <form action={LOGOUT_PATH} method="post">
+      <Button type="submit" variant="outline" className="max-md:size-8 max-md:px-0!">
+        <SignOutIcon data-icon="inline-start" />
+        <span className="max-md:sr-only">Sign out</span>
+      </Button>
+    </form>
   )
 }

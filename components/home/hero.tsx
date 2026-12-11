@@ -49,7 +49,7 @@ function HeroCard() {
             ))}
           </ul>
         </nav>
-        <Appearance compact className="ml-auto sm:ml-0" />
+        <Appearance className="ml-auto sm:ml-0" />
         <Button
           // A plain link, so the browser loads the studio as a page and the
           // proxy decides, on a real request, whether to show sign-in first.

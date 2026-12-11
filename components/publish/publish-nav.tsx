@@ -15,8 +15,8 @@ const links = [
 /* The publisher's three places: where a post is written, the gallery of
    what has been written (as a list or on a calendar), and the accounts it
    can go to. Which is current comes from the URL, read behind its own
-   boundary for the same reason as the studio menu
-   (components/studio/menu-nav.tsx); the fallback is the links unmarked. */
+   boundary for the same reason as the studio's dock
+   (components/studio/dock.tsx); the fallback is the links unmarked. */
 export function PublishNav() {
   return (
     <Suspense fallback={<NavLinks pathname={null} />}>

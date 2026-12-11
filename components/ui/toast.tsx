@@ -200,13 +200,17 @@ function ToastList() {
 function Toaster({
   children,
   toastManager = toast,
+  className,
   ...props
-}: ToastPrimitive.Provider.Props) {
+}: ToastPrimitive.Provider.Props & {
+  /** For the viewport, to move where the toasts stand. */
+  className?: string
+}) {
   return (
     <ToastProvider toastManager={toastManager} {...props}>
       {children}
       <ToastPortal>
-        <ToastViewport>
+        <ToastViewport className={className}>
           <ToastList />
         </ToastViewport>
       </ToastPortal>

@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { ThemeProvider as NextThemesProvider } from "next-themes"
 
 /* Light or dark, as the `.dark` class on <html> (app/globals.css). The
-   choice is light until someone picks one in the studio menu
+   choice is light until someone picks one in a header
    (components/studio/appearance.tsx); a pick is kept in localStorage and
    holds on every page, the home page and sign-in included. A script in
    <head> sets the class before the first paint, so a dark page never

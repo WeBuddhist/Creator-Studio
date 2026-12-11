@@ -47,7 +47,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   // The browser's own chrome around the page, where it is coloured. It goes
-  // by the system: a choice made in the studio menu does not reach it.
+  // by the system: a choice made in a header does not reach it.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#131211" },
